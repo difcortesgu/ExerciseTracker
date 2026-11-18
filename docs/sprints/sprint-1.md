@@ -1,6 +1,6 @@
 # Sprint 1 — Exercise library
 
-**Status:** Phase 1 (architect) done on 2026-11-16: T1–T9 ruled, dataset pinned and converted (S1-11), interfaces and Phase 2 ownership below, ADR-004 Proposed; S1-02 and S1-03 done. Ready for Phase 2 (core-dev + ui-dev). Not committed yet.
+**Status:** Phases 1–3 done; closed out on 2026-11-17 (gates green; see "Close-out"). S1-25 (E2E) dropped by the user. Open, carried to the backlog: Stryker on `exercises/domain` and the phone checklist S1-26 (user).
 **Source:** `PLAN.md` §1 (Exercises row), §3 "Core data model" (Exercise), §5 "Sprint 1"; `BACKLOG.md` "Carry-over from Sprint 0 design review (do in Sprint 1)" and the Sprint 0.5 close-out item B05-1; rules in `docs/ENGINEERING_STANDARDS.md`. Started by the user on 2026-11-16 ("Sprint 1").
 
 ## Sprint goal
@@ -18,7 +18,7 @@ The Exercises tab becomes a real **exercise library**: 876 built-in exercises (p
 7. Online, start **"Download all images for offline use"**: the app shows the estimated size and count and asks for confirmation, then shows progress ("n of total") while the app stays usable; cancel it, start it again (already downloaded images are skipped), let it finish, then go offline: every built-in image is shown.
 
 Also shown at the review:
-- the Maestro flow for this journey (S1-25) and its result on a device;
+- ~~the Maestro flow for this journey (S1-25) and its result on a device;~~ (S1-25 dropped 2026-11-17; the manual phone checklist covers it)
 - `npx tsc --noEmit`, `npm run lint`, `npm test -- --coverage` results (real output), Stryker result for `exercises/domain`;
 - ADR-004 (S1-27) and the data attribution in Settings (S1-24).
 
@@ -326,6 +326,8 @@ As the user, I want to add my own values (e.g. equipment "Sandbag", a muscle, a 
 - **Given** the existing Settings content (app version, S05-11), **When** the screen renders, **Then** it is unchanged.
 
 #### S1-25 — Maestro flow for the demo journey; first device run of the smoke flow
+> **Dropped 2026-11-17 (user decision):** no automated E2E tests. The flows were deleted; the journeys are covered by the manual phone checklist (S1-26, sections B and E–H).
+
 **Module:** e2e · **Owner:** qa-engineer (ui-dev adds `testID`s if needed)
 - **Given** the existing smoke flow, **When** Sprint 1 lands, **Then** it no longer expects "Coming soon" on the Exercises tab and still passes.
 - **Given** a new flow `e2e/flows/exercise-library.yaml`, **When** it runs in Expo Go on a device or emulator, **Then** it: opens Exercises, searches "squat", opens a squat exercise, asserts the gallery and its position indicator are visible and swipes to the second image; creates "My Goblet Squat" with a category, a primary muscle, a new equipment "Sandbag" added from the form (S1-29), the metrics Weight + Reps and one photo (from the gallery; the flow seeds the gallery itself, e.g. with Maestro's `addMedia`); asserts it appears in search; restarts the app and asserts it is still there; deletes it and asserts it is gone.
@@ -618,7 +620,7 @@ interface StartupTask { readonly name: string; run(): Promise<unknown> }   // sr
 |---|---|
 | **core-dev** | `src/shared/domain/{numbers,weight,duration,distance}.ts` (+ tests, S1-01); `src/modules/exercises/domain/**`; `src/modules/exercises/application/**` (implementations next to the contract types, new files); `src/modules/exercises/infrastructure/**`; `src/shared/infrastructure/db/app-migrations.ts`, `src/shared/infrastructure/db/migrations/**` (generated, S1-04); `src/core/bootstrap/bootstrapper.ts` (+ test); `src/core/di/composition-root.ts` (+ test); `src/modules/exercises/index.ts` **domain/application sections only** (new domain-function exports such as `EXERCISE_LIMITS`, `TRACKED_METRICS`); new files in `test/fakes/`, `test/builders/`, `test/contracts/`, and `test/support/` (native-module stand-ins for the adapters) |
 | **ui-dev** | `src/shared/ui/**` (S1-06, S1-07, new shared components); `src/modules/updates/presentation/**` (move to the shared `Button`); `src/core/presentation/app-tabs.tsx` (+ test, S1-05); `src/modules/exercises/presentation/**`; `src/modules/exercises/index.ts` **presentation section only**; `src/modules/settings/presentation/**`, `src/modules/settings/index.ts`; `app/**`; new presentation harnesses in `test/support/` named `exercise-*-harness.tsx`; `testID`s requested by QA (S1-25) in the files above |
-| **qa-engineer** (Phase 3) | `e2e/**`, the S1-26 checklist, QA report in this file |
+| **qa-engineer** (Phase 3) | the S1-26 checklist, QA report in this file |
 | **architect** | the Phase 1 contract files (signature changes on request), `tooling/**`, `assets/exercise-db/**`, `package.json` / `package-lock.json`, `app.json`, `eslint.config.js`, `jest.config.js`, `.prettierignore`, ADR-004 |
 
 New dependencies are architect-owned: if Phase 2 needs one, ask first (`package.json` has one owner).
@@ -688,7 +690,6 @@ The PO assumptions below apply unless the user overrides them.
 
 - At the end of the sprint: run the S1-26 checklist on the phone (QA writes it; it includes the still-pending Sprint 0.5 S05-14 update steps), and allow camera and photo access when the app asks.
 - For the S1-28 check: be on Wi-Fi for the full image download (estimated tens of MB).
-- Optional: install Maestro and `adb` if you want to run the e2e flows yourself (`e2e/README.md`).
 
 ## Open questions
 
@@ -824,3 +825,278 @@ Scope after the coordinator's split: S1-24, the S1-28 Settings section and the `
 - **Next:** user review of Phase 2, then Phase 3 (QA: Stryker on `exercises/domain`, Maestro flow S1-25, on-device checks S1-26, ADR-004 to Accepted).
 - **Open user decision:** tappable credit links (needs a `UrlOpener` port) or plain text for now.
 - **Follow-ups:** FakeOfflineImages controls for estimate failure/pending; EXIF-rotation and Settings-link checks for the S1-26 checklist; duplicated `removeFileQuietly` (architect review).
+
+## Phase 3 — QA report
+
+QA engineer, 2026-11-17, on the tree of commit `ab32afa` plus the uncommitted e2e flows. Scope: the three QA jobs only (criterion check, mutation testing, phone checklist). Gates were not run here; the main session runs them afterwards.
+
+**Legend.** **pass** = proven by the cited test (file:line) or file. **fail** = not met (see Bugs). **phone only** = needs the reference phone; where part of the criterion is automated, the passing test is cited too. Paths: `EP/` = `src/modules/exercises/presentation/`, `EA/` = `src/modules/exercises/application/`, `ED/` = `src/modules/exercises/domain/`, `EI/` = `src/modules/exercises/infrastructure/`, `TC/` = `test/contracts/exercises/`.
+
+### Acceptance criteria
+
+| AC | Status | Evidence |
+|---|---|---|
+| S1-01.1 `-0` reads back as 0 | pass | `src/shared/domain/weight.test.ts:91`, `duration.test.ts:134`, `distance.test.ts:100`, `numbers.test.ts:55` |
+| S1-01.2 property: never `-0`, other behaviour unchanged | pass | `weight.test.ts:98`, `duration.test.ts:144`, `distance.test.ts:106`; existing round-trip cases unchanged |
+| S1-01.3 test-first, coverage 100 % | pass | TDD evidence in the core-dev record; domain 100 % in the Phase 2 gates |
+| S1-02.1 Logger contract or documented exception | pass | `test/contracts/logger.contract.ts` run by `test/fakes/recording-logger.test.ts:5` and `src/shared/infrastructure/logging/console-logger.test.ts:17` |
+| S1-02.2 decision recorded | pass | `test/fakes/README.md:12` |
+| S1-03.1 split, each file ≤ 250 lines, one concern | pass | `tooling/eslint/boundaries-{layers,external-packages,modules,test-files}.test.ts` = 124 / 158 / 128 / 63 lines |
+| S1-03.2 same or more cases, none removed | pass | QA diff of case titles: `boundaries.test.ts` at `d85ed08` (11 distinct titles, many `it.each` tables) vs the four files (13): no old title missing |
+| S1-04.1 migrations from the drizzle-kit bundle | pass | `src/shared/infrastructure/db/app-migrations.test.ts:44`, `drizzle-kit-migrations.test.ts:23` |
+| S1-04.2 fresh DB: all tables, version = count | pass | `app-migrations.test.ts:51` |
+| S1-04.3 upgrade from the Sprint 0.5 DB state | pass | `app-migrations.test.ts:74` (on the phone: checklist B) |
+| S1-04.4 failed migration rolled back, failure screen | pass | `app-migrations.test.ts:88` (real bundle); screen: `src/core/presentation/use-bootstrap.test.tsx:62`, `app-bootstrap-gate.test.tsx` |
+| S1-04.5 composition root builds the real migrator | pass | `src/core/di/composition-root.exercises.test.ts:122` (real bundle over better-sqlite3, seeds 876) |
+| S1-05.1 tab icons | pass | `src/core/presentation/app-tabs.test.tsx:66` |
+| S1-05.2 announced by name only | pass | `app-tabs.test.tsx:72`, tab tests `:32`–`:57` |
+| S1-05.3 active / inactive colour tokens | pass | `app-tabs.test.tsx:79`, `:86` |
+| S1-06.1 shared `Button`, tokens, prompt uses it | pass | `src/shared/ui/button.test.tsx:26`–`:92`; `updates/presentation/prompt-button.*` removed in `ab32afa` |
+| S1-06.2 disabled: not pressable, announced, touch target | pass | `button.test.tsx:105`, `:114`, `:123` |
+| S1-06.3 update prompt tests unchanged | pass | `git show ab32afa` touches no `updates/presentation/*.test.tsx` except deleting `prompt-button.test.tsx` (moved to `button.test.tsx`) |
+| S1-07.1 live region | pass | `src/shared/ui/error-state.test.tsx:21` (polite) |
+| S1-07.2 Retry is a shared `Button` | pass | `error-state.test.tsx:35` |
+| S1-08.1 immutable custom `Exercise` | pass | `ED/exercise.test.ts:90`, `:83` |
+| S1-08.2 name required / too long / normalised | pass | `ED/exercise-draft.test.ts:73`, `:79`, `:85` |
+| S1-08.3 ≥ 1 metric, dedupe, canonical order | pass | `ED/exercise-draft.test.ts:329`, `:335`; `ED/tracked-metric.test.ts:16`, `:20` |
+| S1-08.4 unknown category / muscle / equipment | pass | `ED/exercise-draft.test.ts:108`, `:147`, `:202` |
+| S1-08.5 name comparison examples | pass | `ED/comparison-key.test.ts:24`, `:28`, `:33` |
+| S1-08.6 primary muscle required, listed twice | pass | `ED/exercise-draft.test.ts:138`, `:161` |
+| S1-08.7 too many photos | pass | `ED/exercise-draft.test.ts:300` |
+| S1-08.8 all field errors together | pass | `ED/exercise-draft.test.ts:348` |
+| S1-08.9 update returns new instance, id/origin kept | pass | `ED/exercise.test.ts:115`, `:144` |
+| S1-08.10 built-in read-only | pass | `ED/exercise.test.ts:132`, `:170`, `:192` |
+| S1-08.11 coverage 100 %, Stryker ≥ 80 % | **pending** | coverage: domain 100 % (gates); Stryker not run, see "Mutation testing" | see "Mutation testing" below |
+| S1-09.1 partial, any-order words | pass | `ED/exercise-query.test.ts:46`, `:53` |
+| S1-09.2 accent-insensitive both ways | pass | `ED/exercise-query.test.ts:57` |
+| S1-09.3 whitespace query = no query | pass | `ED/exercise-query.test.ts:67` |
+| S1-09.4 OR within, AND across | pass | `ED/exercise-query.test.ts:73`, `:86` |
+| S1-09.5 muscle filter = primary only | pass | `ED/exercise-query.test.ts:82` |
+| S1-09.6 user-defined value as filter | pass | `ED/exercise-query.test.ts:95`; `EA/find-exercises.test.ts:60` |
+| S1-09.7 archived never appear | pass | `TC/exercise-reader.contract.ts:43` (fake and SQLite); `EA/find-exercises.test.ts:44` |
+| S1-09.8 sort: alphabetical, ties by id, idempotent | pass | `ED/exercise-query.test.ts:121`, `:130`, `:169` |
+| S1-09.9 properties | pass | `ED/exercise-query.test.ts:148`, `:159`, `:179`, `:202` |
+| S1-10.1 Q3 rule table | pass | `ED/default-tracked-metrics.test.ts:19`–`:48` (rows one by one, `DEFAULT_METRIC_RULES`) |
+| S1-10.2 never empty | pass | `ED/default-tracked-metrics.test.ts:59` |
+| S1-10.3 never RPE | pass | `ED/default-tracked-metrics.test.ts:59` |
+| S1-10.4 uncovered / `null` equipment | pass | `ED/default-tracked-metrics.test.ts:39`, `:44` |
+| S1-11.1 pinned commit and count | pass | `assets/exercise-db/manifest.json`; ADR-004 §1 |
+| S1-11.2 licence data + images, copy stored | pass | ADR-004 §1; `assets/exercise-db/LICENSE.md` |
+| S1-11.3 converter test-first, fixtures | pass | `tooling/exercise-db/convert.test.ts` |
+| S1-11.4 no images bundled, size recorded | pass | ADR-004 §1 (919 KB) |
+| S1-11.5 seed version strictly greater | pass | `tooling/exercise-db/seed-asset.test.ts:47` |
+| S1-12.1 fresh install | pass | `EA/ensure-library-seeded.test.ts:30` |
+| S1-12.2 second run writes nothing | pass | `EA/ensure-library-seeded.test.ts:56`, `:208` |
+| S1-12.3 interrupted: all-or-nothing | pass | `TC/built-in-library-store.contract.ts:81` (fake and SQLite) |
+| S1-12.4 update in place, add, archive | pass | `EA/ensure-library-seeded.test.ts:78`; `ED/library-seed.test.ts:45`, `:75`, `:100` |
+| S1-12.5 custom exercises and photos untouched | pass | `TC/built-in-library-store.contract.ts:59` (custom with photo compared field by field); seeding has no `PhotoStore` dependency |
+| S1-12.6 re-seed name collision: both kept | pass | `TC/built-in-library-store.contract.ts:59` (inserts a built-in named like the custom one) |
+| S1-12.7 user-defined values survive re-seed | pass | `TC/vocabulary-reader.contract.ts:39`; `TC/built-in-library-store.contract.ts:59` |
+| S1-12.8 new built-in value = own value: shown once | pass | `ED/vocabulary.test.ts:53`; `EA/list-vocabulary-options.test.ts:32` |
+| S1-12.9 downgrade changes nothing | pass | `EA/ensure-library-seeded.test.ts:65` |
+| S1-12.10 fakes; SQLite passes the same suite | pass | contract suites in `TC/` run against both |
+| S1-13.1 tabs first, loading state | pass | `src/core/bootstrap/bootstrapper.test.ts:136`; `EP/exercises-screen.test.tsx:133` (timing: checklist C1) |
+| S1-13.2 later launch not slower (device) | phone only | checklist C1 |
+| S1-13.3 seeding fails: app starts, logged, Retry | pass | `bootstrapper.test.ts:147`; `EA/ensure-library-seeded.test.ts:126`, `:220`; `EP/exercises-screen.test.tsx:156` |
+| S1-13.4 custom exist + seeding fails: error, no loss | pass | `EA/find-exercises.test.ts:88` |
+| S1-14.1 same contract suite for fake and SQLite | pass | `TC/exercise-reader.contract.ts`, `exercise-writer.contract.ts` |
+| S1-14.2 exact round-trip | pass | `TC/exercise-reader.contract.ts:52`, `:62` |
+| S1-14.3 archived excluded / include archived | pass | `TC/exercise-reader.contract.ts:43`, `:85` |
+| S1-14.4 ~900 summaries, fast | pass | `EI/sqlite-exercise-reader.test.ts:36` |
+| S1-15.1 find: S1-09 order and count | pass | `EA/find-exercises.test.ts:44`, `:52`, `:70` |
+| S1-15.2 get: full / notFound | pass | `EA/get-exercise-details.test.ts:35`, `:54` |
+| S1-15.3 filter options: merged, once, alphabetical | pass | `EA/list-vocabulary-options.test.ts:32` |
+| S1-15.4 repository failure: `err`, logged | pass | `EA/find-exercises.test.ts:100`, `get-exercise-details.test.ts:73`, `list-vocabulary-options.test.ts:54` |
+| S1-15.5 fakes only, coverage | pass | use-case tests use `InMemoryExerciseStore`; application 100 % (Phase 2 gates) |
+| S1-16.1 rows, thumbnail, Custom badge, no placeholder | pass | `EP/exercises-screen.test.tsx:29`, `:37`, `:46`, `:57` |
+| S1-16.2 search while typing ≤ 300 ms (device) | phone only | debounce + use case: `EP/use-exercise-library.test.tsx:53`, `EP/exercises-screen-search.test.tsx:17`; timing: checklist C3 |
+| S1-16.3 filters, chips, count, Clear filters | pass | `EP/use-exercise-library.test.tsx:70`, `:113`; `EP/exercises-screen-search.test.tsx:32`, `:68`; `EP/exercises-screen.test.tsx:114` |
+| S1-16.4 virtualised; fling smooth (device) | phone only | `EP/exercises-screen.test.tsx:120` passes; fling: checklist C2 |
+| S1-16.5 loading / error / empty states | pass | `EP/exercises-screen.test.tsx:133`, `:141`, `:165`, `:172` |
+| S1-16.6 row → detail, Add exercise → form | pass | `EP/exercises-screen.test.tsx:187`, `:196` |
+| S1-16.7 search, filters, scroll kept; changes reflected | pass | `EP/exercises-screen.test.tsx:205`; `src/core/presentation/app-stack.test.tsx:54` (scroll position also in checklist C3) |
+| S1-16.8 view model + RNTL, coverage | pass | `EP/use-exercise-library.test.tsx`; presentation ≥ 85 % (Phase 2 gates) |
+| S1-17.1 detail fields, stack screen | pass | `EP/exercise-detail-screen.test.tsx:24`, `:38`, `:60`; `app-stack.test.tsx:45` |
+| S1-17.2 gallery swipe, "1 / 2", labels | pass | `EP/exercise-detail-screen.test.tsx:73`, `:81` |
+| S1-17.3 no images: placeholder | pass | `EP/exercise-detail-screen.test.tsx:90` |
+| S1-17.4 built-in: Duplicate only; custom: Edit/Delete | pass | `EP/exercise-detail-actions.test.tsx:13`, `:26` |
+| S1-17.5 unknown / archived id | pass | `EP/exercise-detail-screen.test.tsx:134`, `:143`; `EP/use-exercise-details.test.tsx:24` |
+| S1-17.6 back keeps search and filters | pass | `EP/exercise-detail-screen.test.tsx:169` |
+| S1-18.1 first view downloads from pinned location into persistent cache | pass | `EA/get-exercise-image.test.ts:46`; `EI/expo-file-system-image-cache.test.ts:55` |
+| S1-18.2 viewed image offline after restart (device) | phone only | `TC/built-in-image-cache.contract.ts:40`, `EI/expo-file-system-image-cache.test.ts:81` pass; checklist D1 |
+| S1-18.3 never viewed / 404: placeholder, retry later | pass | `EA/get-exercise-image.test.ts:54`; `EP/exercise-image.test.tsx:46` |
+| S1-18.4 thumbnails on demand, same cache, failure isolated | pass | `EP/exercises-screen.test.tsx:120`; `EP/exercise-image.test.tsx:76`, `:98` |
+| S1-18.5 cache cleared: downloaded again | pass | `EI/expo-file-system-image-cache.test.ts:102` |
+| S1-18.6 no network / file system in presentation | pass | `tooling/eslint/boundaries-external-packages.test.ts` |
+| S1-18.7 bulk and on-demand share the cache | pass | `src/core/di/exercises-registrations.test.ts:106` |
+| S1-19.1 form fields, no metric preselected | pass | `EP/exercise-form-screen.test.tsx:17` |
+| S1-19.2 save → detail, in list and search | pass | `EP/exercise-form-screen.test.tsx:31`; `EA/create-custom-exercise.test.ts:46` |
+| S1-19.3 errors next to fields; domain-only rule shows | pass | `EP/exercise-form-screen.test.tsx:50`; `EP/use-exercise-editor.test.tsx:120` |
+| S1-19.4 pickers merged + Add your own | pass | `EP/exercise-form-screen.test.tsx:112`, `:121` |
+| S1-19.5 duplicate name examples | pass | `EA/create-custom-exercise.test.ts:80` |
+| S1-19.6 archived name accepted | pass | `EA/create-custom-exercise.test.ts:102` |
+| S1-19.7 uniqueness in use cases, same contract cases | pass | `TC/exercise-reader.contract.ts:101`, `:115`, `:136`; `EA/validate-exercise-input.ts:35` |
+| S1-19.8 Discard changes? removes copied photos | pass | `EP/exercise-form-screen.test.tsx:170`, `:195` |
+| S1-19.9 survives restart (device + SQLite) | phone only | `TC/exercise-reader.contract.ts:62` on SQLite passes; checklist E2 |
+| S1-19.10 use case on fakes, `Result` | pass | `EA/create-custom-exercise.test.ts` |
+| S1-20.1 edit prefilled | pass | `EP/exercise-form-edit.test.tsx:13`; `EA/get-exercise-form-values.test.ts:49` |
+| S1-20.2 same id; immediately and after restart | phone only | same id + immediate refresh: `EA/update-custom-exercise.test.ts:44`, `EP/exercise-detail-actions.test.tsx:35`; restart: checklist E3 |
+| S1-20.3 invalid changes: nothing changed | pass | `EA/update-custom-exercise.test.ts:101` (shared `validate-exercise-input.ts`) |
+| S1-20.4 rename collision; own name re-cased accepted | pass | `EA/update-custom-exercise.test.ts:101`, `:44` ("my goblet squat" → "My Goblet Squat") |
+| S1-20.5 built-in id: builtInReadOnly | pass | `EA/update-custom-exercise.test.ts:115` |
+| S1-20.6 metrics change: definition only, ADR note | pass | `docs/adr/004-exercise-library.md:184` |
+| S1-21.1 confirm "Delete '…'?"; Cancel | pass | `EP/exercise-detail-actions.test.tsx:53`, `:70` |
+| S1-21.2 gone from list, search, filters, detail | pass | `EP/exercise-detail-actions.test.tsx:84`; `EA/delete-custom-exercise.test.ts:36`; `EP/exercise-detail-screen.test.tsx:134` |
+| S1-21.3 readable with include archived | pass | `EA/delete-custom-exercise.test.ts:36` |
+| S1-21.4 photo files removed right away | pass | `EA/delete-custom-exercise.test.ts:50` |
+| S1-21.5 built-in id: builtInReadOnly | pass | `EA/delete-custom-exercise.test.ts:75` |
+| S1-21.6 no undo; name reusable | pass | `EA/create-custom-exercise.test.ts:102` |
+| S1-21.7 own values stay after delete | pass | `EA/list-vocabulary-options.test.ts:32` (values listed independent of use); archive only rewrites the exercise row (`TC/exercise-writer.contract.ts:17`) |
+| S1-22.1 Camera or Gallery through a port | pass | `EP/exercise-form-photos.test.tsx:9`; boundary rules |
+| S1-22.2 app-owned copy only | pass | `EA/import-photo.test.ts:28`; `TC/photo-store.contract.ts:27` |
+| S1-22.3 original deleted from gallery (device) | phone only | `TC/photo-store.contract.ts:46` passes; checklist F4 |
+| S1-22.4 picker cancelled | pass | `EP/use-exercise-editor-photos.test.tsx:41`; `EP/exercise-form-photos.test.tsx:21` |
+| S1-22.5 permission denied: message, other source works | pass | `EP/exercise-form-photos.test.tsx:45`; `EP/exercise-error-texts.test.ts:27`, `:36`; `EI/expo-photo-picker.test.ts:53`, `:61` (real dialogs: checklist F3) |
+| S1-22.6 Add photo disabled at 6 | pass | `EP/exercise-form-photos.test.tsx:71` |
+| S1-22.7 remove + save deletes; discard keeps | pass | `EP/use-exercise-editor-photos.test.tsx:77`, `:101`; `EA/update-custom-exercise.test.ts:63` |
+| S1-22.8 discarded form: copies deleted | pass | `EP/exercise-form-screen.test.tsx:195`; `EP/use-exercise-editor-photos.test.tsx:101` |
+| S1-22.9 copy fails: error, form kept, no partial file | pass | `EI/expo-photo-store.test.ts:95`; `TC/photo-store.contract.ts:57`; `EP/exercise-error-texts.test.ts:47` |
+| S1-22.10 orphans removed in background | pass | `EA/clean-up-orphan-photos.test.ts:25`, `:39`; `src/core/di/composition-root.exercises.test.ts:138` |
+| S1-22.11 downscale / compress (A8) | pass | `EI/expo-photo-store.test.ts:61`–`:79` (EXIF-rotated photos: checklist F5) |
+| S1-22.12 photo store contract on fake and adapter | pass | `TC/photo-store.contract.ts` |
+| S1-23.1 Duplicate opens prefilled form, nothing stored | pass | `EA/prepare-duplicate.test.ts:36`; `EP/exercise-form-edit.test.tsx:91` |
+| S1-23.2 "(custom)" | pass | `ED/duplicate-name.test.ts:11` |
+| S1-23.3 "(custom n)", property, shortening | pass | `ED/duplicate-name.test.ts:17`, `:33`, `:46`; `EA/prepare-duplicate.test.ts:54` |
+| S1-23.4 taken at save: duplicateName | pass | `EA/create-custom-exercise.test.ts:80` |
+| S1-23.5 built-in unchanged, new id | pass | `EP/exercise-form-edit.test.tsx:91` |
+| S1-23.6 images not copied | pass | `EA/prepare-duplicate.test.ts:36`, `:68` |
+| S1-24.1 Credits section | pass | `src/modules/settings/presentation/settings-screen.test.tsx:87` |
+| S1-24.2 one constant next to the seed | pass | `settings-screen.test.tsx:98`; `src/core/di/exercise-adapter-registrations.test.ts:137` |
+| S1-24.3 version unchanged | pass | `settings-screen.test.tsx:62`, `:68` |
+| S1-25.1 smoke flow updated and passes | pass | `e2e/flows/smoke-tabs.yaml` (Exercises: "Search exercises" / "Add exercise"); ran to its last step on the Pixel_8 emulator at 19:19 today (`~/.maestro/tests/2026-11-17_191911`), after its last edit (19:16) |
+| S1-25.2 `exercise-library.yaml` demo journey | dropped | S1-25 dropped (no E2E); journey in checklist E1–E5, F1/F2 |
+| S1-25.3 both flows run and reported | dropped | S1-25 dropped (no E2E); smoke in checklist B1 |
+| S1-26.1–.4 on-device checklist | phone only | "Phone checklist (S1-26)" below |
+| S1-27.1 ADR-004 content | pass | `docs/adr/004-exercise-library.md` §1–§8 (every listed topic present) |
+| S1-27.2 patterns named with their problem | pass | `docs/adr/004-exercise-library.md` §9 |
+| S1-28.1 never starts by itself | pass | `EP/offline-images-section.test.tsx:99`; `test/contracts/offline-images.contract.ts:56` |
+| S1-28.2 confirmation with count and estimate | pass | `EP/offline-images-section.test.tsx:109`; `EP/offline-images-texts.test.ts:46` |
+| S1-28.3 all cached: no download offered | pass | `EP/offline-images-section.test.tsx:92` |
+| S1-28.4 progress "n of total", labelled bar | pass | `EP/offline-images-section.test.tsx:166`; `EP/offline-images-texts.test.ts:68` |
+| S1-28.5 rest of the app keeps working (feel) | phone only | concurrency 4: `EA/offline-images.test.ts:95`; checklist G4 |
+| S1-28.6 cancel: prompt stop, no partial file | pass | `test/contracts/offline-images.contract.ts:150`; `TC/built-in-image-cache.contract.ts:72`; `EI/expo-file-system-image-cache.test.ts:140` |
+| S1-28.7 resume skips cached, idempotent | pass | `test/contracts/offline-images.contract.ts:123`; `EA/offline-images.test.ts:186` |
+| S1-28.8 failures summary, Retry failed, lost connection ends run, logged | pass | `EA/offline-images.test.ts:114` (warn with code); `EP/offline-images-section.test.tsx:228`, `:243` (airplane mode: checklist G5) |
+| S1-28.9 leave screen continues; background / close keeps images | phone only | leave screen: `src/core/di/exercises-registrations.test.ts:120`, `EP/use-offline-images.test.tsx:106`; background / close: checklist G6, G7 |
+| S1-28.10 one run at a time | pass | `test/contracts/offline-images.contract.ts:111` |
+| S1-28.11 fakes, bounded concurrency, cache contract | pass | `EA/offline-images.test.ts:90`, `:95`; `TC/built-in-image-cache.contract.ts` |
+| S1-29.1 Add your own selects and adds | pass | `EP/exercise-form-screen.test.tsx:121`; `EP/use-exercise-editor-add-own-value.test.tsx:12` |
+| S1-29.2 value normalised, required, ≤ 40 | pass | `ED/vocabulary.test.ts:159`, `:195`, `:206` |
+| S1-29.3 equals built-in → built-in selected | pass | `ED/vocabulary.test.ts:168`; `EA/resolve-vocabulary-value.test.ts:26` |
+| S1-29.4 equals own value → reused | pass | `ED/vocabulary.test.ts:177`; `EA/resolve-vocabulary-value.test.ts:35` |
+| S1-29.5 vocabularies independent | pass | `ED/vocabulary.test.ts:71`, `:186`; `EA/resolve-vocabulary-value.test.ts:54` |
+| S1-29.6 discarded form persists no value | pass | `EA/resolve-vocabulary-value.test.ts:44` (persists nothing); value saved only with the exercise: `EA/create-custom-exercise.test.ts:64` |
+| S1-29.7 survives restart, in pickers and filters, marked | phone only | listing and marking: `EA/list-vocabulary-options.test.ts:32`, `EP/exercises-screen-search.test.tsx:47`; restart: checklist E4 |
+| S1-29.8 survives re-seed | pass | `TC/vocabulary-reader.contract.ts:39` |
+| S1-29.9 unused value stays | pass | `EA/list-vocabulary-options.test.ts:32` |
+| S1-29.10 built-in values cannot be renamed / removed | pass | no rename or remove action exists in `EP/option-picker.tsx` or any port |
+| S1-29.11 vocabulary contract on fake and SQLite | pass | `TC/vocabulary-reader.contract.ts` |
+
+**Counts (165 criteria):** 151 pass · 11 phone only · 2 dropped (S1-25.2, S1-25.3: no E2E, user decision 2026-11-17) · 1 pending (S1-08.11, Stryker).
+
+### Mutation testing
+
+**Not run in this sprint.** The Stryker run on `src/modules/exercises/domain` was never completed: the Phase 3 sessions kept crashing from memory use on the development machine (15 GB, no swap; emulator, Metro and Stryker are the heavy jobs), so on 2026-11-17 the user asked for no heavy jobs and the run was skipped. The only report in `reports/mutation/` is from 2026-11-12 (before Sprint 1) and does not cover the exercises domain. S1-08.11 is therefore **pending**: domain line/branch coverage is 100 %, the mutation score is unknown.
+
+To run it later without crashing the machine (one worker, scoped to the sprint's domain, hard memory cap):
+
+```bash
+systemd-run --user --scope -p MemoryMax=3G -p MemorySwapMax=0 \
+  npx stryker run --concurrency 1 \
+  --mutate 'src/modules/exercises/domain/**/*.ts,!src/**/*.test.ts'
+```
+
+### Bugs
+
+> **QA-1-1 and QA-1-2 closed 2026-11-17:** S1-25 was dropped (no automated E2E) and the `e2e/` folder deleted. Kept below for the record.
+
+**QA-1-1 — S1-25.2: the demo-journey flow does not exist as specified; the photo step is missing.** Owner: qa-engineer (e2e is QA-owned; ui-dev only if a `testID` is needed).
+- Steps: `ls e2e/flows/`; look for `exercise-library.yaml`; read the flows for an `addMedia` / "Add photo" step.
+- Expected: one flow `e2e/flows/exercise-library.yaml` that searches "squat", opens it, swipes the gallery, creates "My Goblet Squat" with category, primary muscle, own equipment "Sandbag", Weight + Reps **and one gallery photo seeded with `addMedia`**, finds it in search, restarts, deletes it.
+- Actual: the journey is split across `exercise-library-browse.yaml`, `exercise-detail.yaml` and `custom-exercise-lifecycle.yaml` (acceptable as a split, but the AC names one file), and no flow attaches a photo: `e2e/flows/custom-exercise-lifecycle.yaml:4` says "without the photo: camera/gallery photos are checked on the phone". Fix: add `addMedia` + "Add photo" → "Gallery" → pick in Android's photo picker to `custom-exercise-lifecycle.yaml` (after the metrics, before Save, around line 68) and assert the photo after the restart (around line 150), or have the user accept the split and the phone-only photo check (checklist F1/F2) and update the AC.
+
+**QA-1-2 — S1-25.3: the new flows were never run; no results reported.** Owner: qa-engineer (next session with the emulator, which this QA session was told not to start).
+- Evidence (`~/.maestro/tests/`): `smoke-tabs.yaml` completed every step at 19:19 (passed). `exercise-library-browse.yaml` was started at 19:35, and its log ends inside `launch-app.yaml` with no result (aborted). `custom-exercise-lifecycle.yaml`, `duplicate-built-in.yaml`, `exercise-detail.yaml`, `exercise-images-offline.yaml` and `settings-offline-images.yaml` (all last edited at 19:51) have no run at all.
+- Steps: boot the Pixel_8 AVD, `npx expo start`, `maestro test e2e/flows`; record the result of each flow in this file and in `e2e/README.md`. Also add the six new flows to the table in `e2e/README.md`, which still lists only the smoke flow.
+- Also to watch on the first run: `exercise-images-offline.yaml:15` turns on airplane mode, which can also cut the emulator's connection to Metro (the comment relies on `adb reverse`).
+
+### Phone checklist (S1-26)
+
+Run on the reference phone. Record at the top: **phone model, Android version, the build number installed before (Sprint 0.5) and after (Sprint 1)**, then each measured time and every failed step (S1-26.4). Tick a step only when the expected result is seen.
+
+**A. Install over the Sprint 0.5 release and the pending S05-14 (S1-26.2, S1-26.3, demo 5)**
+- [ ] A1 The Sprint 0.5 release build is installed and has been opened once. Push this sprint to `main` and wait for the new "Build N" release. Open the old app: the update dialog offers build N; tap **Update**, install. Expected: the app opens without "Startup failed", the Exercises tab shows a loading state, then the library (876 exercises).
+- [ ] A2 Run `docs/sprints/sprint-0.5.md` checklist steps **2 to 8** (first install, Later, cancel, network cut, install, offline start, Expo Go). Mark S05-14 done in `BACKLOG.md` only if all of them pass.
+- [ ] A3 Repeat sections C–G below in the **release APK** at least once (demo 5); the rest can be done in Expo Go.
+
+**How to run:** on the computer `nvm use && npm start`, scan the QR code with Expo Go (same Wi-Fi). For the release APK, install it from the GitHub Releases page or through the in-app updater (A1).
+
+**B. Smoke (every sprint)**
+- [ ] B1 Open the app. Expected: a short loading state, then the tabs; no "Startup failed", no update dialog in Expo Go. Tap Workout, Routines, Exercises, Progress, Settings: each opens its screen (Exercises: search field and "Add exercise"; Settings: version with "(development build)" in Expo Go, "Version 0.1.0 (build N)" in the APK).
+
+**C. Startup, search, list (S1-13, S1-16, demo 1–2)**
+- [ ] C1 Startup times. Clear the app's storage (or a fresh install), open it with a stopwatch: note the time until the tabs show and until the library list shows (first launch, seeding). Close it fully (swipe from Recents), open again: note both times again. Expected: the tabs show right away on both launches; the second launch is not slower than the first.
+- [ ] C2 In the full list, fling up and down several times quickly. Expected: smooth scrolling, no blank rows that stay blank, no freeze.
+- [ ] C3 Type "squat" one letter at a time. Expected: the list narrows while typing (within about 0.3 s of the last key), e.g. "Barbell Squat" appears. Scroll down a bit, open an exercise, go back. Expected: the search text, the filters and the scroll position are kept.
+- [ ] C4 Filter muscle "Quadriceps" + equipment "Barbell" with a search. Expected: the list and the count update; "Clear filters" brings back the full list (demo 2).
+
+**D. Built-in images and offline (S1-18, demo 1 and 6)**
+- [ ] D1 Online, open "Barbell Squat" and swipe its gallery to the second image ("2 / 2"). Turn on airplane mode, close the app fully and open it again. Expected: that exercise still shows both images.
+- [ ] D2 Still offline, open an exercise you have never opened. Expected: the placeholder "Image not available offline", the detail text works, the link "Download all images in Settings" opens the Settings tab. Search and filters work offline.
+
+**E. Own exercise, persistence (S1-19, S1-20, S1-21, S1-29, demo 3–4)**
+- [ ] E1 Tap **Add exercise**: name "My Goblet Squat", a category, primary muscle, instructions, metrics Weight + Reps, equipment **Add your own** → "Sandbag", one photo (see F). Save. Expected: its detail opens; it is in the list marked Custom and found by "goblet"; "Sandbag" is in the equipment filter.
+- [ ] E2 Close the app fully and reopen. Expected: "My Goblet Squat" and its photo are still there.
+- [ ] E3 Edit it (e.g. add a line to the instructions), save, close the app fully and reopen. Expected: the change is kept, it is still the same exercise (no duplicate in the list).
+- [ ] E4 After the restart, open the equipment filter and the form's equipment picker. Expected: "Sandbag" is in both, marked as your own value.
+- [ ] E5 Delete it (Cancel first, then confirm). Expected: it is gone from the list and search; "Sandbag" stays in the filter.
+
+**F. Photos (S1-22)**
+- [ ] F1 In the form, **Add photo → Camera**, take a photo. Expected: the photo shows in the form and, after saving, in the detail gallery.
+- [ ] F2 **Add photo → Gallery**, pick a photo. Expected: same as F1.
+- [ ] F3 In Android Settings → Apps → Expo Go (or Exercise Tracker) → Permissions, deny Camera; try **Camera**. Expected: a message explaining how to allow it; **Gallery** still works. Allow it again afterwards.
+- [ ] F4 Attach a gallery photo, save, then delete the original from the phone's gallery and restart the app. Expected: the photo still shows in the exercise.
+- [ ] F5 Attach a portrait photo taken with the phone held upright (EXIF-rotated). Expected: it shows the right way up in the form and the detail.
+
+**G. Download all images (S1-28, demo 7)** (online, Wi-Fi recommended; 1,746 images, about 99 MB)
+- [ ] G1 Settings → "Offline images" → download. Expected: a confirmation with the image count and the estimated size; **Cancel** downloads nothing.
+- [ ] G2 Confirm. Expected: progress "n of total" with a progress bar.
+- [ ] G3 Tap cancel during the download. Expected: it stops promptly with a summary; start again: the already downloaded images are skipped (the remaining count is smaller).
+- [ ] G4 While it runs, switch tabs, search and open exercises. Expected: the app stays responsive.
+- [ ] G5 Turn on airplane mode mid-run. Expected: the run ends with a "lost connection" summary and a way to retry; turn the network back on and retry: it continues.
+- [ ] G6 Leave Settings for another tab, then press Home for a minute and come back. Expected: the download continued or ended cleanly; nothing that was downloaded is lost.
+- [ ] G7 Close the app fully during a run, reopen. Expected: images already downloaded are kept (the section shows fewer missing); starting again resumes.
+- [ ] G8 Let it finish, then go offline and open several exercises never opened before. Expected: every built-in image shows; the section says all images are available offline (no download offered).
+
+**H. Form rules, duplicate, credits (S1-19, S1-23, S1-24)**
+- [ ] H1 **Add exercise**, tap **Save** with an empty form. Expected: nothing is saved; "Enter a name" and "Pick at least one" (metrics) show next to their fields.
+- [ ] H2 Name "barbell squat" (lower case), fill the rest, Save. Expected: "'Barbell Squat' already exists"; nothing saved.
+- [ ] H3 Type something in the form and press Android Back. Expected: "Discard changes?"; **Keep editing** stays, **Discard** leaves without saving.
+- [ ] H4 Open the built-in "Barbell Squat": only **Duplicate as custom** is offered (no Edit/Delete). Tap it. Expected: a form prefilled with "Barbell Squat (custom)" and no images; Save creates a separate custom exercise; the built-in is unchanged. Duplicate it again: the name offered is "Barbell Squat (custom 2)". Delete both afterwards.
+- [ ] H5 Settings → Credits. Expected: "Exercise data and images: free-exercise-db", the project link and "The Unlicense (public domain)".
+
+## Close-out (main session, 2026-11-17)
+
+Finished without the emulator, Metro, Maestro or Stryker: the user asked for no heavy jobs because the machine kept running out of memory.
+
+**Gates (real results, on the working tree):**
+- `npx tsc --noEmit`: exit 0, no errors.
+- `npm run lint` (includes the boundary rules): exit 0, no warnings.
+- `npm test -- --coverage --maxWorkers=2`: 199 / 199 suites, 2184 / 2184 tests passed; all files 99.96 % statements, 99.44 % branches, 99.9 % functions, 100 % lines; per-layer thresholds met (exit 0).
+- Stryker on `exercises/domain`: **not run** (see "Mutation testing").
+
+**Still open (carried over in `BACKLOG.md`):**
+1. **Stryker** on `src/modules/exercises/domain` (S1-08.11): run with the memory-capped command above; kill surviving mutants test-first.
+2. ~~Maestro flows / photo step in e2e (QA-1-1, QA-1-2)~~: closed, S1-25 dropped 2026-11-17 (user decision: no automated E2E; `e2e/` deleted; standards, PLAN, README, ADR-001 and the agents now call for a manual phone checklist per sprint instead).
+3. **Phone checklist** (S1-26) above, including Sprint 0.5 S05-14 steps 2–8. ADR-004 stays **Proposed** until it has been run, as its status line requires.
+4. Earlier follow-ups: FakeOfflineImages controls for estimate failure/pending; duplicated `removeFileQuietly`; tappable credit links (needs a `UrlOpener` port; user decision).

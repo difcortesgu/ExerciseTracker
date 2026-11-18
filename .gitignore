@@ -30,10 +30,6 @@ reports/
 .stryker-tmp/
 junit.xml
 
-# Maestro
-.maestro/screenshots/
-e2e/output/
-
 # debug
 npm-debug.*
 yarn-debug.*

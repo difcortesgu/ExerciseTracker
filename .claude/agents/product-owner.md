@@ -24,3 +24,4 @@ Before any work, read `docs/ENGINEERING_STANDARDS.md` and follow it strictly:
 ## PO specifics
 - Write stories so they map to modules (exercises, routines, workout, history, stats, body, settings, backup), and include the Definition of Done from the standards in every sprint file.
 - Write acceptance criteria as Given/When/Then so they can be turned directly into tests before implementation.
+- No automated end-to-end tests (no Maestro/Detox stories, no emulator runs; user decision 2026-11-17). Journeys that Jest can't cover are marked **(device)** and go into the manual phone checklist that QA writes at the end of the sprint.

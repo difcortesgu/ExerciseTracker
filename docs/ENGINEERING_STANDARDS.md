@@ -148,7 +148,7 @@ Use well-known design patterns **when they solve a real problem** in the code: r
 | application | Use case tests with **in-memory fakes** of ports (no mocking of internals); domain event flows | Jest | **100%** lines, ≥ 95% branches |
 | infrastructure | **Contract tests** per port, run against both the fake and the real adapter (SQLite through an in-memory/node SQLite driver; Expo modules through thin, tested adapters with mocked native module boundary); migration tests | Jest | ≥ 90% |
 | presentation | View-model hook tests; component/screen tests on behaviour (what the user sees and does), not implementation details; accessibility labels used as queries | React Native Testing Library | ≥ 85% |
-| end-to-end | Critical user journeys: create exercise → build routine → run workout with timer → session in history → stats updated | **Maestro** flows (run against Expo Go / dev build on Android) | key journeys per sprint |
+| end-to-end | Critical user journeys (e.g. create exercise → build routine → run workout with timer → session in history → stats updated) | **Manual phone checklist** per sprint, written by QA in `docs/sprints/sprint-N.md` and run by the user in Expo Go / release APK. No automated E2E tool (Maestro dropped 2026-11-17) | every demo criterion of the sprint |
 
 ### 4.3 Enforcement
 - `jest.config` has **global and per-layer coverage thresholds** matching the table above; `npm test -- --coverage` fails the build below them.

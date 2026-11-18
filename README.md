@@ -27,7 +27,6 @@ Expo SDK 58. Every dependency runs in Expo Go; no development build is needed (A
 | `npm run format:check` | Report files that are not Prettier-formatted (used by CI) |
 | `npm test` | Jest (app + tooling projects). Add `-- --coverage` to enforce the per-layer thresholds |
 | `npm run test:mutation` | Stryker mutation testing of the domain layers (report in `reports/mutation/`) |
-| `npm run e2e` | Maestro end-to-end flows in `e2e/flows` against Expo Go (see `e2e/README.md`) |
 | `npm run doctor` | `expo-doctor` dependency and config checks |
 | `npm run db:generate` | Generate a new versioned SQL migration from the Drizzle schemas |
 
@@ -131,19 +130,12 @@ already on the phone.** You would have to create a new keystore, uninstall the a
 new build, and **all local data is lost** unless it was exported first (backup arrives in
 Sprint 6).
 
-## End-to-end smoke test (Maestro, local only)
+## Manual testing on the phone
 
-Needs the Maestro CLI, `adb` and Expo Go on an Android phone or emulator (one-time setup in
-[`e2e/README.md`](e2e/README.md)). With `npm start` running in another terminal:
-
-```bash
-adb reverse tcp:8081 tcp:8081                        # USB phone or emulator
-npm run e2e                                          # opens exp://127.0.0.1:8081 in Expo Go
-npm run e2e -- -e EXPO_URL=exp://<LAN-IP>:8081       # phone on Wi-Fi (adb wireless debugging)
-```
-
-The smoke flow (`e2e/flows/smoke-tabs.yaml`) waits for startup, then visits all 5 tabs and checks
-each screen by its accessibility label.
+There are no automated end-to-end tests (dropped on 2026-11-17). At the end of each sprint the
+QA engineer writes a manual checklist in `docs/sprints/sprint-N.md` ("Phone checklist"). Run it
+in Expo Go (`npm start`, scan the QR code) and, where it says so, in the release APK; tick each
+step and report failed steps with what you saw.
 
 ## Mutation testing
 

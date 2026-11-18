@@ -15,7 +15,6 @@
     "format:check": "prettier --check .",
     "test": "jest",
     "test:mutation": "stryker run",
-    "e2e": "maestro test e2e/flows",
     "doctor": "npx --yes expo-doctor",
     "db:generate": "drizzle-kit generate",
     "exercise-db:convert": "node tooling/exercise-db/exercise-db-cli.js"

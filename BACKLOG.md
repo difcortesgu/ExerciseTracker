@@ -34,7 +34,7 @@ Status: planned (2026-11-16); the user answered Q1–Q6 the same day (archive on
 | S1-22 | Custom photos from camera or gallery, owned by the app | exercises (all layers) | core-dev + ui-dev |
 | S1-23 | Duplicate a built-in exercise as custom (Q2) | exercises/application, presentation | core-dev + ui-dev |
 | S1-24 | Data attribution in Settings | settings/presentation | ui-dev |
-| S1-25 | Maestro flow for the demo journey; first device run of the smoke flow (Q-5) | e2e | qa-engineer (+ ui-dev testIDs) |
+| S1-25 | ~~Maestro flow for the demo journey~~ — **dropped 2026-11-17** (no automated E2E; manual phone checklist instead) | — | — |
 | S1-26 | On-device verification (Expo Go and release APK, update from 0.5), incl. pending S05-14 | tooling (manual) | qa-engineer |
 | S1-27 | ADR-004 Exercise library | docs | architect |
 | S1-28 | Download all built-in images for offline use (user-triggered, Q4) | exercises (application, infrastructure, presentation), settings/presentation | core-dev + ui-dev |
@@ -113,6 +113,12 @@ Folded into Sprint 1 (2026-11-16): tab icons → S1-05; `ErrorState` live region
 - B05-2 architect: measure the size of the reanimated/worklets native code in the APK; consider an autolinking exclude only after a device check
 - B05-3 core-dev: split `src/modules/updates/infrastructure/github-release-source.test.ts` (292 lines) by behaviour group, next time it changes
 - B05-4 done: `BACKLOG.md` no longer calls `updates` a placeholder (2026-11-16)
+
+### Carry-over from Sprint 1 (`docs/sprints/sprint-1.md`, "Close-out")
+- qa-engineer: Stryker on `src/modules/exercises/domain` (S1-08.11), memory-capped, one worker
+- user: phone checklist S1-26 (incl. S05-14 steps 2–8); then ADR-004 → Accepted
+- core-dev: FakeOfflineImages controls for estimate failure/pending; deduplicate `removeFileQuietly`
+- user decision: tappable credit links (needs a `UrlOpener` port) or plain text
 
 ### E1 — Sprint 1: Exercise library (modules: exercises)
 Broken into stories S1-01 to S1-29; see "In progress" and `docs/sprints/sprint-1.md`.

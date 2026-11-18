@@ -22,7 +22,7 @@
 - `expo-image` (cached images), `expo-image-picker` (camera/gallery for custom exercises), `expo-file-system`
 - `expo-audio` (beeps), `expo-speech` (voice), `expo-haptics`, `expo-keep-awake`, `expo-notifications` (scheduled local notifications for phase changes while backgrounded)
 - Charts: `react-native-gifted-charts` (works in Expo Go)
-- Tests (strict TDD from day one): Jest + React Native Testing Library, `fast-check` (property-based), Stryker (mutation, domain), Maestro (E2E on Android); per-layer coverage thresholds enforced (domain 100%)
+- Tests (strict TDD from day one): Jest + React Native Testing Library, `fast-check` (property-based), Stryker (mutation, domain); no automated E2E: each sprint ends with a manual phone checklist run by the user; per-layer coverage thresholds enforced (domain 100%)
 - ESLint + Prettier; TypeScript strict
 
 **Expo Go limitation:** Expo Go can't run a true Android foreground service. The timer is **timestamp-based**: elapsed time comes from wall-clock time, not counting ticks. When the app goes to the background, every upcoming phase change is scheduled as a local notification with sound and vibration. When the app returns, state is rebuilt from the timestamps. If that turns out not to be reliable enough, a later sprint can move to an Expo **development build** with a foreground service.
@@ -75,14 +75,14 @@ The timer engine flattens the routine tree into a linear list of steps (expandin
 | `architect` | Tech decisions, data model, folder structure, reviews PRs for design consistency |
 | `core-dev` | Domain logic, DB, timer engine, services (audio/notifications/backup) — test-first |
 | `ui-dev` | Screens, components, navigation, forms, charts |
-| `qa-engineer` | Writes/maintains tests, runs typecheck/lint/tests, reviews against acceptance criteria, reports bugs |
+| `qa-engineer` | Checks each acceptance criterion, runs Stryker on domain and kills surviving mutants, writes the manual phone checklist (replaces E2E tests), reports bugs |
 
 Sprint loop: **Plan** (product-owner writes Given/When/Then criteria, architect defines ports) → **Build with TDD** (core-dev and ui-dev work in parallel on separate areas) → **Verify** (qa-engineer) → **Review** (I summarise the demo and what to try in Expo Go; you approve or request changes).
 
 ## 5. Sprint roadmap
 
 ### Sprint 0 — Foundations
-- **Test infrastructure first:** Jest + RNTL + fast-check, coverage thresholds per layer, `test/fakes` + `test/builders`, Stryker, Maestro smoke flow
+- **Test infrastructure first:** Jest + RNTL + fast-check, coverage thresholds per layer, `test/fakes` + `test/builders`, Stryker
 - Expo + TS project, expo-router tabs skeleton, ESLint/Prettier/Jest, git init
 - Clean Architecture skeleton: `core/`, `shared/`, module folders, DI container, path aliases
 - Boundary enforcement (`eslint-plugin-boundaries` / `dependency-cruiser`), TS strict + `noUncheckedIndexedAccess`

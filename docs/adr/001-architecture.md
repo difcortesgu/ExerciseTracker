@@ -194,7 +194,8 @@ tsconfig.
 - **Mutation testing:** Stryker 10 (jest runner, TypeScript checker) on `src/**/domain/**`, run
   with `npm run test:mutation` (uses `jest.mutation.config.js`, the `app` project only). It is not
   part of `npm test`. Break threshold 80%.
-- **E2E:** Maestro flows in `e2e/flows` (qa-engineer, S0-25).
+- **E2E:** ~~Maestro flows in `e2e/flows` (qa-engineer, S0-25).~~ Superseded 2026-11-17 (user
+  decision): no automated E2E; each sprint ends with a manual phone checklist written by QA.
 
 ### 9. Coverage thresholds
 
