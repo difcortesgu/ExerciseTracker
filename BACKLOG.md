@@ -4,7 +4,37 @@ Maintained by the product-owner. Requirements come from `PLAN.md`. Stories and a
 
 ## In progress
 
-Nothing in progress. Next: Sprint 3 — Timer engine & workout player (E3), after B2-5.
+### Sprint 3 — Timer engine & workout player (`docs/sprints/sprint-3.md`)
+
+Planned on 2026-12-04. Waiting for the user's answers to Q1–Q13 (or "accept the recommendations") before Phase 2. S3-01 (B2-5) is already in progress with the architect.
+
+| ID | Story | Module | Owner |
+|---|---|---|---|
+| S3-01 | Explicit module dependency allowlist (carry-over B2-5) | tooling | architect — **in progress** |
+| S3-02 | One leave-confirmation guard (carry-over B2-4; the player is the third use) | shared/ui, exercises / routines / workout presentation | ui-dev |
+| S3-03 | Workout plan of a ready routine (`GetWorkoutPlan`) | routines/application | core-dev |
+| S3-04 | Timeline and step kinds (Strategy + Registry) | workout/domain | core-dev |
+| S3-05 | Map the plan 1:1 into the timeline | workout/application | core-dev |
+| S3-06 | Timer engine: timestamp-based state machine (State) | workout/domain | core-dev |
+| S3-07 | Player commands: pause, resume, skip, back, done, end (Command) | workout/domain | core-dev |
+| S3-08 | Position and progress | workout/domain | core-dev |
+| S3-09 | Engine events for cues (Observer source) | workout/domain | core-dev |
+| S3-10 | Set logs: values, validation, prefill chain | workout/domain | core-dev |
+| S3-11 | Workout session use cases and the display ticker | workout/application | core-dev |
+| S3-12 | Cue subscribers and ports (Observer + Decorator), keep-awake subscriber | workout/application | core-dev |
+| S3-13 | Expo adapters: sound and voice (expo-audio, expo-speech) | workout/infrastructure, core | core-dev |
+| S3-14 | Expo adapters: vibration and keep screen awake (expo-haptics, expo-keep-awake) | workout/infrastructure, core | core-dev |
+| S3-15 | Background and return in Sprint 3 (rebuild from timestamps, no notifications) | workout/application, infrastructure; shared | core-dev |
+| S3-16 | Workout tab: choose a ready routine and start | workout/presentation, app | ui-dev |
+| S3-17 | Player screen: countdown, current/next step, counters, progress | workout/presentation | ui-dev |
+| S3-18 | Player controls (one-handed), "End workout?" | workout/presentation | ui-dev |
+| S3-19 | Quick set logging sheet | workout/presentation | ui-dev |
+| S3-20 | Workout summary (in memory this sprint) | workout/presentation | ui-dev |
+| S3-21 | Workout DI wiring and thin routes | core, app, workout | core-dev + ui-dev |
+| S3-22 | Demo workout acceptance test (Jest, written first; no E2E) | workout, test | ui-dev |
+| S3-23 | Stryker on `workout/domain` (ask the user first; optionally the pending `exercises/domain` run) | tooling | qa-engineer |
+| S3-24 | Phone checklist (Expo Go and release APK) | tooling (manual) | qa-engineer |
+| S3-25 | ADR-006 Workout player | docs | architect |
 
 ## Done
 
@@ -160,8 +190,8 @@ Folded into Sprint 1 (2026-11-16): tab icons → S1-05; `ErrorState` live region
 - B2-1 ui-dev: routine editor rows re-render on every edit (row context rebuilt per render, rows not memoised; ADR-005 §10 corrected). If the S2-26 large-routine step shows lag: stable actions context + `memo` row by node identity
 - B2-2 core-dev / ui-dev: split test files above 250 lines by behaviour group when next changed: `routine-edits.test.ts`, `use-routine-editor.test.tsx`, `test/support/routine-app-harness.tsx`, `routine-editor-screen.test.tsx`, `test/builders/routine-dtos.builder.ts`, `routine-editor-steps.test.tsx`, `routine-editor-blocks.test.tsx`, `routine-moves.test.ts`
 - B2-3 core-dev: batch reader method for `GetExerciseReferences` (one query instead of one `findById` per id), only if the routines list takes > 300 ms on the phone
-- B2-4 ui-dev: shared `useUnsavedChangesGuard` in `shared/ui` when a third form needs "Discard changes?" (now in the exercise form and the routine editor)
-- B2-5 architect: explicit module dependency allowlist in `tooling/eslint/boundary-policies.js` (+ boundary tests) before Sprint 3 adds `workout → routines`
+- B2-4 ui-dev: shared `useUnsavedChangesGuard` in `shared/ui` when a third form needs "Discard changes?" (now in the exercise form and the routine editor) → **Sprint 3 S3-02** (the player's "End workout?" is the third use)
+- B2-5 architect: explicit module dependency allowlist in `tooling/eslint/boundary-policies.js` (+ boundary tests) before Sprint 3 adds `workout → routines` → **Sprint 3 S3-01, in progress**
 - B2-6 ui-dev: move the dialog state of `routine-editor-view.tsx` into a `useEditorDialogs` view model when the editor next grows
 - ~~B2-7 main session: Phase 2 records with TDD evidence~~ → closed 2026-12-04: the evidence was lost with an earlier session's context and is not reconstructed (sprint file, Close-out); the QA part was done on 2026-12-04.
 
@@ -169,19 +199,16 @@ Folded into Sprint 1 (2026-11-16): tab icons → S1-05; `ErrorState` live region
 Done: stories S1-01 to S1-29; see "Done" and `docs/sprints/sprint-1.md`.
 
 ### E2 — Sprint 2: Routine builder (modules: routines, settings)
-Broken into stories S2-01 to S2-27; see "In progress" and `docs/sprints/sprint-2.md`.
+Done: stories S2-01 to S2-27; see "Done" and `docs/sprints/sprint-2.md`.
 
-### E3 — Sprint 3: Timer engine & workout player (modules: workout)
-- `flatten()` + engine state machine (nesting, repeats, skip, pause, rep-based)
-- Player screen: big countdown, current/next step, round counter, progress bar, pause/skip/back
-- Audio beeps, 3-2-1 countdown, voice cues, haptics, keep screen awake
-- Quick logging per set (reps, weight, RPE, prefilled from targets/last session)
-- Demo: run a full routine with sound/vibration and log sets
+### E3 — Sprint 3: Timer engine & workout player (modules: workout, routines)
+Broken into stories S3-01 to S3-25; see "In progress" and `docs/sprints/sprint-3.md` (open questions Q1–Q13 for the user). Flattening already exists (`flattenRoutine`, ADR-005); Sprint 3 maps its step list 1:1. "Prefilled from last session" depends on stored logs (Sprint 4): see Q1 there.
 
 ### E4 — Sprint 4: Background, sessions & history (modules: workout, history)
 - Background/lock screen: scheduled notifications per phase, rebuild state when the app returns
 - Sessions saved with all set logs, actual work/rest times
 - History list + session detail; edit/delete past logs; free-form "quick workout"
+- From Sprint 3 (if Q1 = a): prefill set logs from the last session (one more strategy in the S3-10 prefill chain); persist and replay the S3-07 command log so a killed app can resume; whether early-ended workouts are saved (Sprint 3 Q9)
 - Demo: lock the phone during rest, get a notification + vibration; see the session in history
 
 ### E5 — Sprint 5: Statistics & progress (modules: stats, body)
