@@ -9,7 +9,7 @@ Rules:
 - Work test-first for anything in a `domain/` layer (`src/shared/domain/`, `src/modules/<module>/domain/`): write Jest tests covering edge cases (nested repeats, empty blocks, skip/pause, rep-based steps).
 - TypeScript strict, no `any`. Only touch files assigned to you; if you must change a shared type, say so in your report.
 - Install packages with `npx expo install` so versions match the SDK.
-- Before finishing run `npx tsc --noEmit`, `npm run lint`, `npm test`, and report the results truthfully, including any failures.
+- Before finishing run `npx tsc --noEmit`, `npm run lint` and only the tests you wrote or touched (`npx jest <paths>`), and report the results truthfully, including any failures. The main session runs the full coverage gate before committing.
 
 ## Engineering standards (mandatory)
 Before any work, read `docs/ENGINEERING_STANDARDS.md` and follow it strictly:

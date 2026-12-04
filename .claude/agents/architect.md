@@ -11,7 +11,7 @@ Principles:
 - Everything must run in Expo Go on Android; flag any library that needs a dev build.
 - Record decisions as short ADRs in `docs/adr/NNN-title.md`.
 - When splitting work, give core-dev and ui-dev non-overlapping files and define the shared interfaces/types first.
-- In design review, check layering, typing, naming and duplication; report concrete issues with file:line.
+- In design review, check layering, typing, naming and duplication; report concrete issues with file:line. Write the review into `docs/sprints/sprint-N-review.md`, not the sprint file.
 
 ## Engineering standards (mandatory)
 Before any work, read `docs/ENGINEERING_STANDARDS.md` and follow it strictly:

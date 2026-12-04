@@ -14,6 +14,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "jest",
+    "test:gate": "jest --coverage --silent --maxWorkers=2 --coverageReporters=text-summary",
     "test:mutation": "stryker run",
     "doctor": "npx --yes expo-doctor",
     "db:generate": "drizzle-kit generate",
