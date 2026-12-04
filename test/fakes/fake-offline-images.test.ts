@@ -44,6 +44,57 @@ describe('FakeOfflineImages', () => {
     expect(await service.estimate()).toEqual({ ok: false, error: failure });
   });
 
+  it('answers the estimate normally again once the failure is cleared (Retry flows)', async () => {
+    const service = new FakeOfflineImages();
+    service.givenImages({ cached: 1, missing: 2, sizeBytes: 10 });
+    service.failEstimateWith(domainError('exercises.seedFailed', 'Seeding failed.'));
+
+    service.recoverEstimate();
+
+    expect(await service.estimate()).toEqual({
+      ok: true,
+      value: { missingCount: 2, missingBytes: 20, totalCount: 3 },
+    });
+  });
+
+  it('keeps the estimate pending until released, then answers with what is arranged then', async () => {
+    const service = new FakeOfflineImages();
+    service.holdEstimate();
+    let settled = false;
+    const estimate = service.estimate().then((result) => {
+      settled = true;
+      return result;
+    });
+    await Promise.resolve();
+    const settledWhileHeld = settled;
+
+    service.givenImages({ cached: 0, missing: 4, sizeBytes: 1 });
+    service.releaseEstimate();
+
+    expect(settledWhileHeld).toBe(false);
+    expect(await estimate).toMatchObject({ ok: true, value: { missingCount: 4 } });
+  });
+
+  it('can release a held estimate into a failure', async () => {
+    const service = new FakeOfflineImages();
+    const failure = domainError('exercises.seedFailed', 'Seeding failed.');
+    service.holdEstimate();
+    const estimate = service.estimate();
+
+    service.failEstimateWith(failure);
+    service.releaseEstimate();
+
+    expect(await estimate).toEqual({ ok: false, error: failure });
+  });
+
+  it('answers at once after a release, even with nothing held', async () => {
+    const service = new FakeOfflineImages();
+
+    service.releaseEstimate();
+
+    expect(await service.estimate()).toMatchObject({ ok: true });
+  });
+
   it('shows any arranged state and notifies listeners (screen tests)', () => {
     const service = new FakeOfflineImages();
     const listener = jest.fn();

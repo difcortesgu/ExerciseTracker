@@ -8,6 +8,7 @@ import { FindExercisesToken } from '@modules/exercises/application/find-exercise
 import { GetExerciseDetailsToken } from '@modules/exercises/application/get-exercise-details';
 import { GetExerciseFormValuesToken } from '@modules/exercises/application/get-exercise-form-values';
 import { GetExerciseImageToken } from '@modules/exercises/application/get-exercise-image';
+import { GetExerciseReferencesToken } from '@modules/exercises/application/get-exercise-references';
 import { ImportPhotoToken } from '@modules/exercises/application/import-photo';
 import { ListVocabularyOptionsToken } from '@modules/exercises/application/list-vocabulary-options';
 import { OfflineImagesToken } from '@modules/exercises/application/offline-images';
@@ -91,6 +92,7 @@ describe('registerExercises', () => {
     ['ImportPhoto', (r: Resolver) => r.resolve(ImportPhotoToken)],
     ['DiscardPhotos', (r: Resolver) => r.resolve(DiscardPhotosToken)],
     ['CleanUpOrphanPhotos', (r: Resolver) => r.resolve(CleanUpOrphanPhotosToken)],
+    ['GetExerciseReferences', (r: Resolver) => r.resolve(GetExerciseReferencesToken)],
   ] as const)('registers the %s use case', (_useCase, resolveUseCase) => {
     expect(resolveUseCase(createExercisesContainer())).toEqual(expect.any(Function));
   });

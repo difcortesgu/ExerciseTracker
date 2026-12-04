@@ -17,6 +17,9 @@ export interface ButtonProps {
   readonly variant?: ButtonVariant;
   /** Cannot be pressed, is announced as disabled and looks dimmed; keeps its size. */
   readonly disabled?: boolean;
+  /** A fuller name for screen readers when the visible label is short ("Add" → "Add to 'Circuit'"). */
+  readonly accessibilityLabel?: string;
+  readonly accessibilityHint?: string;
 }
 
 interface VariantColors {
@@ -50,6 +53,8 @@ export function Button({
   onPress,
   variant = 'primary',
   disabled = false,
+  accessibilityLabel,
+  accessibilityHint,
 }: ButtonProps): ReactElement {
   const { colors, spacing, typography, interaction, shape } = useTheme();
   const variantColors = VARIANT_COLORS[variant](colors);
@@ -57,7 +62,8 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}

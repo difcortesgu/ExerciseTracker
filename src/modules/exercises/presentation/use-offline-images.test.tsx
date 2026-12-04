@@ -1,7 +1,6 @@
 import { act, renderHook } from '@testing-library/react-native';
 
 import { createContainer } from '@core/di/container';
-import { err } from '@shared/domain/result';
 import { FakeOfflineImages } from '@test/fakes/fake-offline-images';
 import { storageFailed, withContainer } from '@test/support/exercise-screen-harness';
 
@@ -15,21 +14,6 @@ function aServiceWith(images: { cached: number; missing: number; failing?: numbe
   const service = new FakeOfflineImages();
   service.givenImages({ ...images, sizeBytes: IMAGE_BYTES });
   return service;
-}
-
-/** The service, except that its first estimate fails with `storageFailed`. */
-function failingFirstEstimate(service: FakeOfflineImages): OfflineImages {
-  let calls = 0;
-  return {
-    estimate: () => {
-      calls += 1;
-      return calls === 1 ? Promise.resolve(err(storageFailed)) : service.estimate();
-    },
-    start: () => service.start(),
-    cancel: () => service.cancel(),
-    getState: () => service.getState(),
-    subscribe: (listener) => service.subscribe(listener),
-  };
 }
 
 async function renderViewModel(service: OfflineImages) {
@@ -54,8 +38,10 @@ describe('useOfflineImages (S1-28)', () => {
 
     it('reports a failed estimate and loads it again on request', async () => {
       const service = aServiceWith({ cached: 0, missing: 2 });
-      const { result } = await renderViewModel(failingFirstEstimate(service));
+      service.failEstimateWith(storageFailed);
+      const { result } = await renderViewModel(service);
       expect(result.current.estimate).toEqual({ status: 'failed', error: storageFailed });
+      service.recoverEstimate();
 
       await act(async () => result.current.reloadEstimate());
 

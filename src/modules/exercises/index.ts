@@ -120,6 +120,7 @@ export type {
   ExerciseImageRef,
   ExerciseInput,
   ExerciseListItem,
+  ExerciseReference,
   ExerciseSearchQuery,
   ImageSource,
   PhotoView,
@@ -185,8 +186,16 @@ export {
 } from './application/offline-images';
 export { ExerciseDataCreditsToken, type ExerciseDataCredits } from './application/data-credits';
 
+// Application: public use case for other modules (Sprint 2, S2-12; ADR-005 §T3)
+export {
+  GetExerciseReferencesToken,
+  type GetExerciseReferences,
+} from './application/get-exercise-references';
+
 // Presentation: library tab, detail, forms and the offline-images section (S1-16 to S1-29)
 export { ExercisesScreen } from './presentation/exercises-screen';
 export { ExerciseDetailScreen } from './presentation/exercise-detail-screen';
 export { EditExerciseScreen, NewExerciseScreen } from './presentation/exercise-form-screen';
 export { OfflineImagesSection } from './presentation/offline-images-section';
+// Presentation: reusable exercise picker for other modules' screens (S2-21, ADR-005 §5)
+export { ExercisePicker, type ExercisePickerProps } from './presentation/exercise-picker';

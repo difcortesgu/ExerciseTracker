@@ -5,10 +5,11 @@ import { OfflineImagesSection } from '@modules/exercises';
 import { BodyText, EmptyState, Screen, useTheme } from '@shared/ui';
 
 import { DataCreditsSection } from './data-credits-section';
+import { UnitsSection } from './units-section';
 import { useAppVersion } from './use-app-version';
 
 /**
- * Settings tab: settings are coming soon; offers the offline images of the exercise library
+ * Settings tab: the preferred units (S2-14); sounds and theme are coming soon; offers the offline images of the exercise library
  * (S1-28), credits the exercise data (S1-24) and shows the installed build (S05-11).
  */
 export function SettingsScreen(): ReactElement {
@@ -18,7 +19,8 @@ export function SettingsScreen(): ReactElement {
   return (
     <Screen title="Settings">
       <ScrollView contentContainerStyle={{ flexGrow: 1, gap: spacing.large }}>
-        <EmptyState message="Choose units, sounds and theme. Coming soon." />
+        <UnitsSection />
+        <EmptyState message="Choose sounds and theme. Coming soon." />
         <OfflineImagesSection />
         <DataCreditsSection />
         <View accessibilityLabel="App version" style={{ marginTop: 'auto' }}>

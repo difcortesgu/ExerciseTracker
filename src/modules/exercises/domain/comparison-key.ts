@@ -1,4 +1,8 @@
 import type { Brand } from '@shared/domain/brand';
+import { normaliseDisplayText } from '@shared/domain/display-text';
+
+/** Moved to the shared kernel (Sprint 2, T6); re-exported so the exercises API is unchanged. */
+export { characterCount, normaliseDisplayText } from '@shared/domain/display-text';
 
 /**
  * The case-, accent- and spacing-insensitive form of a name or vocabulary value (S1-08 "same
@@ -17,12 +21,6 @@ export type ComparisonKey = Brand<string, 'ComparisonKey'>;
  * `tooling/exercise-db/text.js`).
  */
 const COMBINING_MARKS = /[̀-ͯ᪰-᫿᷀-᷿⃐-⃿︠-︯]/g;
-const WHITESPACE_RUN = /\s+/g;
-
-/** Trims and collapses inner whitespace runs to one space; keeps case and accents (S1-08). */
-export function normaliseDisplayText(raw: string): string {
-  return raw.replace(WHITESPACE_RUN, ' ').trim();
-}
 
 /**
  * The comparison key of a text. Lower-casing comes first and whitespace is normalised last, so the
@@ -43,8 +41,3 @@ export function comparisonKey(raw: string): ComparisonKey {
  * definition (nothing is left to validate), so the brand is applied without a runtime check.
  */
 function brandAsComparisonKey(_folded: string): asserts _folded is ComparisonKey {}
-
-/** Length in characters (code points), as users count them: "💪" is one, not two UTF-16 units. */
-export function characterCount(text: string): number {
-  return Array.from(text).length;
-}

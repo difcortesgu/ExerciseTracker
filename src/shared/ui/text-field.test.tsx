@@ -55,6 +55,31 @@ describe('TextField', () => {
     expect(screen.getByLabelText('Instructions').props.multiline).toBe(true);
   });
 
+  it('can ask for a specific keyboard (e.g. numbers)', async () => {
+    await render(
+      <TextField label="Reps" keyboardType="number-pad" value="" onChangeText={() => undefined} />,
+    );
+
+    expect(screen.getByLabelText('Reps').props.keyboardType).toBe('number-pad');
+  });
+
+  it('can show a unit after the input, read as part of its accessibility name', async () => {
+    await render(
+      <TextField label="Weight" suffix="kg" value="60" onChangeText={() => undefined} />,
+    );
+
+    expect(screen.getByLabelText('Weight (kg)')).toHaveDisplayValue('60');
+    expect(screen.getByText('kg')).toBeOnTheScreen();
+  });
+
+  it('can limit the number of characters typed', async () => {
+    await render(
+      <TextField label="Label" maxLength={40} value="" onChangeText={() => undefined} />,
+    );
+
+    expect(screen.getByLabelText('Label').props.maxLength).toBe(40);
+  });
+
   describe('with an error', () => {
     it('shows the error below the field in the danger colour and outlines the field', async () => {
       await render(

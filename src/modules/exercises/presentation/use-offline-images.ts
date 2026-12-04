@@ -9,7 +9,7 @@ import {
   type OfflineImagesState,
 } from '../application/offline-images';
 
-import { useResultLoader, type LoadState } from './use-result-loader';
+import { useResultLoader, type LoadState } from '@shared/ui';
 
 export interface OfflineImagesViewModel {
   /** The shared run (one per app process), also when it was started on an earlier visit. */

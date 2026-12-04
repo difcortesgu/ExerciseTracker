@@ -12,6 +12,7 @@ import type {
   ExerciseDetails,
   ExerciseFormValues,
   ExerciseListItem,
+  ExerciseReference,
   PhotoView,
   VocabularyOption,
   VocabularyOptions,
@@ -109,6 +110,17 @@ export function toExerciseFormValues(
     equipment: equipmentOption(vocabulary, exercise.equipment),
     instructionsText: formatInstructions(exercise.instructions),
     photos: Object.freeze([...photos]),
+    trackedMetrics: exercise.trackedMetrics,
+  });
+}
+
+/** What another module needs about an exercise it refers to, archived ones included (S2-12). */
+export function toExerciseReference(exercise: Exercise): ExerciseReference {
+  return Object.freeze({
+    id: exercise.id,
+    name: exercise.name,
+    isCustom: exercise.origin === 'custom',
+    isArchived: exercise.archived,
     trackedMetrics: exercise.trackedMetrics,
   });
 }

@@ -4,9 +4,45 @@ Maintained by the product-owner. Requirements come from `PLAN.md`. Stories and a
 
 ## In progress
 
+### Sprint 2 — Routine builder (`docs/sprints/sprint-2.md`)
+
+Status: Phase 2 implemented (core-dev, ui-dev; uncommitted) and architect design review done on 2026-12-04 (10 findings fixed, carry-overs B2-1 to B2-7 below; gates green: tsc, lint, 282 suites / 2978 tests with per-layer thresholds met). QA Phase 3 done on 2026-12-04 (QA report in the sprint file: 129 of 141 criteria pass, 8 phone only, 4 pending, 0 fail, no bugs). Open: S2-25 Stryker (pending the user's decision; capped command in the QA report), S2-26 phone checklist (written; the user runs it), then ADR-005 → Accepted. Earlier: the user answered Q1–Q6 on 2026-11-22 (Q4: drag-and-drop in Sprint 2 with Move buttons as fallback; decisions D1–D6 in the sprint file); architect Phase 1 done on 2026-11-22 (S2-01: flattening in `routines/domain`; T8: `react-native-reorderable-list`).
+
+| ID | Story | Module | Owner |
+|---|---|---|---|
+| S2-01 | Decide where flattening lives, shared by the preview and the Sprint 3 timer (from Sprint 0 carry-over) | docs, routines / workout | architect |
+| S2-02 | `FakeOfflineImages`: estimate failure and pending controls (Sprint 1 carry-over) | test, exercises/presentation | core-dev |
+| S2-03 | One `removeFileQuietly` for the exercises file adapters (Sprint 1 carry-over) | exercises/infrastructure | core-dev |
+| S2-04 | New nodes with sensible defaults (Factory) | routines/domain | core-dev |
+| S2-05 | Immutable tree edits: add, update, remove, move | routines/domain | core-dev |
+| S2-06 | Flatten a routine into the step list | routines/domain (per S2-01) | core-dev |
+| S2-07 | Estimate the total duration (Q1) | routines/domain | core-dev |
+| S2-08 | Templates: Tabata, EMOM, superset, pyramid (Factory + registry) | routines/domain | core-dev |
+| S2-09 | Duplicate a routine (deep copy, new ids, "(copy)" name) | routines/domain | core-dev |
+| S2-10 | Routine repository, contract suite and migration | routines/application, infrastructure; shared/infrastructure | core-dev |
+| S2-11 | Routine use cases: create, save, get, list, duplicate, delete | routines/application | core-dev |
+| S2-12 | Exercises for routines: picking and resolving references (incl. archived) | routines, exercises (public API) | core-dev |
+| S2-13 | Routine readiness (draft vs ready) and preview use case | routines/application | core-dev |
+| S2-14 | Preferred units kg/lb, metric/imperial (Q5) | settings (all layers) | core-dev + ui-dev |
+| S2-15 | Shared inputs: duration, weight, distance, whole numbers | shared/ui | ui-dev |
+| S2-16 | Routines tab: list, status, new, duplicate, delete | routines/presentation, app | ui-dev |
+| S2-17 | Routine editor: name, notes, save, discard, problems | routines/presentation, app | ui-dev |
+| S2-18 | Nested block editor: add, edit blocks, collapse | routines/presentation | ui-dev |
+| S2-19 | Reorder and move nodes: drag-and-drop + Move up/down/"Move to…" buttons (Q4) | routines/presentation | ui-dev |
+| S2-20 | Exercise step editor: mode, sets, targets, rest | routines/presentation | ui-dev |
+| S2-21 | Exercise picker | routines/presentation (or exercises component, T3) | ui-dev |
+| S2-22 | Insert a template | routines/presentation | ui-dev |
+| S2-23 | Live preview (total + step list) | routines/presentation | ui-dev |
+| S2-24 | Demo routine acceptance test (Jest, written first; no E2E) | routines, test | ui-dev |
+| S2-25 | Stryker on `routines/domain` (ask the user first; optionally the pending `exercises/domain` run) | tooling | main session + core-dev — **done 2026-12-04: 91.92 %, logic survivors killed (96.95 % on changed files); `exercises/domain` run still pending the user** |
+| S2-26 | Phone checklist (Expo Go and release APK) | tooling (manual) | qa-engineer — **checklist written; run by the user still pending** |
+| S2-27 | ADR-005 Routine builder | docs | architect |
+
+## Done
+
 ### Sprint 1 — Exercise library (`docs/sprints/sprint-1.md`)
 
-Status: planned (2026-11-16); the user answered Q1–Q6 the same day (archive on delete, duplicate as custom, default metrics table, on-demand images + "download all", own vocabulary values, names unique across all). Waiting for architect Phase 1.
+Done and closed out on 2026-11-17 (commits `ab32afa`, `a7d3efc`; gates green: tsc, lint, 2184 tests with per-layer thresholds met). The user answered Q1–Q6 on 2026-11-16. S1-25 (Maestro) dropped by the user on 2026-11-17. Still open, see "Carry-over from Sprint 1": Stryker on `exercises/domain` (S1-08.11), the phone checklist S1-26 (incl. S05-14) and then ADR-004 → Accepted, the credit links decision.
 
 | ID | Story | Module | Owner |
 |---|---|---|---|
@@ -35,12 +71,10 @@ Status: planned (2026-11-16); the user answered Q1–Q6 the same day (archive on
 | S1-23 | Duplicate a built-in exercise as custom (Q2) | exercises/application, presentation | core-dev + ui-dev |
 | S1-24 | Data attribution in Settings | settings/presentation | ui-dev |
 | S1-25 | ~~Maestro flow for the demo journey~~ — **dropped 2026-11-17** (no automated E2E; manual phone checklist instead) | — | — |
-| S1-26 | On-device verification (Expo Go and release APK, update from 0.5), incl. pending S05-14 | tooling (manual) | qa-engineer |
-| S1-27 | ADR-004 Exercise library | docs | architect |
+| S1-26 | On-device verification (Expo Go and release APK, update from 0.5), incl. pending S05-14 | tooling (manual) | qa-engineer — **checklist written; run by the user still pending** |
+| S1-27 | ADR-004 Exercise library | docs | architect — **Proposed until S1-26 has been run** |
 | S1-28 | Download all built-in images for offline use (user-triggered, Q4) | exercises (application, infrastructure, presentation), settings/presentation | core-dev + ui-dev |
 | S1-29 | User-defined categories, muscles and equipment (Q5) | exercises (all layers) | core-dev + ui-dev |
-
-## Done
 
 ### Sprint 0.5 — Continuous delivery & self-update (`docs/sprints/sprint-0.5.md`)
 
@@ -102,7 +136,7 @@ Done per the main session (2026-11-13). Device checks still open from the Sprint
 
 ### Carry-over from Sprint 0 design review
 Folded into Sprint 1 (2026-11-16): tab icons → S1-05; `ErrorState` live region → S1-07; split `boundaries.test.ts` → S1-03; `APP_MIGRATIONS` from the drizzle-kit bundle → S1-04; Q-1 `-0` normalisation → S1-01; Q-3 Logger contract → S1-02; Maestro device run / `testID` (Q-5) → S1-25.
-- architect (Sprint 3): decide where `flatten` lives / how `workout` reads the routine tree (options in ADR-001, preference in ADR-002)
+- ~~architect: decide where `flatten` lives / how `workout` reads the routine tree (options in ADR-001, preference in ADR-002)~~ → **resolved by S2-01** (2026-11-22): `flattenRoutine(ValidatedRoutine): StepList` in `routines/domain`, published through the routines API; `workout` maps the step list 1:1 in Sprint 3 (ADR-005 §1–2)
 
 ### Carry-over from Sprint 0.5
 - done (2026-11-16): first real release run on GitHub succeeded, a release APK was published
@@ -115,21 +149,25 @@ Folded into Sprint 1 (2026-11-16): tab icons → S1-05; `ErrorState` live region
 - B05-4 done: `BACKLOG.md` no longer calls `updates` a placeholder (2026-11-16)
 
 ### Carry-over from Sprint 1 (`docs/sprints/sprint-1.md`, "Close-out")
-- qa-engineer: Stryker on `src/modules/exercises/domain` (S1-08.11), memory-capped, one worker
+- qa-engineer: Stryker on `src/modules/exercises/domain` (S1-08.11), memory-capped, one worker; ask the user before running (offered again in Sprint 2 as part of S2-25)
 - user: phone checklist S1-26 (incl. S05-14 steps 2–8); then ADR-004 → Accepted
-- core-dev: FakeOfflineImages controls for estimate failure/pending; deduplicate `removeFileQuietly`
+- core-dev: FakeOfflineImages controls for estimate failure/pending → Sprint 2 S2-02; deduplicate `removeFileQuietly` → Sprint 2 S2-03
 - user decision: tappable credit links (needs a `UrlOpener` port) or plain text
 
-### E1 — Sprint 1: Exercise library (modules: exercises)
-Broken into stories S1-01 to S1-29; see "In progress" and `docs/sprints/sprint-1.md`.
+### Carry-over from the Sprint 2 design review (`docs/sprints/sprint-2.md`, "Architect design review (close-out)")
+- B2-1 ui-dev: routine editor rows re-render on every edit (row context rebuilt per render, rows not memoised; ADR-005 §10 corrected). If the S2-26 large-routine step shows lag: stable actions context + `memo` row by node identity
+- B2-2 core-dev / ui-dev: split test files above 250 lines by behaviour group when next changed: `routine-edits.test.ts`, `use-routine-editor.test.tsx`, `test/support/routine-app-harness.tsx`, `routine-editor-screen.test.tsx`, `test/builders/routine-dtos.builder.ts`, `routine-editor-steps.test.tsx`, `routine-editor-blocks.test.tsx`, `routine-moves.test.ts`
+- B2-3 core-dev: batch reader method for `GetExerciseReferences` (one query instead of one `findById` per id), only if the routines list takes > 300 ms on the phone
+- B2-4 ui-dev: shared `useUnsavedChangesGuard` in `shared/ui` when a third form needs "Discard changes?" (now in the exercise form and the routine editor)
+- B2-5 architect: explicit module dependency allowlist in `tooling/eslint/boundary-policies.js` (+ boundary tests) before Sprint 3 adds `workout → routines`
+- B2-6 ui-dev: move the dialog state of `routine-editor-view.tsx` into a `useEditorDialogs` view model when the editor next grows
+- B2-7 main session: add the Phase 2 records (with the agents' TDD evidence, incl. S2-24 seen failing first) to `docs/sprints/sprint-2.md`. ~~QA part: Phase 3 QA report and S2-26 checklist~~ → done 2026-12-04
 
-### E2 — Sprint 2: Routine builder (modules: routines)
-- Create / edit / duplicate / delete routines
-- Nested block editor: add block / exercise / rest, set repeat count, reorder, collapse
-- Per-set config: timed vs reps, targets, rest after each set, rest between rounds
-- Templates: Tabata, EMOM, superset, pyramid
-- Live preview: total duration estimate + flattened step list
-- Demo: build "3 rounds of (Pushups 40s / rest 20s / Squats 12 reps) + 90s rest"
+### E1 — Sprint 1: Exercise library (modules: exercises)
+Done: stories S1-01 to S1-29; see "Done" and `docs/sprints/sprint-1.md`.
+
+### E2 — Sprint 2: Routine builder (modules: routines, settings)
+Broken into stories S2-01 to S2-27; see "In progress" and `docs/sprints/sprint-2.md`.
 
 ### E3 — Sprint 3: Timer engine & workout player (modules: workout)
 - `flatten()` + engine state machine (nesting, repeats, skip, pause, rep-based)
@@ -152,8 +190,8 @@ Broken into stories S1-01 to S1-29; see "In progress" and `docs/sprints/sprint-1
 - Demo: progress graphs from seeded sample data and your own sessions
 
 ### E6 — Sprint 6: Polish & release prep (modules: settings, backup, all)
-- Settings: kg/lb, sound/voice/vibration toggles, default rest times, theme (dark mode)
-- JSON export/import backup (including custom images)
+- Settings: kg/lb, sound/voice/vibration toggles, default rest times, theme (dark mode). The kg/lb + distance units preference is built in Sprint 2 (S2-14, user decision Q5 on 2026-11-22), so only the rest remains
+- JSON export/import backup (including custom images and routines)
 - architect (from ADR-004): exclude `exercise-images/` (≈ 99 MB after a full image download) from Android Auto Backup, or disable Auto Backup in favour of the JSON backup — above 25 MB Android stops backing up the app entirely
 - Performance pass, accessibility, empty states, QA regression
 - Optional: development build / APK if background timing needs a foreground service
@@ -166,3 +204,4 @@ Broken into stories S1-01 to S1-29; see "In progress" and `docs/sprints/sprint-1
 - **More update triggers** (check on resume, scheduled check, manual "Check for updates" in Settings): out of scope for Sprint 0.5 (open question Q3 there).
 - **Remembering "Later" / skipping a build / mandatory updates:** out of scope for Sprint 0.5; "Later" applies to the current launch only.
 - **Exercise library extras** (out of scope for Sprint 1, see `docs/sprints/sprint-1.md`): restoring deleted exercises / undo; managing own vocabulary values (rename, merge, delete your own categories/muscles/equipment; Sprint 1 decision Q5); multiple equipment per exercise; more filters (level, force, custom only), favourites, sorting options; photo reordering and a full-screen image viewer; automatic/scheduled image downloads, Wi-Fi-only setting, clearing the image cache from the app (Sprint 1 decision Q4: bulk download is user-triggered only). Revisit if the user asks.
+- **Routine builder extras** (out of scope for Sprint 2, see `docs/sprints/sprint-2.md`): undo/redo in the editor, duplicating a single block or step, copy/paste between routines; own templates / save a block as a template, re-editing template parameters after insertion (decision Q3); new step kinds (AMRAP, "rest the remainder of the minute" EMOM); creating an exercise from inside the picker; folders, tags, favourites, sorting and search in the routines list; RPE targets; configurable defaults (seconds per rep, default rest) until Sprint 6. Revisit if the user asks.

@@ -4,9 +4,13 @@ import { unwrap } from '@test/support/unwrap';
 
 import {
   addDurations,
+  durationConstant,
   durationEquals,
   durationFromMilliseconds,
   durationFromSeconds,
+  isDuration,
+  isPositiveDuration,
+  scaleDuration,
   toMilliseconds,
   toSeconds,
   ZERO_DURATION,
@@ -154,5 +158,72 @@ describe('Duration and negative zero (S1-01)', () => {
         expect(Object.is(toMilliseconds(duration), -0)).toBe(false);
       }),
     );
+  });
+});
+
+describe('durationConstant (named constants, Sprint 2)', () => {
+  it('creates a frozen duration from whole or fractional seconds', () => {
+    const duration = durationConstant(30);
+
+    expect(toSeconds(duration)).toBe(30);
+    expect(toSeconds(durationConstant(0.5))).toBe(0.5);
+    expect(Object.isFrozen(duration)).toBe(true);
+  });
+
+  it('equals the duration of durationFromSeconds for the same seconds', () => {
+    expect(durationConstant(60)).toEqual(seconds(60));
+  });
+
+  it.each(INVALID_NUMBERS)('throws a programmer error for %p seconds', (value) => {
+    expect(() => durationConstant(value)).toThrow(/constant/);
+  });
+});
+
+describe('scaleDuration (Sprint 2)', () => {
+  it('multiplies a duration by a non-negative factor, returning a new frozen duration', () => {
+    const scaled = scaleDuration(seconds(3), 12);
+
+    expect(toSeconds(scaled)).toBe(36);
+    expect(Object.isFrozen(scaled)).toBe(true);
+    expect(toSeconds(scaleDuration(seconds(3), 0))).toBe(0);
+  });
+
+  it.each([-1, Number.NaN, Number.POSITIVE_INFINITY])(
+    'throws a programmer error for factor %p',
+    (factor) => {
+      expect(() => scaleDuration(seconds(3), factor)).toThrow(/Cannot scale a duration/);
+    },
+  );
+});
+
+describe('isDuration (Sprint 2 design review: no caller inspects the representation)', () => {
+  it('recognises a duration from any factory', () => {
+    expect(isDuration(durationConstant(20))).toBe(true);
+    expect(isDuration(ZERO_DURATION)).toBe(true);
+  });
+
+  it.each<[string, unknown]>([
+    ['a number of seconds', 20],
+    ['a boolean', true],
+    ['null', null],
+    ['undefined', undefined],
+    ['a list', []],
+    ['a plain object', { seconds: 20 }],
+    ['a negative amount', { milliseconds: -1 }],
+    ['a non-finite amount', { milliseconds: Number.NaN }],
+  ])('rejects %s', (_name, value) => {
+    expect(isDuration(value)).toBe(false);
+  });
+});
+
+describe('isPositiveDuration (Sprint 2 design review: one "longer than zero" rule)', () => {
+  it('is true for any duration longer than zero, even one millisecond', () => {
+    expect(isPositiveDuration(durationConstant(1))).toBe(true);
+    expect(isPositiveDuration(unwrap(durationFromMilliseconds(1)))).toBe(true);
+  });
+
+  it('is false for a zero duration', () => {
+    expect(isPositiveDuration(ZERO_DURATION)).toBe(false);
+    expect(isPositiveDuration(durationConstant(0))).toBe(false);
   });
 });

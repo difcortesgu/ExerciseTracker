@@ -42,6 +42,10 @@ import {
   createGetExerciseImage,
   GetExerciseImageToken,
 } from '@modules/exercises/application/get-exercise-image';
+import {
+  createGetExerciseReferences,
+  GetExerciseReferencesToken,
+} from '@modules/exercises/application/get-exercise-references';
 import { createImportPhoto, ImportPhotoToken } from '@modules/exercises/application/import-photo';
 import {
   BuiltInLibraryStoreToken,
@@ -136,6 +140,10 @@ function registerExerciseUseCases(container: Container): Container {
       )
       .register(GetExerciseDetailsToken, (resolver) =>
         createGetExerciseDetails(libraryDependencies(resolver)),
+      )
+      // Public use case for other modules (routines, S2-12): names and metrics by id, archived included.
+      .register(GetExerciseReferencesToken, (resolver) =>
+        createGetExerciseReferences(libraryDependencies(resolver)),
       )
       .register(PrepareDuplicateToken, (resolver) =>
         createPrepareDuplicate(libraryDependencies(resolver)),

@@ -1,4 +1,5 @@
-import { err, mapErr, ok, type Result } from '@shared/domain/result';
+import { ok, type Result } from '@shared/domain/result';
+import { runStorageOperation } from '@shared/infrastructure/db/storage-operation';
 
 import type { ExerciseStorageError } from '../application/exercise-repository';
 import { exerciseStorageFailed } from '../application/storage-failure';
@@ -14,11 +15,7 @@ export type Stored<T> = Promise<Result<T, ExerciseStorageError>>;
  * (port contract, S1-14).
  */
 export function runStorage<T>(operation: () => Decoded<T>): Stored<T> {
-  try {
-    return Promise.resolve(mapErr(operation(), exerciseStorageFailed));
-  } catch (cause) {
-    return Promise.resolve(err(exerciseStorageFailed(cause)));
-  }
+  return runStorageOperation(operation, exerciseStorageFailed);
 }
 
 /** Decodes every row in order; the first corrupt row fails the whole read. */

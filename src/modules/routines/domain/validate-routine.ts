@@ -1,9 +1,10 @@
 import type { Brand } from '@shared/domain/brand';
 import { domainError, type DomainError } from '@shared/domain/domain-error';
-import { toMilliseconds, type Duration } from '@shared/domain/duration';
+import { isPositiveDuration, type Duration } from '@shared/domain/duration';
 import { err, ok, type Result } from '@shared/domain/result';
 
-import type { Block, ExerciseSet, ExerciseStep, RestStep, Routine, RoutineNode } from './routine';
+import type { Block, ExerciseSet, ExerciseStep, RestStep, Routine } from './routine';
+import { locateNodes, type LocatedNode } from './routine-iterator';
 
 /** Child indexes from the root block; `[]` is the root (and the routine itself). */
 export type NodePath = readonly number[];
@@ -43,11 +44,6 @@ const MESSAGES: Readonly<Record<RoutineValidationCode, string>> = {
 const MINIMUM_REPEAT = 1;
 const MINIMUM_REPS = 1;
 
-interface LocatedNode {
-  readonly node: RoutineNode;
-  readonly path: NodePath;
-}
-
 type Issues = readonly RoutineValidationIssue[];
 
 function issue(
@@ -58,16 +54,8 @@ function issue(
   return Object.freeze({ ...domainError(code, MESSAGES[code], details), path });
 }
 
-/** Iterator over the Composite: every node with its path, depth-first, parents first. */
-function locateNodes(node: RoutineNode, path: NodePath = []): readonly LocatedNode[] {
-  const self: LocatedNode = { node, path };
-  return node.kind === 'block'
-    ? [self, ...node.children.flatMap((child, index) => locateNodes(child, [...path, index]))]
-    : [self];
-}
-
 const isPositive = (duration: Duration | undefined): boolean =>
-  duration !== undefined && toMilliseconds(duration) > 0;
+  duration !== undefined && isPositiveDuration(duration);
 
 const isWholeNumberFrom = (minimum: number, value: number): boolean =>
   Number.isInteger(value) && value >= minimum;
@@ -141,7 +129,7 @@ function isValidated(routine: Routine, issues: Issues): routine is ValidatedRout
 export function validateRoutine(
   routine: Routine,
 ): Result<ValidatedRoutine, RoutineValidationError> {
-  const nodes = locateNodes(routine.root);
+  const nodes = locateNodes(routine);
   const issues = [
     ...nameIssues(routine),
     ...nodes.flatMap(nodeIssues),

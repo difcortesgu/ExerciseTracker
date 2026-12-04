@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { Modal, View } from 'react-native';
+import { Modal, ScrollView, View } from 'react-native';
 
 import { BodyText } from './body-text';
 import { Button, type ButtonVariant } from './button';
@@ -23,6 +23,8 @@ export interface DialogProps {
   readonly actions: readonly DialogAction[];
   /** Android's back button or a tap outside: the same as cancelling. */
   readonly onDismiss: () => void;
+  /** Names the dialog's content for screen readers (e.g. "Add menu"). */
+  readonly accessibilityLabel?: string;
 }
 
 /**
@@ -30,7 +32,14 @@ export interface DialogProps {
  * ("Camera" / "Gallery"). Used instead of the system alert so it follows the theme, uses the large
  * shared buttons and can be tested by role.
  */
-export function Dialog({ visible, title, message, actions, onDismiss }: DialogProps): ReactElement {
+export function Dialog({
+  visible,
+  title,
+  message,
+  actions,
+  onDismiss,
+  accessibilityLabel,
+}: DialogProps): ReactElement {
   const { colors, spacing, shape } = useTheme();
 
   return (
@@ -50,7 +59,9 @@ export function Dialog({ visible, title, message, actions, onDismiss }: DialogPr
         }}
       >
         <View
+          accessibilityLabel={accessibilityLabel}
           style={{
+            maxHeight: '100%',
             gap: spacing.medium,
             padding: spacing.large,
             borderRadius: shape.cornerRadius,
@@ -59,14 +70,16 @@ export function Dialog({ visible, title, message, actions, onDismiss }: DialogPr
         >
           <Heading>{title}</Heading>
           {message === undefined ? null : <BodyText>{message}</BodyText>}
-          {actions.map((action) => (
-            <Button
-              key={action.label}
-              label={action.label}
-              variant={action.variant ?? 'primary'}
-              onPress={action.onPress}
-            />
-          ))}
+          <ScrollView testID="dialog-actions" contentContainerStyle={{ gap: spacing.medium }}>
+            {actions.map((action, index) => (
+              <Button
+                key={`${index}:${action.label}`}
+                label={action.label}
+                variant={action.variant ?? 'primary'}
+                onPress={action.onPress}
+              />
+            ))}
+          </ScrollView>
         </View>
       </View>
     </Modal>

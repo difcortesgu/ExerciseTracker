@@ -8,7 +8,7 @@ import type { OfflineImagesEstimate, OfflineImagesState } from '../application/o
 
 import { exerciseErrorMessage } from './exercise-error-texts';
 import { missingImagesText, progressLabel, progressText } from './offline-images-texts';
-import type { LoadState } from './use-result-loader';
+import type { LoadState } from '@shared/ui';
 
 /** Presentational parts of the "Offline images" section (S1-28): plain props, no service. */
 

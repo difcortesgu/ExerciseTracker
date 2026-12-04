@@ -135,4 +135,19 @@ describe('Button', () => {
 
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
+
+  it('can be named more precisely for screen readers than its short visible label', async () => {
+    await render(
+      <Button
+        label="Add"
+        accessibilityLabel="Add to 'Circuit'"
+        accessibilityHint="Adds an exercise, rest, block or template"
+        onPress={() => undefined}
+      />,
+    );
+
+    const button = screen.getByRole('button', { name: "Add to 'Circuit'" });
+    expect(button).toHaveTextContent('Add');
+    expect(button.props.accessibilityHint).toBe('Adds an exercise, rest, block or template');
+  });
 });

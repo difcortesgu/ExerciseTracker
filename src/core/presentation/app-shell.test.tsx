@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react-native';
+import { render, screen, within } from '@testing-library/react-native';
 import { Text } from 'react-native';
 
 import { BootstrapperToken, type Bootstrapper } from '@core/bootstrap/bootstrapper';
@@ -55,5 +55,22 @@ describe('AppShell (root layout composition, QA-05-3)', () => {
     expect(await screen.findByLabelText('Startup failed')).toBeOnTheScreen();
     expect(screen.queryByText(/Overlay/)).not.toBeOnTheScreen();
     expect(screen.queryByText('Routes')).not.toBeOnTheScreen();
+  });
+
+  it('hosts every screen inside a full-screen gesture root, so drag handles work (ADR-005 §10)', async () => {
+    await renderShell(succeeds);
+
+    const gestureRoot = screen.getByTestId('gesture-root');
+    expect(gestureRoot).toHaveStyle({ flex: 1 });
+    expect(await within(gestureRoot).findByText('Routes')).toBeOnTheScreen();
+    expect(within(gestureRoot).getByText('Overlay: from the container')).toBeOnTheScreen();
+  });
+
+  it('keeps the startup screens inside the gesture root too', async () => {
+    await renderShell(neverSettles);
+
+    expect(
+      within(screen.getByTestId('gesture-root')).getByLabelText('Loading Exercise Tracker'),
+    ).toBeOnTheScreen();
   });
 });

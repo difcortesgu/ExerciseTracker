@@ -15,6 +15,7 @@ import {
   toExerciseDetails,
   toExerciseFormValues,
   toExerciseListItem,
+  toExerciseReference,
   toVocabularyOptions,
 } from './exercise-dto-mappers';
 
@@ -139,5 +140,35 @@ describe('toExerciseFormValues', () => {
     const exercise = aCustomExercise().with({ equipment: null }).build();
 
     expect(toExerciseFormValues(exercise, vocabulary, []).equipment).toBeNull();
+  });
+});
+
+describe('toExerciseReference (S2-12)', () => {
+  it('maps a built-in exercise to its reference', () => {
+    const squat = aBuiltInExercise().withId('squat').named('Barbell Squat').build();
+
+    expect(toExerciseReference(squat)).toEqual({
+      id: 'squat',
+      name: 'Barbell Squat',
+      isCustom: false,
+      isArchived: false,
+      trackedMetrics: ['weight', 'reps'],
+    });
+  });
+
+  it('marks custom and archived exercises and keeps their tracked metrics', () => {
+    const plank = aCustomExercise()
+      .named('My Plank')
+      .with({ trackedMetrics: ['time'] })
+      .archived()
+      .build();
+
+    expect(toExerciseReference(plank)).toMatchObject({
+      name: 'My Plank',
+      isCustom: true,
+      isArchived: true,
+      trackedMetrics: ['time'],
+    });
+    expect(Object.isFrozen(toExerciseReference(plank))).toBe(true);
   });
 });

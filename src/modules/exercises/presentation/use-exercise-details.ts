@@ -12,7 +12,7 @@ import { GetExerciseDetailsToken } from '../application/get-exercise-details';
 import type { ExerciseLookupError } from '../application/library-errors';
 import type { DeleteExerciseError } from '../application/save-exercise-errors';
 
-import { useResultLoader, type LoadState } from './use-result-loader';
+import { useResultLoader, type LoadState } from '@shared/ui';
 
 /** What a route param holds: one string, several (repeated param) or nothing. */
 export type RouteParam = string | readonly string[] | undefined;

@@ -23,6 +23,10 @@ module.exports = {
       testMatch: ['**/*.test.{ts,tsx}'],
       testPathIgnorePatterns: ['/node_modules/', FIXTURES],
       modulePathIgnorePatterns: [FIXTURES],
+      // Drag-and-drop stack (Sprint 2, ADR-005 §T8): Reanimated 4 and Worklets resolve their
+      // web (JS) implementation in Jest through their own resolver; Gesture Handler ships mocks.
+      resolver: 'react-native-reanimated/jest/resolver',
+      setupFiles: ['<rootDir>/test/setup/gesture-and-animation.ts'],
     },
     {
       displayName: 'tooling',

@@ -120,3 +120,18 @@ export type ImageSource =
   | { readonly status: 'available'; readonly uri: string }
   /** Never cached and offline, download failed, or photo file missing: show the placeholder. */
   | { readonly status: 'unavailable' };
+
+/**
+ * What another module needs to show and use an exercise it refers to by id (S2-12, ADR-005 §T3):
+ * routines (editor, preview, readiness) and later workout/history. Archived exercises are included
+ * and marked (ADR-004 §6, decision Q2 of Sprint 2).
+ */
+export interface ExerciseReference {
+  readonly id: ExerciseId;
+  readonly name: string;
+  /** Shows the "Custom" badge. */
+  readonly isCustom: boolean;
+  /** Deleted by the user (archived): shown as "<name> (deleted)", still usable. */
+  readonly isArchived: boolean;
+  readonly trackedMetrics: readonly TrackedMetric[];
+}

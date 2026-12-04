@@ -1,10 +1,12 @@
+import { countText } from '@shared/ui';
+
 import type { ExerciseListItem } from '../application/exercise-dtos';
 
 /** Presenter of the library list: display text only, no matching rules (S1-16). */
 
 /** "23 exercises", "1 exercise". */
 export function resultCountText(count: number): string {
-  return count === 1 ? '1 exercise' : `${count} exercises`;
+  return countText(count, 'exercise');
 }
 
 /** "Strength · Quadriceps, Glutes" under the name of a row. */

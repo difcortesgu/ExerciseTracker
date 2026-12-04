@@ -11,6 +11,7 @@ import {
   Screen,
   Subheading,
   useTheme,
+  useRefreshOnReturn,
 } from '@shared/ui';
 
 import type { ExerciseDetails, VocabularyOption } from '../application/exercise-dtos';
@@ -23,7 +24,6 @@ import { exerciseRoutes } from './exercise-routes';
 import { ImageGallery } from './image-gallery';
 import { useBackToLibrary } from './use-back-to-library';
 import { useExerciseDetails, type ExerciseDetailsViewModel } from './use-exercise-details';
-import { useRefreshOnReturn } from './use-refresh-on-return';
 
 const HEADER_TITLE = 'Exercise';
 const NOT_SPECIFIED = 'Not specified';

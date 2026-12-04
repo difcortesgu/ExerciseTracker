@@ -67,6 +67,9 @@ export interface RestStep {
 /** Composite pattern: a Block contains nodes of any kind to any depth. */
 export type RoutineNode = Block | ExerciseStep | RestStep;
 
+/** The id of any node; ids are unique within a routine (`routines.duplicateNodeId`). */
+export type RoutineNodeId = RoutineNode['id'];
+
 export interface Routine {
   readonly id: RoutineId;
   readonly name: string;

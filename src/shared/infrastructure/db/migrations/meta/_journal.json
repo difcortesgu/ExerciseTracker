@@ -8,6 +8,13 @@
       "when": 1794854606290,
       "tag": "0000_create_exercises",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1795357192114,
+      "tag": "0001_create_routines_and_settings",
+      "breakpoints": true
     }
   ]
 }

@@ -12,8 +12,8 @@ import { FindExercisesToken } from '../application/find-exercises';
 import type { ExerciseLibraryError } from '../application/library-errors';
 import { ListVocabularyOptionsToken } from '../application/list-vocabulary-options';
 
-import { useDebouncedValue } from './use-debounced-value';
-import { useResultLoader, type LoadState } from './use-result-loader';
+import { useDebouncedValue } from '@shared/ui';
+import { useResultLoader, type LoadState } from '@shared/ui';
 
 /** Typing pause before searching; with the in-memory search this keeps results under 300 ms. */
 export const SEARCH_DEBOUNCE_MS = 250;

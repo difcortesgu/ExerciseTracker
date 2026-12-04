@@ -62,6 +62,9 @@ The workout timer is the core of the app (PLAN.md "Timer", Sprints 3–4). It mu
   domain) and is published through a routines use case as a plain `WorkoutPlan` DTO. The workout
   application layer maps it into workout's own domain `Step`s. The alternative is that the workout
   application layer maps the routines public DTO into its own tree input.
+- *Decided by ADR-005 §1–2 (Sprint 2, S2-01):* the preferred option. `flattenRoutine(ValidatedRoutine):
+  StepList` lives in `routines/domain`; the step list types are published through the routines
+  API; the workout application layer maps each `PlannedStep` 1:1 into its own engine step.
 
 ### 3. The player is an explicit state machine (State pattern)
 

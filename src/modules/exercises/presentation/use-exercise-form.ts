@@ -20,7 +20,7 @@ import { UpdateCustomExerciseToken } from '../application/update-custom-exercise
 
 import { BLANK_FORM_VALUES } from './exercise-form-fields';
 import { exerciseIdFromParam, type RouteParam } from './use-exercise-details';
-import { useResultLoader, type LoadState } from './use-result-loader';
+import { useResultLoader, type LoadState } from '@shared/ui';
 
 /** Which form: a blank create form, a create form prefilled from a built-in, or editing. */
 export type FormMode =

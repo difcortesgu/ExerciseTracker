@@ -88,6 +88,9 @@ in the shared kernel (`src/shared/domain`). How `workout` reads a routine tree f
 decided in Sprint 3 with its own ADR. The options are a routines use case that returns a
 `Step[]`/DTO, or the workout application layer mapping the routines public DTO into workout's own
 domain input.
+*Decided by ADR-005 §1 (Sprint 2, S2-01):* the routines use case option (flattening in
+`routines/domain`, step list published through the routines API). *Amended by ADR-005 §5:*
+`TrackedMetric` joined the shared kernel for the same reason as the ids.
 
 ### 3. Modules and public APIs
 

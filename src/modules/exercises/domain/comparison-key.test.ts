@@ -1,22 +1,20 @@
 import * as fc from 'fast-check';
 
+import {
+  characterCount as sharedCharacterCount,
+  normaliseDisplayText as sharedNormaliseDisplayText,
+} from '@shared/domain/display-text';
+
 import { characterCount, comparisonKey, normaliseDisplayText } from './comparison-key';
 
 /**
  * The same examples pin the converter's copy of the rule (`tooling/exercise-db/text.test.ts`), so
  * the app and the converter agree on what "the same name" means (ADR-004 "Name comparison").
  */
-describe('normaliseDisplayText', () => {
-  it('trims and collapses inner runs of whitespace to one space', () => {
-    expect(normaliseDisplayText('  Barbell \t  squat\n')).toBe('Barbell squat');
-  });
-
-  it('keeps case and accents (it is the text shown to the user)', () => {
-    expect(normaliseDisplayText('Préss Fráncés')).toBe('Préss Fráncés');
-  });
-
-  it('turns whitespace-only text into the empty string', () => {
-    expect(normaliseDisplayText(' \t\n ')).toBe('');
+describe('shared display-text rules re-exported for the exercises API (T6)', () => {
+  it('is the shared kernel implementation, not a copy', () => {
+    expect(normaliseDisplayText).toBe(sharedNormaliseDisplayText);
+    expect(characterCount).toBe(sharedCharacterCount);
   });
 });
 
@@ -61,13 +59,5 @@ describe('comparisonKey', () => {
         expect(comparisonKey(`  ${text.toUpperCase()} `)).toBe(comparisonKey(text));
       }),
     );
-  });
-});
-
-describe('characterCount', () => {
-  it('counts characters (code points), not UTF-16 units', () => {
-    expect(characterCount('Squat')).toBe(5);
-    expect(characterCount('💪💪')).toBe(2);
-    expect(characterCount('')).toBe(0);
   });
 });

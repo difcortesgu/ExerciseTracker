@@ -15,6 +15,7 @@ import { FindExercisesToken } from './find-exercises';
 import { GetExerciseDetailsToken } from './get-exercise-details';
 import { GetExerciseFormValuesToken } from './get-exercise-form-values';
 import { GetExerciseImageToken } from './get-exercise-image';
+import { GetExerciseReferencesToken } from './get-exercise-references';
 import { ImportPhotoToken } from './import-photo';
 import { BuiltInLibraryStoreToken, ExerciseSeedSourceToken } from './library-seed-ports';
 import { ListVocabularyOptionsToken } from './list-vocabulary-options';
@@ -52,6 +53,8 @@ const TOKENS = [
   [GetExerciseImageToken, 'exercises.GetExerciseImage'],
   [OfflineImagesToken, 'exercises.OfflineImages'],
   [ExerciseDataCreditsToken, 'exercises.ExerciseDataCredits'],
+  // Public API for other modules (Sprint 2, S2-12)
+  [GetExerciseReferencesToken, 'exercises.GetExerciseReferences'],
 ] as const;
 
 describe('exercises port, use-case and service tokens', () => {

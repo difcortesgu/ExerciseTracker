@@ -86,6 +86,35 @@ describe('framework and I/O imports in inner layers', () => {
     },
   );
 
+  const DRAG_AND_DROP_PACKAGES = [
+    'react-native-gesture-handler',
+    'react-native-reanimated',
+    'react-native-reorderable-list',
+  ];
+
+  it.each(DRAG_AND_DROP_PACKAGES)(
+    'rejects a domain or application file importing the drag-and-drop package %s (Sprint 2, ADR-005)',
+    async (pkg) => {
+      const domainErrors = await linter.lintAs('src/modules/alpha/domain/x.ts', importing(pkg));
+      const applicationErrors = await linter.lintAs(
+        'src/modules/alpha/application/x.ts',
+        importing(pkg),
+      );
+
+      expect(ruleIdsOf(domainErrors)).toContain(RESTRICTED_IMPORT);
+      expect(ruleIdsOf(applicationErrors)).toContain(RESTRICTED_IMPORT);
+    },
+  );
+
+  it.each(DRAG_AND_DROP_PACKAGES)(
+    'allows a presentation file importing the drag-and-drop package %s (Sprint 2, ADR-005)',
+    async (pkg) => {
+      const errors = await linter.lintAs('src/modules/alpha/presentation/x.tsx', importing(pkg));
+
+      expect(errors).toEqual([]);
+    },
+  );
+
   it.each(['react', 'react-native', 'expo-router', 'expo-image', '@expo/vector-icons'])(
     'allows a presentation file importing the UI package %s',
     async (pkg) => {

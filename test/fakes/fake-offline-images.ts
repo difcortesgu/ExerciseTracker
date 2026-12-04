@@ -15,11 +15,26 @@ interface ArrangedImages {
 
 const IDLE: OfflineImagesState = Object.freeze({ status: 'idle' });
 
+/** A promise a test opens later: what a held download or estimate waits for. */
+interface Gate {
+  readonly opened: Promise<void>;
+  readonly open: () => void;
+}
+
+function closedGate(): Gate {
+  let open = (): void => undefined;
+  const opened = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return { opened, open };
+}
+
 /**
  * Fake `OfflineImages` (S1-28): a tiny simulation of the bulk download over an arranged number of
  * images, with no network or files. Downloads complete one per microtask unless held, so the
  * same contract suite as the real service passes. Screen tests can also force any state with
- * `showState` and count `start`/`cancel` calls.
+ * `showState`, count `start`/`cancel` calls, and make the estimate fail (`failEstimateWith`,
+ * `recoverEstimate`) or stay pending (`holdEstimate`, `releaseEstimate`), S2-02.
  */
 export class FakeOfflineImages implements OfflineImages {
   private state: OfflineImagesState = IDLE;
@@ -29,7 +44,8 @@ export class FakeOfflineImages implements OfflineImages {
   private missing: readonly boolean[] = [];
   private sizeBytes = 0;
   private estimateFailure: ExerciseLibraryError | null = null;
-  private held: { readonly released: Promise<void>; readonly release: () => void } | null = null;
+  private held: Gate | null = null;
+  private heldEstimate: Gate | null = null;
   private runId = 0;
   private starts = 0;
   private cancels = 0;
@@ -52,16 +68,28 @@ export class FakeOfflineImages implements OfflineImages {
     this.estimateFailure = error;
   }
 
+  /** Clears an arranged estimate failure, e.g. so a Retry succeeds (S2-02). */
+  recoverEstimate(): void {
+    this.estimateFailure = null;
+  }
+
+  /** Keeps every estimate pending until `releaseEstimate` (loading states, S2-02). */
+  holdEstimate(): void {
+    this.heldEstimate = closedGate();
+  }
+
+  /** Settles held estimates with what is arranged at release time. */
+  releaseEstimate(): void {
+    this.heldEstimate?.open();
+    this.heldEstimate = null;
+  }
+
   holdDownloads(): void {
-    let release = (): void => undefined;
-    const released = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    this.held = { released, release };
+    this.held = closedGate();
   }
 
   releaseDownloads(): void {
-    this.held?.release();
+    this.held?.open();
     this.held = null;
   }
 
@@ -70,15 +98,14 @@ export class FakeOfflineImages implements OfflineImages {
     this.setState(state);
   }
 
-  estimate(): Promise<Result<OfflineImagesEstimate, ExerciseLibraryError>> {
-    if (this.estimateFailure !== null) return Promise.resolve(err(this.estimateFailure));
-    return Promise.resolve(
-      ok({
-        missingCount: this.missing.length,
-        missingBytes: this.missing.length * this.sizeBytes,
-        totalCount: this.cached + this.missing.length,
-      }),
-    );
+  async estimate(): Promise<Result<OfflineImagesEstimate, ExerciseLibraryError>> {
+    await (this.heldEstimate?.opened ?? Promise.resolve());
+    if (this.estimateFailure !== null) return err(this.estimateFailure);
+    return ok({
+      missingCount: this.missing.length,
+      missingBytes: this.missing.length * this.sizeBytes,
+      totalCount: this.cached + this.missing.length,
+    });
   }
 
   start(): void {
@@ -118,7 +145,7 @@ export class FakeOfflineImages implements OfflineImages {
     let completed = 0;
     this.setState({ status: 'running', completed, failed: 0, total: queue.length });
     for (const [position, fails] of queue.entries()) {
-      await (this.held?.released ?? Promise.resolve());
+      await (this.held?.opened ?? Promise.resolve());
       if (runId !== this.runId || this.state.status !== 'running') return;
       if (fails) failedSoFar.push(true);
       else completed += 1;

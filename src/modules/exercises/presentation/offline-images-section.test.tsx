@@ -1,45 +1,16 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
 import { createContainer } from '@core/di/container';
-import { err, type Result } from '@shared/domain/result';
 import { FakeOfflineImages } from '@test/fakes/fake-offline-images';
 import { storageFailed, withContainer } from '@test/support/exercise-screen-harness';
 
-import type { ExerciseLibraryError } from '../application/library-errors';
-import {
-  OfflineImagesToken,
-  type OfflineImages,
-  type OfflineImagesEstimate,
-} from '../application/offline-images';
+import { OfflineImagesToken, type OfflineImages } from '../application/offline-images';
 
 import { OfflineImagesSection } from './offline-images-section';
 
 const FULL_LIBRARY = { cached: 0, missing: 1746, sizeBytes: 56_512 } as const;
 const KEEP_APP_OPEN =
   'Keep the app open until the download finishes. Images downloaded so far are kept.';
-
-type EstimateResult = Result<OfflineImagesEstimate, ExerciseLibraryError>;
-
-/** The fake service with its `estimate()` answered by `answers` first (pending ones never settle). */
-function withEstimates(
-  service: FakeOfflineImages,
-  ...answers: readonly (EstimateResult | 'pending')[]
-): OfflineImages {
-  const queue = [...answers];
-  return {
-    estimate: () => {
-      const answer = queue.shift();
-      if (answer === undefined) return service.estimate();
-      return answer === 'pending'
-        ? new Promise<EstimateResult>(() => undefined)
-        : Promise.resolve(answer);
-    },
-    start: () => service.start(),
-    cancel: () => service.cancel(),
-    getState: () => service.getState(),
-    subscribe: (listener) => service.subscribe(listener),
-  };
-}
 
 function aService(images: Parameters<FakeOfflineImages['givenImages']>[0] = FULL_LIBRARY) {
   const service = new FakeOfflineImages();
@@ -63,16 +34,21 @@ describe('OfflineImagesSection (S1-28)', () => {
 
   describe('before a download', () => {
     it('shows a loading state while it checks which images are missing', async () => {
-      await renderSection(withEstimates(aService(), 'pending'));
+      const service = aService();
+      service.holdEstimate();
+      await renderSection(service);
 
       expect(screen.getByLabelText('Checking offline images')).toBeOnTheScreen();
       expect(downloadAllButton()).toBeNull();
     });
 
     it('shows an error with Retry when the check fails, and checks again on Retry', async () => {
-      await renderSection(withEstimates(aService(), err(storageFailed)));
+      const service = aService();
+      service.failEstimateWith(storageFailed);
+      await renderSection(service);
       const error = screen.getByLabelText("Couldn't check offline images");
       expect(error).toHaveTextContent(/could not be read or saved/);
+      service.recoverEstimate();
 
       await act(async () => fireEvent.press(within(error).getByRole('button', { name: 'Retry' })));
 
