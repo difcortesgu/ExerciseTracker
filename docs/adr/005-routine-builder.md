@@ -1,8 +1,9 @@
 # ADR-005: Routine builder
 
-- **Status:** Proposed (Sprint 2 Phase 1, architect, 2026-11-22). Phase 2 design review done on
-  2026-12-04 (implementation notes in §13). Becomes Accepted once the user has run the S2-26 phone
-  checklist, which also decides the §10 collapse-on-grab fallback and row memoisation (B2-1).
+- **Status:** Accepted (Sprint 2 close-out, 2026-12-04). Proposed in Phase 1 (architect, 2026-11-22);
+  Phase 2 design review on 2026-12-04 (implementation notes in §13); accepted after the user ran the
+  S2-26 phone checklist on Build 6. No H8 failure was reported, so §10 keeps collapse-on-grab;
+  row memoisation stays open as B2-1.
 - **Date:** 2026-11-22
 - **Deciders:** architect; user decisions D1–D6 of 2026-11-22 (`docs/sprints/sprint-2.md`
   "Decisions")

@@ -1,6 +1,6 @@
 # Sprint 2 — Routine builder
 
-**Status:** Phase 2 implemented (core-dev, ui-dev) and architect design review done on 2026-12-04 (see "Architect design review (close-out)"; gates green: tsc, lint, format check, 282 suites / 2978 tests with every per-layer threshold met). QA Phase 3 done on 2026-12-04 (see "Phase 3 — QA report": 141 criteria, 129 pass, 8 phone only, 4 pending, 0 fail; no bugs; S2-26 checklist written). Still open: the user runs the S2-26 phone checklist (ADR-005 stays **Proposed** until then), Stryker S2-25 (pending the user's decision; capped command proposed in the QA report), the Phase 2 records with TDD evidence (B2-7, main session) and the review carry-overs B2-1 to B2-6 in `BACKLOG.md`. The user answered Q1–Q6 on 2026-11-22 (Q4 changed: drag-and-drop is in scope, with the buttons as fallback); architect Phase 1 done on 2026-11-22.
+**Status:** **Done — closed on 2026-12-04** (see "Close-out" at the end). Commit `2da8c32`, release APK **Build 6**; the user ran the S2-26 phone checklist and reported everything working. Gates green: tsc, lint, format check, 282 suites / 2985 tests with every per-layer threshold met; Stryker on `routines/domain` 91.92 % (96.95 % on the files changed after the survivors were killed); ADR-005 **Accepted**. Carry-overs: B2-1 to B2-6 and the `exercises/domain` Stryker run in `BACKLOG.md`.
 **Source:** `PLAN.md` §1 (Routines, Steps rows), §3 "Core data model" (Routine / Block / ExerciseStep / RestStep, drafts, units), §5 "Sprint 2"; `BACKLOG.md` epic E2, "Carry-over from Sprint 0 design review" (where `flatten` lives) and "Carry-over from Sprint 1"; ADR-001, ADR-002 §2 (flattening rules), ADR-004 §6 (archived exercises, `ExerciseId` references); rules in `docs/ENGINEERING_STANDARDS.md`. Started by the user on 2026-11-17 ("Sprint 2").
 
 ## Sprint goal
@@ -894,15 +894,15 @@ QA engineer, 2026-12-04, on the uncommitted working tree after the architect's c
 | S2-23.4 500+ steps virtualised | pass | `RP/routine-editor-preview.test.tsx:119` (`MAX_MOUNTED_PREVIEW_STEPS`) |
 | S2-23.5 steps and total from the use case only | pass | `RP/routine-editor-preview.test.tsx:52` (stubbed `PreviewRoutine`); presentation only formats (`RP/routine-texts.ts`, `RP/preview-texts.ts`) |
 | S2-24.1 demo routine built through the UI | pass | `RP/demo-routine.acceptance.test.tsx:90` (stored tree, Ready, "about 7 min 48 s", 11 steps in order) |
-| S2-24.2 written first, seen failing | **pending** | not provable from a working tree; the ui-dev red-first evidence is not in this file yet (B2-7, main session) |
+| S2-24.2 written first, seen failing | **not recorded** | the ui-dev red-first evidence was lost with the earlier session's context and is not reconstructed (see Close-out, B2-7) |
 | S2-25.1 Stryker on `routines/domain` ≥ 80 % | **pass** | 91.92 % full run, 96.95 % after the logic survivors were killed; see "Mutation testing" |
 | S2-25.2 pending Sprint 1 run on `exercises/domain` | **pending** | user decision; see "Mutation testing" |
 | S2-26.1 checklist covers the listed items | pass | "Phone checklist (S2-26)" below |
-| S2-26.2 results reported (phone, Android, builds, failures) | **pending** | the user runs the checklist |
+| S2-26.2 results reported (phone, Android, builds, failures) | **pass** | user report 2026-12-04: "everything seems to be working" (Build 6 APK); per-step details not recorded, see Close-out |
 | S2-27.1 ADR-005 records every listed topic | pass | `docs/adr/005-routine-builder.md` §1–§11 (flatten and `workout`, step list, storage and versioning, exercises across modules, editor state, units, template registry, drag-and-drop incl. nested drops and Expo Go / APK, dependencies) |
 | S2-27.2 patterns named with their problem | pass | `docs/adr/005-routine-builder.md` §12 |
 
-**Counts (141 criteria):** 130 pass · 8 phone only · 3 pending (S2-24.2 TDD record, S2-25.2 `exercises/domain` Stryker, S2-26.2 user run) · 0 fail.
+**Counts (141 criteria):** 131 pass · 8 phone only (covered by the user's S2-26 run) · 1 not recorded (S2-24.2) · 1 carried over (S2-25.2 `exercises/domain` Stryker) · 0 fail.
 
 **Note N1 (no bug).** `RP/routine-editor-steps.test.tsx:150` is titled "…the stored value round-trips (S2-14)" but only checks the field after typing 135 lb; it does not switch units or read the stored value. S2-14.3 is still covered by the domain conversion test and the display-rounding test cited above, plus checklist G3. ui-dev may rename or extend the test the next time the file changes (B2-2 already lists it for splitting).
 
@@ -1010,3 +1010,14 @@ Prepare "Drag test": top level Pushups; Rest `0:20`; a block labelled "Circuit" 
 - [ ] J1 **Add** → **From template** → **Superset** with one exercise → **Insert**. Expected: nothing is inserted and a message shows next to the exercises field. Add a second exercise → **Insert**. Expected: a "Superset" block (3 rounds, 1 min 30 s rest between rounds, 10 reps each).
 - [ ] J2 **Pyramid** with one exercise: switch **Back again** on. Expected: the shown duration grows. Set "from" equal to "to". Expected: a message next to the field and **Insert** inserts nothing.
 - [ ] J3 In a new routine named "EMOM test", **Add** → **From template** → **EMOM** with one exercise (e.g. Pushups) and a reps target of `8`, **Insert**. Expected: an "EMOM" block of 10 rounds; the status is "Ready · 10 min" (no "about": every step is timed); Preview shows each minute as "Pushups · 1 min · 8 reps · Round n/10".
+
+---
+
+## Close-out (main session, 2026-12-04)
+
+- **Shipped:** commit `2da8c32` "Sprint 2: routine builder" pushed to `main`; CI passed (quality 5 min, release plan, signed APK build 18 min) and published release **Build 6** (`exercise-tracker-build-6.apk`, 50 MB).
+- **Phone checklist (S2-26):** run by the user; reported on 2026-12-04 that everything works. Device details, per-step results and the answers to H8 (collapse-on-grab fallback) and I4 (routines list time) were not reported, so ADR-005 §10 keeps collapse-on-grab and B2-1 / B2-3 stay open as written.
+- **Stryker (S2-25):** see "Mutation testing" above (91.92 % → 96.95 % on the changed files; only equivalent mutants and accepted message strings survive). The Sprint 1 `exercises/domain` run (S2-25.2, S1-08.11) is carried over.
+- **Expo SDK patch updates:** `expo` 58.0.26 → 58.1.1 plus 6 patch bumps (`expo-doctor` 20/20). After the update, an older Expo Go on the phone failed with `Cannot find native module 'ExpoApplication'` (`expo-modules-core` 58.2.1); the fix is to keep Expo Go up to date. The release APK is not affected (it bundles its own native code).
+- **B2-7 / S2-24.2:** the Phase 2 agents' TDD evidence was in the context of an earlier session that ended before it was recorded; it is not reconstructed. The review fixes, the Stryker follow-up and the `runStorageOperation` refactor have their red-first evidence recorded above.
+- **Carry-overs:** B2-1 to B2-6 (`BACKLOG.md`); B2-5 (module dependency allowlist) is due before Sprint 3.

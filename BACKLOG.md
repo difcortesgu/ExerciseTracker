@@ -4,9 +4,13 @@ Maintained by the product-owner. Requirements come from `PLAN.md`. Stories and a
 
 ## In progress
 
+Nothing in progress. Next: Sprint 3 — Timer engine & workout player (E3), after B2-5.
+
+## Done
+
 ### Sprint 2 — Routine builder (`docs/sprints/sprint-2.md`)
 
-Status: Phase 2 implemented (core-dev, ui-dev; uncommitted) and architect design review done on 2026-12-04 (10 findings fixed, carry-overs B2-1 to B2-7 below; gates green: tsc, lint, 282 suites / 2978 tests with per-layer thresholds met). QA Phase 3 done on 2026-12-04 (QA report in the sprint file: 129 of 141 criteria pass, 8 phone only, 4 pending, 0 fail, no bugs). Open: S2-25 Stryker (pending the user's decision; capped command in the QA report), S2-26 phone checklist (written; the user runs it), then ADR-005 → Accepted. Earlier: the user answered Q1–Q6 on 2026-11-22 (Q4: drag-and-drop in Sprint 2 with Move buttons as fallback; decisions D1–D6 in the sprint file); architect Phase 1 done on 2026-11-22 (S2-01: flattening in `routines/domain`; T8: `react-native-reorderable-list`).
+Done and closed on 2026-12-04 (commit `2da8c32`, release Build 6; gates green: tsc, lint, format, 282 suites / 2985 tests with per-layer thresholds met; Stryker `routines/domain` 91.92 %, logic survivors killed; the user ran the S2-26 phone checklist and reported everything working; ADR-005 Accepted). Still open, see "Carry-over from the Sprint 2 design review": B2-1 to B2-6 and the `exercises/domain` Stryker run.
 
 | ID | Story | Module | Owner |
 |---|---|---|---|
@@ -35,10 +39,8 @@ Status: Phase 2 implemented (core-dev, ui-dev; uncommitted) and architect design
 | S2-23 | Live preview (total + step list) | routines/presentation | ui-dev |
 | S2-24 | Demo routine acceptance test (Jest, written first; no E2E) | routines, test | ui-dev |
 | S2-25 | Stryker on `routines/domain` (ask the user first; optionally the pending `exercises/domain` run) | tooling | main session + core-dev — **done 2026-12-04: 91.92 %, logic survivors killed (96.95 % on changed files); `exercises/domain` run still pending the user** |
-| S2-26 | Phone checklist (Expo Go and release APK) | tooling (manual) | qa-engineer — **checklist written; run by the user still pending** |
-| S2-27 | ADR-005 Routine builder | docs | architect |
-
-## Done
+| S2-26 | Phone checklist (Expo Go and release APK) | tooling (manual) | qa-engineer — **done: run by the user on Build 6, 2026-12-04** |
+| S2-27 | ADR-005 Routine builder | docs | architect — **Accepted 2026-12-04** |
 
 ### Sprint 1 — Exercise library (`docs/sprints/sprint-1.md`)
 
@@ -161,7 +163,7 @@ Folded into Sprint 1 (2026-11-16): tab icons → S1-05; `ErrorState` live region
 - B2-4 ui-dev: shared `useUnsavedChangesGuard` in `shared/ui` when a third form needs "Discard changes?" (now in the exercise form and the routine editor)
 - B2-5 architect: explicit module dependency allowlist in `tooling/eslint/boundary-policies.js` (+ boundary tests) before Sprint 3 adds `workout → routines`
 - B2-6 ui-dev: move the dialog state of `routine-editor-view.tsx` into a `useEditorDialogs` view model when the editor next grows
-- B2-7 main session: add the Phase 2 records (with the agents' TDD evidence, incl. S2-24 seen failing first) to `docs/sprints/sprint-2.md`. ~~QA part: Phase 3 QA report and S2-26 checklist~~ → done 2026-12-04
+- ~~B2-7 main session: Phase 2 records with TDD evidence~~ → closed 2026-12-04: the evidence was lost with an earlier session's context and is not reconstructed (sprint file, Close-out); the QA part was done on 2026-12-04.
 
 ### E1 — Sprint 1: Exercise library (modules: exercises)
 Done: stories S1-01 to S1-29; see "Done" and `docs/sprints/sprint-1.md`.
