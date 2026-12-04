@@ -277,7 +277,8 @@ writes), a routines-owned exercise port (§5).
   added only if the routines list takes > 300 ms on the phone (B2-3, same threshold as §4).
 - **Module direction** (`workout → routines → exercises`, `routines → settings`) holds today but is
   enforced only by the public-API rule and `import/no-cycle`; an explicit module dependency
-  allowlist is added to the boundary policies before Sprint 3 (B2-5).
+  allowlist is added to the boundary policies before Sprint 3 (B2-5). **Done 2026-12-04:**
+  `MODULE_DEPENDENCIES` in `tooling/eslint/boundary-policies.js` (ADR-001 §3 addendum).
 
 ## Consequences
 

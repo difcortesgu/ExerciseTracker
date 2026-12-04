@@ -67,8 +67,9 @@ describe('module boundaries', () => {
     'src/modules/alpha/application/x.ts',
     'src/modules/alpha/presentation/x.tsx',
     'src/modules/alpha/infrastructure/x.ts',
+    'src/modules/alpha/application/x.test.ts',
     'app/index.tsx',
-  ])('allows %s to import another module through its public index.ts', async (file) => {
+  ])('allows %s to import a declared module through its public index.ts', async (file) => {
     const errors = await linter.lintAs(file, importing('@modules/beta'));
 
     expect(errors).toEqual([]);
@@ -112,6 +113,59 @@ describe('module boundaries', () => {
 
     expect(errors).toEqual([]);
   });
+});
+
+describe('module dependency allowlist (B2-5)', () => {
+  it.each([
+    ['src/modules/beta/application/x.ts', '@modules/alpha'],
+    ['src/modules/beta/presentation/x.tsx', '@modules/alpha'],
+    ['src/modules/beta/infrastructure/x.ts', '@modules/alpha'],
+    ['src/modules/beta/application/x.test.ts', '@modules/alpha'],
+    ['src/modules/alpha/application/x.ts', '@modules/gamma'],
+    ['src/modules/gamma/presentation/x.tsx', '@modules/alpha'],
+    ['src/modules/delta/application/x.ts', '@modules/beta'],
+  ])('rejects %s importing the undeclared module %s', async (file, specifier) => {
+    const errors = await linter.lintAs(file, importing(specifier));
+
+    expect(ruleIdsOf(errors)).toContain(BOUNDARIES);
+  });
+
+  it.each([
+    ['src/modules/gamma/application/x.ts', '@modules/delta'],
+    ['src/modules/gamma/presentation/x.tsx', '@modules/delta'],
+    ['src/modules/gamma/infrastructure/x.ts', '@modules/delta'],
+  ])('allows %s to import the declared module %s', async (file, specifier) => {
+    const errors = await linter.lintAs(file, importing(specifier));
+
+    expect(errors).toEqual([]);
+  });
+
+  it('rejects a module importing its own public index.ts (not a declared edge)', async () => {
+    const errors = await linter.lintAs(
+      'src/modules/alpha/application/x.ts',
+      importing('@modules/alpha'),
+    );
+
+    expect(ruleIdsOf(errors)).toContain(BOUNDARIES);
+  });
+
+  it('still rejects a declared module reached through an internal file', async () => {
+    const errors = await linter.lintAs(
+      'src/modules/gamma/application/x.ts',
+      importing('@modules/delta/application/delta-use-case'),
+    );
+
+    expect(ruleIdsOf(errors)).toContain(BOUNDARIES);
+  });
+
+  it.each(['src/core/di/composition-root.ts', 'src/core/bootstrap/x.ts', 'app/index.tsx'])(
+    'does not restrict %s, which is not a module, from reaching any module API',
+    async (file) => {
+      const errors = await linter.lintAs(file, importing('@modules/delta'));
+
+      expect(errors).toEqual([]);
+    },
+  );
 });
 
 describe('app routes', () => {

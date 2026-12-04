@@ -5,8 +5,38 @@
  *
  * Inward-only rule:   presentation ──► application ──► domain   ◄── infrastructure
  * Composition root:   only src/core/di may import infrastructure from outside infrastructure.
- * Module boundaries:  other modules are reachable only through `src/modules/<name>/index.ts`.
+ * Module boundaries:  other modules are reachable only through `src/modules/<name>/index.ts`,
+ *                     and only along an edge declared in MODULE_DEPENDENCIES (B2-5).
  */
+
+/**
+ * Module dependency allowlist (ADR-001 §3, B2-5): `from: [to, …]` means the application,
+ * infrastructure and presentation layers of `from` (and their tests) may import the public
+ * `index.ts` of each `to`. Module domains never import other modules (ADR-001 §2). Every module
+ * folder must be listed; the graph must be acyclic. A new edge is an architecture decision: add it
+ * here with its reason and it shows up in review.
+ *
+ * @type {Readonly<Record<string, readonly string[]>>}
+ */
+const MODULE_DEPENDENCIES = Object.freeze({
+  backup: [],
+  body: [],
+  exercises: [],
+  history: [],
+  // Exercise references for readiness, step creation and names; the ExercisePicker (ADR-005 §5).
+  // Unit preferences for target entry and display (ADR-005 §7).
+  routines: ['exercises', 'settings'],
+  // The offline images section and the data credits of the exercise library (Sprint 1).
+  settings: ['exercises'],
+  stats: [],
+  updates: [],
+  // Sprint 3, declared up front so the interfaces can be designed against it:
+  // - routines: the workout plan use case and the step list types (ADR-005 §1-2);
+  // - exercises: names (player, voice cues) and tracked metrics (which fields a set log asks for),
+  //   read through `GetExerciseReferences` like routines does;
+  // - settings: unit preferences for weight/distance entry and display while logging (ADR-005 §7).
+  workout: ['routines', 'exercises', 'settings'],
+});
 
 const SAME_MODULE = { module: '{{ from.element.captured.module }}' };
 
@@ -18,6 +48,14 @@ const sameModule = (type) => element(type, SAME_MODULE);
 
 /** The public API of any module: the index.ts directly under src/modules/<name>/. */
 const MODULE_PUBLIC_API = { element: { type: 'module', fileInternalPath: 'index.ts' } };
+
+/** The public API of the listed modules only. @param {readonly string[]} modules */
+const publicApiOf = (modules) => ({
+  element: { type: 'module', fileInternalPath: 'index.ts', captured: { module: [...modules] } },
+});
+
+/** Module layers that may use other modules; a module's domain may not (ADR-001 §2). */
+const CROSS_MODULE_LAYERS = ['module-application', 'module-infrastructure', 'module-presentation'];
 
 const SHARED_DOMAIN = element('shared-domain');
 const SHARED_APPLICATION = element('shared-application');
@@ -74,21 +112,20 @@ const ALL_SOURCE_ELEMENTS = [
   CORE_PRESENTATION,
 ];
 
-const dependencyPolicies = [
+const layerPolicies = [
   // Shared kernel
   allow(SHARED_DOMAIN, [SHARED_DOMAIN]),
   allow(SHARED_APPLICATION, [SHARED_DOMAIN, SHARED_APPLICATION]),
   allow(SHARED_INFRASTRUCTURE, [SHARED_DOMAIN, SHARED_APPLICATION, SHARED_INFRASTRUCTURE]),
   allow(SHARED_UI, [SHARED_UI]),
 
-  // Feature modules (own layers only; other modules through their public API)
+  // Feature modules: own layers only (other modules: see moduleDependencyPolicies)
   allow(element('module-domain'), [SHARED_DOMAIN, sameModule('module-domain')]),
   allow(element('module-application'), [
     SHARED_DOMAIN,
     SHARED_APPLICATION,
     sameModule('module-domain'),
     sameModule('module-application'),
-    MODULE_PUBLIC_API,
   ]),
   allow(element('module-infrastructure'), [
     SHARED_DOMAIN,
@@ -97,7 +134,6 @@ const dependencyPolicies = [
     sameModule('module-domain'),
     sameModule('module-application'),
     sameModule('module-infrastructure'),
-    MODULE_PUBLIC_API,
   ]),
   allow(element('module-presentation'), [
     SHARED_DOMAIN,
@@ -107,7 +143,6 @@ const dependencyPolicies = [
     sameModule('module-domain'),
     sameModule('module-application'),
     sameModule('module-presentation'),
-    MODULE_PUBLIC_API,
   ]),
   // A module's index.ts re-exports its own domain, application and presentation, never infrastructure.
   allow(MODULE_PUBLIC_API, [
@@ -148,4 +183,86 @@ const dependencyPolicies = [
   allow({ file: { categories: 'test' } }, [TEST_SUPPORT, CORE_DI, CORE_PRESENTATION]),
 ];
 
-module.exports = { elementDescriptors, fileDescriptors, dependencyPolicies };
+/**
+ * Validates an allowlist: every target is a declared module, no module depends on itself or lists
+ * a target twice, and the graph is acyclic (a declared cycle would only be caught later, file by
+ * file, by `import/no-cycle`). Throws so a broken allowlist fails lint and its tests at once.
+ *
+ * @param {Readonly<Record<string, readonly string[]>>} moduleDependencies
+ */
+function assertModuleDependencies(moduleDependencies) {
+  const declared = new Set(Object.keys(moduleDependencies));
+  for (const [from, targets] of Object.entries(moduleDependencies)) {
+    for (const [index, to] of targets.entries()) {
+      if (to === from) throw new Error(`Module "${from}" may not depend on itself`);
+      if (!declared.has(to))
+        throw new Error(`Module "${from}" depends on undeclared module "${to}"`);
+      if (targets.indexOf(to) !== index) {
+        throw new Error(`Module "${from}" lists "${to}" more than once`);
+      }
+    }
+  }
+  const cycle = findCycle(moduleDependencies);
+  if (cycle) throw new Error(`Module dependency cycle: ${cycle.join(' → ')}`);
+}
+
+/**
+ * Depth-first search over the declared edges; returns the first cycle found as a closed path.
+ *
+ * @param {Readonly<Record<string, readonly string[]>>} moduleDependencies
+ * @returns {string[] | undefined}
+ */
+function findCycle(moduleDependencies) {
+  /** @type {Set<string>} */
+  const finished = new Set();
+  /** @param {string} module @param {readonly string[]} trail @returns {string[] | undefined} */
+  const visit = (module, trail) => {
+    if (trail.includes(module)) return [...trail.slice(trail.indexOf(module)), module];
+    if (finished.has(module)) return undefined;
+    for (const to of moduleDependencies[module] ?? []) {
+      const cycle = visit(to, [...trail, module]);
+      if (cycle) return cycle;
+    }
+    finished.add(module);
+    return undefined;
+  };
+  for (const module of Object.keys(moduleDependencies)) {
+    const cycle = visit(module, []);
+    if (cycle) return cycle;
+  }
+  return undefined;
+}
+
+/**
+ * One policy per module with declared dependencies: its non-domain layers may import exactly the
+ * public API of the modules it lists.
+ *
+ * @param {Readonly<Record<string, readonly string[]>>} moduleDependencies
+ */
+const moduleDependencyPolicies = (moduleDependencies) =>
+  Object.entries(moduleDependencies)
+    .filter(([, targets]) => targets.length > 0)
+    .map(([from, targets]) =>
+      allow({ element: { type: CROSS_MODULE_LAYERS, captured: { module: from } } }, [
+        publicApiOf(targets),
+      ]),
+    );
+
+/**
+ * All dependency policies of the architecture, with the given module allowlist (the project's own
+ * MODULE_DEPENDENCIES in eslint.config.js; a fixture allowlist in the rule tests).
+ *
+ * @param {Readonly<Record<string, readonly string[]>>} moduleDependencies
+ */
+function createDependencyPolicies(moduleDependencies) {
+  assertModuleDependencies(moduleDependencies);
+  return [...layerPolicies, ...moduleDependencyPolicies(moduleDependencies)];
+}
+
+module.exports = {
+  elementDescriptors,
+  fileDescriptors,
+  MODULE_DEPENDENCIES,
+  assertModuleDependencies,
+  createDependencyPolicies,
+};

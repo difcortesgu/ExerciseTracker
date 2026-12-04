@@ -10,6 +10,18 @@ import { createEslintConfig } from './create-eslint-config';
 
 export const FIXTURE_ROOT = path.join(__dirname, '__fixtures__', 'project');
 
+/**
+ * Module dependency allowlist of the fixture project (B2-5): alpha → beta and gamma → delta are
+ * declared; every other module → module edge is undeclared. delta → gamma stays undeclared so the
+ * allowlist is acyclic; the gamma ↔ delta cycle in the fixture files proves `import/no-cycle`.
+ */
+export const FIXTURE_MODULE_DEPENDENCIES = Object.freeze({
+  alpha: ['beta'],
+  beta: [],
+  gamma: ['delta'],
+  delta: [],
+});
+
 const ERROR_SEVERITY = 2;
 
 export interface LintError {
@@ -34,7 +46,10 @@ export function createFixtureLinter(): FixtureLinter {
   const eslint = new ESLint({
     cwd: FIXTURE_ROOT,
     overrideConfigFile: true,
-    overrideConfig: createEslintConfig({ rootDir: FIXTURE_ROOT }),
+    overrideConfig: createEslintConfig({
+      rootDir: FIXTURE_ROOT,
+      moduleDependencies: FIXTURE_MODULE_DEPENDENCIES,
+    }),
   });
   return {
     lintAs: async (relativePath, code) =>

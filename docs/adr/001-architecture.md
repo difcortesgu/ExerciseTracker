@@ -54,9 +54,9 @@ the architect, not an accident.
 | `shared-infrastructure` | `src/shared/infrastructure` | shared-domain, shared-application |
 | `shared-ui` | `src/shared/ui` | nothing |
 | `module-domain` | `src/modules/<m>/domain` | shared-domain, own domain |
-| `module-application` | `src/modules/<m>/application` | shared-domain/application, own domain, other modules' `index.ts` |
-| `module-infrastructure` | `src/modules/<m>/infrastructure` | shared-domain/application/infrastructure, own domain/application, other modules' `index.ts` |
-| `module-presentation` | `src/modules/<m>/presentation` | shared-domain/application/ui, `core-presentation`, own domain/application, other modules' `index.ts` |
+| `module-application` | `src/modules/<m>/application` | shared-domain/application, own domain, declared modules' `index.ts` (§3) |
+| `module-infrastructure` | `src/modules/<m>/infrastructure` | shared-domain/application/infrastructure, own domain/application, declared modules' `index.ts` (§3) |
+| `module-presentation` | `src/modules/<m>/presentation` | shared-domain/application/ui, `core-presentation`, own domain/application, declared modules' `index.ts` (§3) |
 | `module` (public API) | `src/modules/<m>/index.ts` | own domain, application, presentation (**never infrastructure**) |
 | `core-di` | `src/core/di` (composition root) | all shared layers, every module layer including infrastructure, module APIs, core-bootstrap |
 | `core-bootstrap` | `src/core/bootstrap` | shared-domain/application, module APIs |
@@ -102,6 +102,20 @@ Each has `domain/`, `application/`, `infrastructure/`, `presentation/` and an `i
 - `index.ts` contains **re-exports only** (`export … from`); a `no-restricted-syntax` rule rejects
   anything else. This is what justifies excluding the barrels from coverage.
 - Cycles between modules fail lint (`import/no-cycle`).
+- *Amended by B2-5 (before Sprint 3):* **module dependency allowlist.** A module may use another
+  module's `index.ts` only along an edge declared in `MODULE_DEPENDENCIES`
+  (`tooling/eslint/boundary-policies.js`), with the reason next to the edge. The allowlist must name
+  every module folder, its targets must be declared modules, and it must be acyclic; an invalid
+  allowlist makes lint fail at load. It applies to module application, infrastructure and
+  presentation files and their tests. `app/`, `src/core` and `test/` are not modules and are not
+  restricted by it. Declared today: `routines → exercises, settings`; `settings → exercises`;
+  `workout → routines, exercises, settings` (Sprint 3: the workout plan and step list, exercise names
+  and tracked metrics, unit preferences). An edge that Sprint 3 ends up not using is removed at the
+  Sprint 3 review. Why: until now any module could import any other module's API, so the intended
+  direction (`workout → routines → exercises`, ADR-005 §13) was only implied, and `import/no-cycle`
+  caught a wrong edge only once it closed a cycle. Proof: `boundaries-modules.test.ts` (declared and
+  undeclared edges, still `index.ts` only) and `module-dependencies.test.ts` (allowlist validity,
+  that it covers every module folder, and that the real config is built from it).
 
 ### 4. Composition root and dependency injection
 

@@ -29,7 +29,12 @@ const {
   TEST_FILES,
   CONTRACT_SUITE_FILES,
 } = require('./layers');
-const { elementDescriptors, fileDescriptors, dependencyPolicies } = require('./boundary-policies');
+const {
+  elementDescriptors,
+  fileDescriptors,
+  MODULE_DEPENDENCIES,
+  createDependencyPolicies,
+} = require('./boundary-policies');
 const {
   forbiddenNetworkGlobals,
   forbiddenImportsInInnerLayers,
@@ -43,10 +48,12 @@ const MODULE_INDEX_FILES = ['src/modules/*/index.ts'];
 const TYPESCRIPT_FILES = ['**/*.{ts,tsx}'];
 
 /**
- * @param {{ rootDir: string }} options
+ * @param {{ rootDir: string, moduleDependencies?: Readonly<Record<string, readonly string[]>> }} options
+ *   `moduleDependencies` defaults to the project allowlist; the rule tests pass the fixture's.
  * @returns {import('eslint').Linter.Config[]}
  */
-function createEslintConfig({ rootDir }) {
+function createEslintConfig({ rootDir, moduleDependencies = MODULE_DEPENDENCIES }) {
+  const dependencyPolicies = createDependencyPolicies(moduleDependencies);
   return [
     {
       ignores: [

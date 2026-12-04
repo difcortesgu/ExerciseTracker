@@ -54,7 +54,7 @@ src/
 ### 1.3 Module boundaries
 - Each module exposes a **public API only through its `index.ts`** (use cases, DTOs, port interfaces). Importing another module's internal files is forbidden.
 - Modules talk to each other through public use cases or **domain events** (e.g. `WorkoutCompleted` → stats updates PRs). They never share tables or repositories directly.
-- No circular dependencies between modules.
+- No circular dependencies between modules. Which module may use which is declared in an **allowlist** (`MODULE_DEPENDENCIES` in `tooling/eslint/boundary-policies.js`, ADR-001 §3). A new edge is an architecture decision.
 - These rules are **enforced by tooling** (`eslint-plugin-boundaries` and/or `dependency-cruiser`) set up in Sprint 0. A lint failure is a build failure.
 
 ---
