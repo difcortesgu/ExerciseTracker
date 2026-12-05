@@ -1,3 +1,4 @@
+import { AppLifecycleToken } from './app-lifecycle';
 import { ClockToken } from './clock';
 import { DatabaseMigratorToken } from './database-migrator';
 import { IdGeneratorToken } from './id-generator';
@@ -11,6 +12,7 @@ describe('shared port tokens', () => {
     [LoggerToken, 'shared.Logger'],
     [DatabaseMigratorToken, 'shared.DatabaseMigrator'],
     [InstalledAppInfoToken, 'shared.InstalledAppInfo'],
+    [AppLifecycleToken, 'shared.AppLifecycle'],
   ])('names its token after the port (%#)', (token, description) => {
     expect(token.description).toBe(description);
   });
@@ -22,6 +24,7 @@ describe('shared port tokens', () => {
       LoggerToken,
       DatabaseMigratorToken,
       InstalledAppInfoToken,
+      AppLifecycleToken,
     ].map((token) => token.key);
 
     expect(new Set(keys).size).toBe(keys.length);

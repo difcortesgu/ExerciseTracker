@@ -265,9 +265,9 @@ Background and lock-screen cues are Sprint 4 (`PLAN.md` §5, ADR-002 §5). This 
 
 ## Work split
 
-**Phase 0 — in progress.** S3-01 (architect).
+**Phase 0 — done.** S3-01 (architect, B2-5 committed).
 
-**Phase 1 — architect (blocking, small), after the user has answered Q1–Q13.**
+**Phase 1 — architect — done 2026-12-05** (rulings under "Decisions", stubs and ownership under "Interfaces" below, ADR-006 Proposed).
 - Rulings on T1–T9 below, recorded in "Architect rulings".
 - Interfaces: workout domain types (timeline, step kinds, phases, commands, events, set log), application ports (`AudioCuePlayer`, `SpeechSynthesizer`, `HapticFeedback`, `ScreenKeepAwake`, `Ticker`, app-state port), use-case signatures, DTOs (snapshot, workout record), error codes, DI tokens, and the routines `GetWorkoutPlan` contract, as type-only stub files (as in Sprints 1–2).
 - Add the dependencies in one `npx expo install` (expo-audio, expo-speech, expo-haptics, expo-keep-awake; Zustand only if T2 needs it), keep `npx expo-doctor` green, prove in a toolchain test that they load in Jest with their mocks. Draft ADR-006.
@@ -305,6 +305,56 @@ Background and lock-screen cues are Sprint 4 (`PLAN.md` §5, ADR-002 §5). This 
 **Architect closes** with ADR-006 finalised and a design review of all stories.
 
 ---
+
+## Interfaces (Phase 1, architect, 2026-12-05)
+
+Type-only stubs (plus tokens and named constants, each with a token/constant test) are committed; their TSDoc names the functions Phase 2 implements and the rules they honour. **Read the stub for the exact signature**; do not change a stub's public shape without the architect (record the change here).
+
+### Files per layer (S = stub exists; others are created in Phase 2)
+
+| Layer | Files |
+|---|---|
+| `routines/application` | S `get-workout-plan.ts` (`GetWorkoutPlan`, token, deps); S `routine-dtos.ts` (+`WorkoutPlan`); S `routine-errors.ts` (+`RoutineNotReadyError`, `GetWorkoutPlanError`); exported from `routines/index.ts` |
+| `workout/domain` | S `workout-constants.ts` (+test); S `timeline.ts` (`EngineStep`, `TimelineStep` union, `Timeline`; `createTimeline`, `stepAfter`); S `step-kind.ts` (`StepKindStrategy`, `StepKindRegistry`; `createStepKindRegistry`, `BUILT_IN_STEP_KINDS`); S `engine-state.ts` (`EngineState`, `Phase`, `StepRun`, `StepCompletion`, `StepTiming`); S `player-commands.ts` (`PlayerCommand`, `CommandLog`, `CommandNotAllowedError`); S `workout-events.ts` (`WorkoutEvent`); S `timer-engine.ts` (`TimerEngine`, `Transition`; `createTimerEngine`); S `phase-states.ts` (`PhaseState`; `PHASE_STATES`); S `position.ts` (`StepPosition`; `positionOf`); S `workout-totals.ts` (`WorkoutTotals`; `workoutTotals`); S `set-log.ts` (`SetLog`, `SetLogValues`, `LoggedField`, `InvalidSetLogError`; `loggedFieldsOf`, `validateSetLogValues`, factories); S `set-log-prefill.ts` (`PrefillStrategy`, `PrefillContext`; `TargetPrefill`, `PreviousSetPrefill`, `DEFAULT_PREFILL_CHAIN`, `prefillSetLog`) |
+| `workout/application` | S ports `audio-cue-player.ts`, `speech-synthesizer.ts`, `haptic-feedback.ts`, `screen-keep-awake.ts`, `ticker.ts`; S `workout-services.ts` (registry, engine, prefill chain tokens); S `workout-event-bus.ts` (`WorkoutEventSubscriber`, `WorkoutEventBus`, `DeliveryContext`, subscribers token); S `session-events.ts`; S `workout-timing.ts` (`DISPLAY_TICK_INTERVAL`, `STALE_CUE_THRESHOLD`, +test); S `workout-errors.ts`; S `workout-snapshot.ts` (`WorkoutSnapshot`, `SetLogEntry`, `WorkoutNotice`); S `workout-record.ts`; S `workout-session.ts` (`WorkoutSession`, deps); S `start-workout.ts` (`StartWorkout`, token, deps); S `ports.test.ts`. Phase 2: `plan-to-timeline.ts` (S3-05), `create-workout-session.ts`, `create-workout-event-bus.ts`, `subscriber-decorators.ts`, `cue-texts.ts`, `audio-cue-subscriber.ts`, `voice-cue-subscriber.ts`, `haptic-cue-subscriber.ts`, `keep-awake-subscriber.ts` |
+| `workout/infrastructure` | `expo-audio-cue-player.ts`, `expo-speech-synthesizer.ts`, `expo-haptic-feedback.ts`, `expo-screen-keep-awake.ts`, `interval-ticker.ts`, `cue-voice-config.ts` (`CUE_VOICE_LANGUAGE = 'en-US'`) |
+| `shared` | S `application/app-lifecycle.ts`, S `application/subscription.ts` (`Unsubscribe`); `infrastructure/app-state/react-native-app-lifecycle.ts`; `ui/use-leave-confirmation.ts` (S3-02) |
+| `workout/presentation` | `workout-screen.tsx` (tab list, S3-16), `use-startable-routines.ts`, `player-screen.tsx`, `use-workout-player.ts` (VM: StartWorkout + `useSyncExternalStore`, dispose on unmount), `player-display.tsx`, `player-controls.tsx`, `set-log-sheet.tsx`, `use-set-log-form.ts`, `rpe-chips.tsx`, `workout-summary.tsx`, `player-texts.ts`, `workout-routes.ts`, `demo-workout.acceptance.test.tsx` |
+| `core`, `app`, assets, tooling | `core/di/workout-registrations.ts` (+test), `composition-root.ts` (+`AppLifecycle` in the core section); `core/presentation/app-stack.tsx` (player screen options: full screen, no tab bar, A1); `app/workout/[routineId].tsx`, `app/(tabs)/index.tsx`; `assets/sounds/beep-short.wav`, `beep-long.wav`; `tooling/sounds/` (generator + test) |
+
+### Ownership (non-overlapping)
+
+| Owner | Paths |
+|---|---|
+| **core-dev** | `src/modules/routines/application/get-workout-plan*`, routines `index.ts` application section; `src/modules/workout/{domain,application,infrastructure}/**`; workout `index.ts` domain + application sections; `src/shared/application/app-lifecycle.ts`, `src/shared/infrastructure/app-state/**`; `src/core/di/**`; `assets/sounds/**`, `tooling/sounds/**`, coverage policy glob for it; `test/fakes/**`, `test/contracts/**`, `test/builders/**` for workout and app lifecycle; `test/support/in-memory-expo-audio.ts` |
+| **ui-dev** | `src/shared/ui/use-leave-confirmation.ts` (+ export in `shared/ui/index.ts`), `exercises/presentation/exercise-form-editor.tsx` and `routines/presentation/routine-editor-view.tsx` (switch to the guard only); `src/modules/workout/presentation/**`; workout `index.ts` presentation section; `src/core/presentation/app-stack.tsx`; `app/workout/**`, `app/(tabs)/index.tsx`; `test/support/workout-*-harness.tsx` |
+
+**core-dev's first deliverable** (unblocks ui-dev): `test/fakes/fake-workout-session.ts` (implements `WorkoutSession` over a scripted list of snapshots, records dispatched commands and `logSet` calls), `test/fakes/fake-get-workout-plan.ts`, `test/fakes/manual-ticker.ts`, `test/fakes/fake-app-lifecycle.ts`, the four recording cue fakes, and `test/builders/timeline.builder.ts`, `workout-plan.builder.ts`, `workout-snapshot.builder.ts`, `set-log.builder.ts` (+ `timeline.arbitrary.ts` for property tests).
+
+### Error codes
+
+| Code | Type | Where |
+|---|---|---|
+| `routines.notReady` (new) | `RoutineNotReadyError` (`issues`) | `GetWorkoutPlan` |
+| `routines.notFound`, routines storage / exercise lookup codes (existing) | `GetWorkoutPlanError` | `GetWorkoutPlan`, passed through by `StartWorkout` |
+| `workout.commandNotAllowed` | `CommandNotAllowedError` (`details: { command, phase }`) | engine `apply`, `WorkoutSession.dispatch` |
+| `workout.invalidSetLog` | `InvalidSetLogError` (`issues: { field, reason }[]`) | `validateSetLogValues`, `WorkoutSession.logSet` |
+| `workout.unknownSetLog` | `UnknownSetLogError` | `WorkoutSession.logSet` |
+| `workout.alreadyRunning` | `WorkoutAlreadyRunningError` | `StartWorkout` |
+| `workout.cueOutputFailed` | `CueOutputError` (`details.output`) | the four cue ports (logged by the Decorator, never shown except as notices) |
+
+### DI tokens
+
+`shared.AppLifecycle`; `routines.GetWorkoutPlan`; `workout.AudioCuePlayer`, `workout.SpeechSynthesizer`, `workout.HapticFeedback`, `workout.ScreenKeepAwake`, `workout.Ticker` (ports); `workout.StepKindRegistry`, `workout.TimerEngine`, `workout.PrefillChain`, `workout.CueSubscribers` (built once by the composition root, subscribers already decorated); `workout.StartWorkout` (use case, the only workout token presentation resolves). Presentation also resolves `routines.ListRoutines` for the tab list and uses `useUnitPreferences` from `@modules/settings`.
+
+### Contract suites (fake and adapter run the same suite)
+
+`test/contracts/app-lifecycle.contract.ts`; `test/contracts/workout/audio-cue-player.contract.ts`, `speech-synthesizer.contract.ts`, `haptic-feedback.contract.ts`, `screen-keep-awake.contract.ts`, `ticker.contract.ts` (interval adapter under Jest fake timers vs `ManualTicker`), `workout-session.contract.ts` (`FakeWorkoutSession` vs the real session: snapshot identity is stable between changes, listeners called after each change, `dispose` idempotent, unsubscribe stops calls).
+
+### Jest notes
+
+- `expo-audio` must be mocked with `test/support/in-memory-expo-audio.ts` in every test that imports it directly or via the composition root (the jest-expo automock throws on import); the other three cue packages work on the automock. See `test/toolchain/cue-modules.test.ts`.
+- Domain tests use `FakeClock` instants only; no `jest.useFakeTimers` outside the `IntervalTicker` contract run.
 
 ## Out of scope for Sprint 3
 
@@ -350,9 +400,27 @@ Already settled by `PLAN.md` / earlier decisions (not asked): the step list come
 - **A7** — Cues follow the phone's media volume; vibration follows the phone's vibration settings. No in-app mute this sprint (Q13).
 - **A8** — Rest steps shown and announced only by duration and next exercise; rest origin (after set / between rounds) is shown in small text as in the preview.
 
+### User decisions (2026-12-05)
+
+The user accepted every recommendation: **Q1–Q13 = (a)**. So: prefill from targets and the previous set in this workout (last session in Sprint 4); target first; logs in memory only, editable on the summary; 5 s skippable "Get ready"; the next step starts at "Done" and the log sheet opens over it; untouched sets logged with prefilled values, skipped steps as "Skipped"; Back = previous within 3 s, else restart; start from the Workout tab only; "End workout?" → summary marked "Ended early"; RPE 1–10 in 0.5 steps, optional; duck music during cues; English voice with beeps/vibration fallback; no cue switches until Sprint 6. PO assumptions A1–A8 stand.
+
+### Architect rulings (Phase 1, 2026-12-05)
+
+Rationale in ADR-006 (Proposed); exact signatures in the stub files under "Interfaces".
+
+- **T1** — One immutable `EngineState` (phase union, `StepRun { stepIndex, startedAt, pausedFor }`, `observedAt`, command log, completions, paused total); a timed step ends at `startedAt + duration + pausedFor`. State pattern = `PHASE_STATES: Record<PhaseName, PhaseState>` (the three running phases share one State). `TimerEngine` (built by `createTimerEngine(registry)`): `apply(state, command, now): Result<Transition, CommandNotAllowedError>` (advances to `now` first), `advanceTo(state, now): Transition`, `replay`, `allowedCommands`, `timing`, `progress`; `Transition = { state, events }`. ADR-006 §1–2.
+- **T2** — `WorkoutSession` = application object per workout, created by `StartWorkout` (which holds the one active session, A2), owned by the player view model, disposed with the screen. Presentation subscribes with `useSyncExternalStore(session.subscribe, session.snapshot)`. **No Zustand** (not installed). `Ticker.start(onTick): Unsubscribe`, `DISPLAY_TICK_INTERVAL` = 250 ms. The summary is rendered by the player route when `snapshot.record` is set. ADR-006 §3.
+- **T3** — `StepKindStrategy { kind, runningPhase, completesOnDone, emitsCountdownTicks, needsSetLog, isPlayedStep }` in a `StepKindRegistry`; durations are step data (`EngineStep.duration`, `null` = waits for Done). Engine generic over `S extends EngineStep`, so a test registers a fake `amrap` kind. Voice and label wording live in text tables keyed by kind (application `cue-texts.ts`, presentation `player-texts.ts`). ADR-006 §4.
+- **T4** — Bus in `workout/application`, created per session; carries `SessionEvent` = domain events + session lifecycle events. Decorators `withErrorIsolation(subscriber, logger)` and `withStaleEventFilter(subscriber, STALE_CUE_THRESHOLD)` wrap every cue subscriber at the composition root. Not in `shared` (one user; Sprint 5 adds a mediator for module events). ADR-006 §5.
+- **T5** — Beeps: two WAVs generated in-repo by a tested script (`tooling/sounds/`, own licence; coverage glob added to the policy like `tooling/exercise-db`), preloaded in `AudioCuePlayer.prepare()`; audio mode `duckOthers`, no background playback; **expo-audio config plugin not added** (would add `RECORD_AUDIO`). Speech: `en-US`, stop-then-speak, `isAvailable()` via `getAvailableVoicesAsync()`. Packages installed (see ADR-006 §6); all four in Expo Go. In Jest, `expo-audio` needs `test/support/in-memory-expo-audio.ts` (automock throws on import).
+- **T6** — Lag ≤ one tick (250 ms); `STALE_CUE_THRESHOLD` = 1 s. Confirmed: no events are produced while backgrounded (ticker stopped), so the catch-up events on return are stale and dropped by the same filter; no second mechanism.
+- **T7** — `SetLog` per `workout/domain/set-log.ts` (PLAN §3 names: `blockPath`, `rounds`, `setNumber`, `duration`, `restTaken`, `completedAt`; canonical kg/m). Prefill = Chain of Responsibility of `PrefillStrategy` (`TargetPrefill` → `PreviousSetPrefill`), bound to `PrefillChainToken`; Sprint 4 appends `LastSessionPrefill` there. Units only in presentation via `useUnitPreferences` (`@modules/settings`).
+- **T8** — `GetWorkoutPlan(routineId): Promise<Result<WorkoutPlan, GetWorkoutPlanError>>` in `routines/application/get-workout-plan.ts`; `WorkoutPlan { routine, steps, exercises: Map<ExerciseId, ExerciseReference> }` via `resolveExercises` + `inspectRoutine`. `routines.notReady` is **new** (`RoutineNotReadyError` with `issues`). The player is a stack route, so it uses the S3-02 shared guard: **S3-02 stays**, hook `useLeaveConfirmation` in `src/shared/ui/use-leave-confirmation.ts`.
+- **T9** — `AppLifecycle` port in `src/shared/application/app-lifecycle.ts` (`current()`, `subscribe()`, `active` | `background`; Android "inactive" = background), token `shared.AppLifecycle`; adapter `src/shared/infrastructure/app-state/react-native-app-lifecycle.ts`; `FakeAppLifecycle` in `test/fakes`; contract `test/contracts/app-lifecycle.contract.ts`.
+
 ## User actions needed
 
-- Before Phase 2: answer Q1–Q13 below, or reply "accept the recommendations".
+- ~~Before Phase 2: answer Q1–Q13 below~~ — done 2026-12-05 (all recommendations accepted).
 - Before the device checks: update Expo Go on the phone to the version for SDK 58 (an outdated Expo Go failed in Sprint 2); check that an English text-to-speech voice is installed (Android Settings → Text-to-speech).
 - At the end of the sprint: run the S3-24 checklist on the phone, and say whether QA may run Stryker (S3-23) and the pending `exercises/domain` run.
 - Still open from Sprint 1: the credit links decision (see `BACKLOG.md`).

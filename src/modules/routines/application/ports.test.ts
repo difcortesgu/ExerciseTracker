@@ -4,6 +4,7 @@ import { CreateRoutineToken } from './create-routine';
 import { DeleteRoutineToken } from './delete-routine';
 import { DuplicateRoutineToken } from './duplicate-routine';
 import { GetRoutineToken } from './get-routine';
+import { GetWorkoutPlanToken } from './get-workout-plan';
 import { ListRoutinesToken } from './list-routines';
 import { PreviewRoutineToken } from './preview-routine';
 import { RoutineNodeFactoryToken, RoutineTemplateRegistryToken } from './routine-editing';
@@ -27,6 +28,8 @@ const TOKENS = [
   [CheckRoutineToken, 'routines.CheckRoutine'],
   [PreviewRoutineToken, 'routines.PreviewRoutine'],
   [CreateExerciseStepToken, 'routines.CreateExerciseStep'],
+  // Public use case for the workout module (Sprint 3, S3-03)
+  [GetWorkoutPlanToken, 'routines.GetWorkoutPlan'],
 ] as const;
 
 describe('routines port, service and use-case tokens', () => {

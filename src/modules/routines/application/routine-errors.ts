@@ -2,6 +2,7 @@ import type { ExerciseLibraryError } from '@modules/exercises';
 import type { DomainError } from '@shared/domain/domain-error';
 
 import type { RoutineDetailsError } from '../domain/routine-details';
+import type { RoutineIssue } from '../domain/routine-readiness';
 
 import type { RoutineStorageError } from './routine-repository';
 
@@ -23,3 +24,11 @@ export type SaveRoutineError = RoutineDetailsError | RoutineExercisesError | Rou
 /** Creating a step for a picked exercise that no longer exists at all (race with corrupt data). */
 export type CreateExerciseStepError =
   DomainError<'routines.unknownExercise'> | RoutineExercisesError;
+
+/** The routine is a Draft: it cannot be played (PLAN §3); `issues` as the editor shows them. */
+export interface RoutineNotReadyError extends DomainError<'routines.notReady'> {
+  readonly issues: readonly RoutineIssue[];
+}
+
+/** Building the workout plan of a routine (S3-03). */
+export type GetWorkoutPlanError = RoutineLookupError | RoutineNotReadyError | RoutineExercisesError;

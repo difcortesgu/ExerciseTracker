@@ -5,7 +5,7 @@ import type { Instant } from '@shared/domain/instant';
 import type { DurationEstimate } from '../domain/duration-estimate';
 import type { Routine } from '../domain/routine';
 import type { RoutineIssue } from '../domain/routine-readiness';
-import type { PlannedRest, PlannedWork } from '../domain/step-list';
+import type { PlannedRest, PlannedWork, StepList } from '../domain/step-list';
 
 /**
  * Data the routines use cases exchange with presentation (S2-11, S2-13, S2-16, S2-23). The editor
@@ -73,4 +73,16 @@ export interface RoutineListItem {
 export interface SaveRoutineResult {
   readonly routine: Routine;
   readonly check: RoutineCheck;
+}
+
+/**
+ * What `GetWorkoutPlan` returns for a Ready routine (S3-03, ADR-006 §T8): the routine as stored
+ * (snapshot for the workout record), its step list from the one `flattenRoutine` (through
+ * `inspectRoutine`, no second traversal) and every referenced exercise, resolved once. Readiness
+ * guarantees that every work step's exercise is in `exercises` (archived ones included, D2).
+ */
+export interface WorkoutPlan {
+  readonly routine: Routine;
+  readonly steps: StepList;
+  readonly exercises: ReadonlyMap<ExerciseId, ExerciseReference>;
 }

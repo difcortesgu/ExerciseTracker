@@ -155,13 +155,16 @@ export type {
   RoutineListStatus,
   RoutinePreview,
   SaveRoutineResult,
+  WorkoutPlan,
 } from './application/routine-dtos';
 export type {
   CreateExerciseStepError,
+  GetWorkoutPlanError,
   ListRoutinesError,
   RoutineExercisesError,
   RoutineLookupError,
   RoutineNotFoundError,
+  RoutineNotReadyError,
   SaveRoutineError,
 } from './application/routine-errors';
 
@@ -182,6 +185,9 @@ export {
   CreateExerciseStepToken,
   type CreateExerciseStep,
 } from './application/create-exercise-step';
+
+// Application: public use case for the workout module (Sprint 3, S3-03, ADR-006 §T8)
+export { GetWorkoutPlanToken, type GetWorkoutPlan } from './application/get-workout-plan';
 
 // Presentation: Routines tab and the routine editor (S2-16 to S2-23)
 export { RoutinesScreen } from './presentation/routines-screen';
