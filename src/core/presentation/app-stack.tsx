@@ -6,6 +6,9 @@ import { useTheme } from '@shared/ui';
 /** The tab navigator's route group (`app/(tabs)/`): the first screen, without a stack header. */
 const TABS_ROUTE = '(tabs)';
 
+/** The workout player route (`app/workout/[routineId].tsx`). */
+const PLAYER_ROUTE = 'workout/[routineId]';
+
 /**
  * Root navigator for `app/_layout.tsx` (ADR-001 §13): the tabs are the first screen, and screens
  * that open on top of them (exercise detail, create and edit forms) are pushed onto this stack
@@ -25,6 +28,9 @@ export function AppStack(): ReactElement {
       }}
     >
       <Stack.Screen name={TABS_ROUTE} options={{ headerShown: false }} />
+      {/* Workout player (A1): full screen above the tabs, no header; the swipe-back gesture is off
+          so a stray swipe cannot leave a running workout (Android back asks first, S3-02). */}
+      <Stack.Screen name={PLAYER_ROUTE} options={{ headerShown: false, gestureEnabled: false }} />
     </Stack>
   );
 }

@@ -1,0 +1,129 @@
+import { createWorkoutSession } from '@modules/workout/application/create-workout-session';
+import type { WorkoutEventSubscriber } from '@modules/workout/application/workout-event-bus';
+import type {
+  WorkoutSession,
+  WorkoutSessionDependencies,
+} from '@modules/workout/application/workout-session';
+import type { WorkoutNotice } from '@modules/workout/application/workout-snapshot';
+import {
+  DEFAULT_PREFILL_CHAIN,
+  type PrefillStrategy,
+} from '@modules/workout/domain/set-log-prefill';
+import { BUILT_IN_STEP_KINDS, createStepKindRegistry } from '@modules/workout/domain/step-kind';
+import { createTimerEngine } from '@modules/workout/domain/timer-engine';
+import type { Timeline } from '@modules/workout/domain/timeline';
+
+import { seconds } from '../builders/builder-support';
+import { aDemoRoutine } from '../builders/demo-routine';
+import {
+  aRepsWorkStep,
+  aRestTimelineStep,
+  aTimedWorkStep,
+  aTimeline,
+  aTimelineExercise,
+} from '../builders/timeline.builder';
+import { FakeAppLifecycle } from '../fakes/fake-app-lifecycle';
+import { FakeClock } from '../fakes/fake-clock';
+import { ManualTicker } from '../fakes/manual-ticker';
+import { RecordingAudioCuePlayer } from '../fakes/recording-audio-cue-player';
+import { RecordingEventSubscriber } from '../fakes/recording-event-subscriber';
+import { RecordingLogger } from '../fakes/recording-logger';
+import { RecordingSpeechSynthesizer } from '../fakes/recording-speech-synthesizer';
+
+/** Indices of `aSessionTimeline()`. */
+export const SESSION_STEPS = Object.freeze({
+  countdown: 0,
+  pushupsSet1: 1,
+  rest: 2,
+  pushupsSet2: 3,
+  squats: 4,
+  lastRest: 5,
+});
+
+/**
+ * Get ready 5 s (0–5) · Pushups set 1/2 40 s (5–45) · Rest 20 s after the set (45–65) · Pushups
+ * set 2/2 40 s (65–105) · Squats 12 reps, waits for Done (from 105) · Rest 10 s.
+ */
+export function aSessionTimeline(): Timeline {
+  const pushups = { exerciseStepId: 'pushups-step' };
+  return aTimeline(
+    aTimedWorkStep({ ...pushups, set: { number: 1, of: 2 } }),
+    aRestTimelineStep({ restOrigin: 'afterSet', seconds: 20 }),
+    aTimedWorkStep({ ...pushups, set: { number: 2, of: 2 } }),
+    aRepsWorkStep({
+      exercise: aTimelineExercise('squats', 'Squats', ['reps', 'weight']),
+      exerciseStepId: 'squats-step',
+    }),
+    aRestTimelineStep({ seconds: 10 }),
+  );
+}
+
+interface FixtureOptions {
+  readonly timeline?: Timeline;
+  readonly notices?: readonly WorkoutNotice[];
+  readonly cueSubscribers?: readonly WorkoutEventSubscriber[];
+  readonly prefillChain?: readonly PrefillStrategy[];
+}
+
+/**
+ * A real workout session (S3-11, S3-15) over fakes only: `FakeClock` (starts at T0, see
+ * `test/support/workout-engine` `at`), `ManualTicker`, `FakeAppLifecycle`, a recording cue
+ * subscriber and recording outputs. `start()` creates the session at the clock's instant.
+ */
+export function aWorkoutSessionFixture(options: FixtureOptions = {}) {
+  const clock = new FakeClock();
+  const ticker = new ManualTicker();
+  const lifecycle = new FakeAppLifecycle();
+  const logger = new RecordingLogger();
+  const audio = new RecordingAudioCuePlayer();
+  const speech = new RecordingSpeechSynthesizer();
+  const cues = new RecordingEventSubscriber('Cues');
+  const registry = createStepKindRegistry(BUILT_IN_STEP_KINDS);
+  const dependencies: WorkoutSessionDependencies = {
+    clock,
+    ticker,
+    appLifecycle: lifecycle,
+    engine: createTimerEngine(registry),
+    registry,
+    prefillChain: options.prefillChain ?? DEFAULT_PREFILL_CHAIN,
+    cueSubscribers: options.cueSubscribers ?? [cues],
+    audioCuePlayer: audio,
+    speechSynthesizer: speech,
+    logger,
+  };
+  let disposals = 0;
+
+  const start = (): WorkoutSession =>
+    createWorkoutSession(dependencies, {
+      routine: aDemoRoutine(),
+      timeline: options.timeline ?? aSessionTimeline(),
+      notices: options.notices ?? [],
+      onDispose: () => {
+        disposals += 1;
+      },
+    });
+
+  return {
+    clock,
+    ticker,
+    lifecycle,
+    logger,
+    audio,
+    speech,
+    cues,
+    dependencies,
+    start,
+    get disposals() {
+      return disposals;
+    },
+    /** Lets `amount` seconds pass on the clock (no tick). */
+    elapse(amount: number): void {
+      clock.advanceBy(seconds(amount));
+    },
+    /** Lets `amount` seconds pass, then ticks once. */
+    tickAfter(amount: number): void {
+      clock.advanceBy(seconds(amount));
+      ticker.tick();
+    },
+  };
+}

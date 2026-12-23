@@ -66,6 +66,10 @@ export type { WorkoutEvent, WorkoutEventType } from './domain/workout-events';
 export type { TimerEngine, Transition } from './domain/timer-engine';
 export type { StepPosition } from './domain/position';
 export type { WorkoutTotals } from './domain/workout-totals';
+export { createTimeline } from './domain/timeline';
+export { BUILT_IN_STEP_KINDS, createStepKindRegistry } from './domain/step-kind';
+export { createTimerEngine } from './domain/timer-engine';
+export { positionOf } from './domain/position';
 
 // Domain: set logs and prefill (S3-10, ADR-006 §T7)
 export type {
@@ -80,6 +84,8 @@ export type {
   SkippedSetLog,
 } from './domain/set-log';
 export type { PrefillContext, PrefillStrategy } from './domain/set-log-prefill';
+export { EMPTY_SET_LOG_VALUES, loggedFieldsOf, validateSetLogValues } from './domain/set-log';
+export { DEFAULT_PREFILL_CHAIN } from './domain/set-log-prefill';
 
 // Application: ports (implemented in workout/infrastructure, wired in src/core/di)
 export {
@@ -128,10 +134,14 @@ export type {
 export type { WorkoutRecord } from './application/workout-record';
 export type { WorkoutSession, WorkoutSessionDependencies } from './application/workout-session';
 export {
+  createStartWorkout,
   StartWorkoutToken,
   type StartWorkout,
   type StartWorkoutDependencies,
 } from './application/start-workout';
+export type { WorkoutSessionInput } from './application/create-workout-session';
+export type { CueOutput } from './application/workout-errors';
 
-// Presentation: Workout tab (Sprint 0 placeholder until S3-16)
+// Presentation: Workout tab (S3-16) and the player route (S3-17 to S3-20)
 export { WorkoutScreen } from './presentation/workout-screen';
+export { WorkoutPlayerScreen } from './presentation/player-screen';
