@@ -97,27 +97,3 @@ export function RemoveBlockDialog({
     />
   );
 }
-
-/** "Discard changes?" when leaving with unsaved changes (S2-17, D6). */
-export function DiscardDialog({
-  visible,
-  onDiscard,
-  onKeepEditing,
-}: {
-  readonly visible: boolean;
-  readonly onDiscard: () => void;
-  readonly onKeepEditing: () => void;
-}): ReactElement {
-  return (
-    <Dialog
-      visible={visible}
-      title="Discard changes?"
-      message="Your changes to this routine are not saved."
-      actions={[
-        { label: 'Discard', variant: 'destructive', onPress: onDiscard },
-        { label: 'Keep editing', variant: 'secondary', onPress: onKeepEditing },
-      ]}
-      onDismiss={onKeepEditing}
-    />
-  );
-}

@@ -30,6 +30,11 @@ export {
   type ParsedNumber,
 } from './number-formats';
 export { useDebouncedValue } from './use-debounced-value';
+export {
+  useLeaveConfirmation,
+  type LeaveConfirmation,
+  type LeaveConfirmationOptions,
+} from './use-leave-confirmation';
 export { useRefreshOnReturn } from './use-refresh-on-return';
 export {
   useResultLoader,

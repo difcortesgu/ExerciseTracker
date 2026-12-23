@@ -1,24 +1,17 @@
-import { usePreventRemove } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { type FlatList, View } from 'react-native';
 import ReorderableList from 'react-native-reorderable-list';
 
 import { ExercisePicker } from '@modules/exercises';
 import { useUnitPreferences } from '@modules/settings';
-import { useTheme } from '@shared/ui';
+import { Dialog, useLeaveConfirmation, useTheme } from '@shared/ui';
 
 import type { BlockId, ExerciseStepId, Routine } from '../domain/routine';
 import type { LocatedNode } from '../domain/routine-iterator';
 import type { RoutineIssue } from '../domain/routine-readiness';
 import type { NodePath } from '../domain/validate-routine';
 
-import {
-  AddMenu,
-  DiscardDialog,
-  MoveToDialog,
-  RemoveBlockDialog,
-  type AddChoice,
-} from './editor-dialogs';
+import { AddMenu, MoveToDialog, RemoveBlockDialog, type AddChoice } from './editor-dialogs';
 import { EditorDetails, SaveBar, TabBar, type EditorTab } from './editor-chrome';
 import { EditorRowView } from './editor-row';
 import type { EditorRow, LocatedBlock } from './editor-rows';
@@ -55,21 +48,6 @@ function useIssuesByPath(editor: RoutineEditor) {
     }
     return byPath;
   }, [check]);
-}
-
-/** Leaving with unsaved changes asks "Discard changes?" first (S2-17, D6). */
-function useLeaveGuard(isDirty: boolean) {
-  const [blockedLeave, setBlockedLeave] = useState<(() => void) | null>(null);
-  const [discarded, setDiscarded] = useState(false);
-  usePreventRemove(isDirty && !discarded, ({ repeat }) => setBlockedLeave(() => repeat));
-  useEffect(() => {
-    if (discarded) blockedLeave?.();
-  }, [discarded, blockedLeave]);
-  return {
-    asking: blockedLeave !== null && !discarded,
-    discard: () => setDiscarded(true),
-    keepEditing: () => setBlockedLeave(null),
-  };
 }
 
 /** Collapse-on-grab for blocks (ADR-005 §10): re-expanded after the drop or a cancelled press. */
@@ -109,7 +87,13 @@ export function RoutineEditorView({ initial }: { readonly initial: Routine }): R
   const [listKey, setListKey] = useState(0);
   const list = useRef<FlatList<EditorRow>>(null);
   const issuesByPath = useIssuesByPath(editor);
-  const leave = useLeaveGuard(tree.isDirty);
+  const leave = useLeaveConfirmation({
+    shouldConfirm: tree.isDirty,
+    title: 'Discard changes?',
+    message: 'Your changes to this routine are not saved.',
+    confirmLabel: 'Discard',
+    stayLabel: 'Keep editing',
+  });
   const drag = useDragPreparation(editor);
 
   const showProblem = useCallback(
@@ -234,11 +218,7 @@ export function RoutineEditorView({ initial }: { readonly initial: Routine }): R
         }}
         onCancel={() => setRemoving(null)}
       />
-      <DiscardDialog
-        visible={leave.asking}
-        onDiscard={leave.discard}
-        onKeepEditing={leave.keepEditing}
-      />
+      <Dialog {...leave.dialog} />
     </RoutineEditorRowProvider>
   );
 }

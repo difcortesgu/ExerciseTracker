@@ -1,8 +1,17 @@
-import { usePreventRemove, useRouter } from 'expo-router';
-import { useEffect, useState, type ReactElement } from 'react';
+import { useRouter } from 'expo-router';
+import type { ReactElement } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
-import { Button, Chip, Dialog, ErrorState, Subheading, TextField, useTheme } from '@shared/ui';
+import {
+  Button,
+  Chip,
+  Dialog,
+  ErrorState,
+  Subheading,
+  TextField,
+  useLeaveConfirmation,
+  useTheme,
+} from '@shared/ui';
 
 import type { ExerciseId } from '@shared/domain/ids';
 import { map } from '@shared/domain/result';
@@ -110,13 +119,14 @@ export function ExerciseFormEditor({ data }: { readonly data: FormData }): React
     options: data.options,
     submit: savedExerciseOf(data.submit),
   });
-  const [blockedLeave, setBlockedLeave] = useState<(() => void) | null>(null);
-  /** Set once saved or discarded: leave as soon as the unsaved-changes guard is off. */
-  const [exit, setExit] = useState<(() => void) | null>(null);
-  usePreventRemove(editor.isDirty && exit === null, ({ repeat }) => setBlockedLeave(() => repeat));
-  useEffect(() => {
-    exit?.();
-  }, [exit]);
+  const guard = useLeaveConfirmation({
+    shouldConfirm: editor.isDirty,
+    title: 'Discard changes?',
+    message: 'Your changes to this exercise are not saved.',
+    confirmLabel: 'Discard',
+    stayLabel: 'Keep editing',
+    onConfirm: editor.discard,
+  });
 
   const save = async () => {
     const outcome = await editor.save();
@@ -124,16 +134,9 @@ export function ExerciseFormEditor({ data }: { readonly data: FormData }): React
       return;
     }
     const savedId = outcome.value;
-    setExit(() =>
+    guard.leaveWith(
       savedId === null ? backToLibrary : () => router.replace(exerciseRoutes.detail(savedId)),
     );
-  };
-
-  const discard = async () => {
-    const leave = blockedLeave;
-    setBlockedLeave(null);
-    await editor.discard();
-    setExit(() => leave ?? backToLibrary);
   };
 
   const { fields, errors } = editor;
@@ -173,16 +176,7 @@ export function ExerciseFormEditor({ data }: { readonly data: FormData }): React
       </ScrollView>
       <Button label="Save" disabled={editor.isSaving} onPress={() => void save()} />
       <Button label="Cancel" variant="secondary" onPress={backToLibrary} />
-      <Dialog
-        visible={blockedLeave !== null}
-        title="Discard changes?"
-        message="Your changes to this exercise are not saved."
-        actions={[
-          { label: 'Discard', variant: 'destructive', onPress: () => void discard() },
-          { label: 'Keep editing', variant: 'secondary', onPress: () => setBlockedLeave(null) },
-        ]}
-        onDismiss={() => setBlockedLeave(null)}
-      />
+      <Dialog {...guard.dialog} />
     </>
   );
 }
