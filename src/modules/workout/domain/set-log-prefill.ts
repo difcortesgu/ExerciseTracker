@@ -1,4 +1,4 @@
-import type { SetLog, SetLogValues, LoggedField } from './set-log';
+import { EMPTY_SET_LOG_VALUES, type LoggedField, type SetLog, type SetLogValues } from './set-log';
 import type { WorkStep } from './timeline';
 
 /**
@@ -7,7 +7,7 @@ import type { WorkStep } from './timeline';
  * and among `context.fields`, then passes the values on. Order = priority. RPE is never prefilled
  * (Q10).
  *
- * Phase 2 (core-dev, test-first), in this file:
+ * In this file:
  * - `TargetPrefill` (1. the set's targets: reps, weight, distance);
  * - `PreviousSetPrefill` (2. the latest completed log of the same `exerciseStepId` in this workout);
  * - `DEFAULT_PREFILL_CHAIN = [TargetPrefill, PreviousSetPrefill]`;
@@ -28,4 +28,57 @@ export interface PrefillStrategy {
   /** For diagnostics and tests, e.g. `TargetPrefill`. */
   readonly name: string;
   fill(values: SetLogValues, context: PrefillContext): SetLogValues;
+}
+
+type MeasuredField = Exclude<LoggedField, 'rpe'>;
+
+/** The fields a prefill link may fill; RPE is never prefilled (Q10). */
+const PREFILLED_FIELDS: readonly MeasuredField[] = Object.freeze(['reps', 'weight', 'distance']);
+
+/** Fills each still-empty logged field with `source[field]` (when it has one). */
+function fillEmpty(
+  values: SetLogValues,
+  context: PrefillContext,
+  source: Partial<Pick<SetLogValues, MeasuredField>>,
+): SetLogValues {
+  return PREFILLED_FIELDS.reduce<SetLogValues>((filled, field) => {
+    const candidate = source[field] ?? null;
+    if (filled[field] !== null || candidate === null || !context.fields.includes(field)) {
+      return filled;
+    }
+    return Object.freeze({ ...filled, [field]: candidate });
+  }, values);
+}
+
+/** Link 1 (**Strategy**): the set's targets (reps, weight, distance). */
+export const TargetPrefill: PrefillStrategy = Object.freeze({
+  name: 'TargetPrefill',
+  fill: (values: SetLogValues, context: PrefillContext): SetLogValues =>
+    fillEmpty(values, context, context.step.target),
+});
+
+/** Link 2 (**Strategy**): the latest completed log of the same exercise step in this workout. */
+export const PreviousSetPrefill: PrefillStrategy = Object.freeze({
+  name: 'PreviousSetPrefill',
+  fill: (values: SetLogValues, context: PrefillContext): SetLogValues => {
+    const previous = context.earlierLogs.findLast(
+      (log) =>
+        log.status === 'completed' && log.origin.exerciseStepId === context.step.exerciseStepId,
+    );
+    return previous?.status === 'completed' ? fillEmpty(values, context, previous.values) : values;
+  },
+});
+
+/** The Sprint 3 chain, in priority order (Q2: target first). */
+export const DEFAULT_PREFILL_CHAIN: readonly PrefillStrategy[] = Object.freeze([
+  TargetPrefill,
+  PreviousSetPrefill,
+]);
+
+/** Runs the **Chain of Responsibility** from empty values. */
+export function prefillSetLog(
+  chain: readonly PrefillStrategy[],
+  context: PrefillContext,
+): SetLogValues {
+  return chain.reduce((values, link) => link.fill(values, context), EMPTY_SET_LOG_VALUES);
 }
