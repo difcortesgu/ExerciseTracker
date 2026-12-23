@@ -3,6 +3,7 @@ import {
   EXERCISE_DB_TOOLING_GLOB,
   LAYER_GLOBS,
   RELEASE_TOOLING_GLOB,
+  SOUNDS_TOOLING_GLOB,
 } from './coverage-policy';
 
 /**
@@ -21,6 +22,8 @@ describe('coverage policy', () => {
     [RELEASE_TOOLING_GLOB]: { lines: 100, branches: 100, functions: 100, statements: 100 },
     // Dataset conversion (Sprint 1, S1-11, ADR-004): decides what every install seeds.
     [EXERCISE_DB_TOOLING_GLOB]: { lines: 100, branches: 100, functions: 100, statements: 100 },
+    // Beep generator (Sprint 3, S3-13, ADR-006 §T5): decides what every install plays.
+    [SOUNDS_TOOLING_GLOB]: { lines: 100, branches: 100, functions: 100, statements: 100 },
   };
 
   it.each(Object.entries(floors))('does not go below the agreed floor for %s', (key, floor) => {
@@ -46,5 +49,9 @@ describe('coverage policy', () => {
 
   it('measures the exercise dataset conversion scripts under tooling/exercise-db', () => {
     expect(EXERCISE_DB_TOOLING_GLOB).toBe('tooling/exercise-db/**/*.js');
+  });
+
+  it('measures the beep generator under tooling/sounds', () => {
+    expect(SOUNDS_TOOLING_GLOB).toBe('tooling/sounds/**/*.js');
   });
 });

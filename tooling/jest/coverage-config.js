@@ -12,6 +12,7 @@ const {
   COVERAGE_POLICY,
   EXERCISE_DB_TOOLING_GLOB,
   RELEASE_TOOLING_GLOB,
+  SOUNDS_TOOLING_GLOB,
 } = require('./coverage-policy');
 const { selectApplicableThresholds } = require('./coverage-thresholds');
 
@@ -28,6 +29,7 @@ const { selectApplicableThresholds } = require('./coverage-thresholds');
  *   collect.
  * The CI release scripts under tooling/release are measured (ADR-003): they decide what is published.
  * The dataset conversion under tooling/exercise-db is measured (ADR-004): it decides what is seeded.
+ * The beep generator under tooling/sounds is measured (ADR-006 §T5): it decides what is played.
  * app/ routes are thin wiring outside src/ and are not measured; logic lives in presentation layers.
  * test/ (fakes, builders, contracts) is test support and is never production coverage.
  */
@@ -41,6 +43,7 @@ const COLLECT_COVERAGE_FROM = Object.freeze([
   '!tooling/release/release-cli.js',
   EXERCISE_DB_TOOLING_GLOB,
   '!tooling/exercise-db/exercise-db-cli.js',
+  SOUNDS_TOOLING_GLOB,
 ]);
 
 /** Folders that can contain measured files (narrows the file scan below). */
@@ -48,6 +51,7 @@ const MEASURED_ROOTS = Object.freeze([
   'src/**/*',
   'tooling/release/**/*',
   'tooling/exercise-db/**/*',
+  'tooling/sounds/**/*',
 ]);
 
 /**

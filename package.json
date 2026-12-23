@@ -18,7 +18,8 @@
     "test:mutation": "stryker run",
     "doctor": "npx --yes expo-doctor",
     "db:generate": "drizzle-kit generate",
-    "exercise-db:convert": "node tooling/exercise-db/exercise-db-cli.js"
+    "exercise-db:convert": "node tooling/exercise-db/exercise-db-cli.js",
+    "sounds:generate": "node -e \"require('./tooling/sounds/cue-sounds').writeCueSounds('assets/sounds', require('node:fs').writeFileSync)\""
   },
   "dependencies": {
     "@expo/vector-icons": "^15.0.2",
