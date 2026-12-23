@@ -1,7 +1,7 @@
 # Sprint 3 — Timer engine & workout player
 
 **Status:** **Planned (2026-12-04)**. Waiting for the user's answers to the open questions Q1–Q13 (or "accept the recommendations") before Phase 2 starts. S3-01 (module dependency allowlist, carry-over B2-5) is already in progress with the architect.
-**QA (Phase 3, 2026-12-23):** `docs/sprints/sprint-3-qa.md` (AC table, check results, phone checklist S3-24). Status: 18 of 21 stories pass; S3-06, S3-07, S3-09 fail for missing fast-check engine properties (core-dev); S3-23 skipped by the user's decision (2026-12-23); the phone checklist waits for the user.
+**QA (Phase 3, 2026-12-23):** `docs/sprints/sprint-3-qa.md` (AC table, check results, phone checklist S3-24). Status: 21 of 21 stories pass (5 with a device part); S3-06, S3-07, S3-09 fixed with fast-check engine properties (B3-1, 2026-12-23); S3-23 skipped by the user's decision (2026-12-23); the phone checklist waits for the user.
 **Source:** `PLAN.md` §1 (Steps, Timer and Metrics rows), §2 (expo-audio, expo-speech, expo-haptics, expo-keep-awake; Expo Go limitation), §3 "Core data model" (SetLog), §5 "Sprint 3"; `BACKLOG.md` epic E3 and "Carry-over from the Sprint 2 design review" (B2-4, B2-5); ADR-002 (timer strategy: timestamps, State, Command, Observer, background plan for Sprint 4); ADR-005 §1–2 (`flattenRoutine(ValidatedRoutine): StepList` in `routines/domain`, published through `@modules/routines`; `workout` maps the step list 1:1); Sprint 1 decision Q3 (RPE is never a tracked-metric default; it is optional per set when logging); rules in `docs/ENGINEERING_STANDARDS.md`.
 
 ## Sprint goal

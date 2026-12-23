@@ -37,7 +37,7 @@ Planned on 2026-12-04. Waiting for the user's answers to Q1–Q13 (or "accept th
 | S3-25 | ADR-006 Workout player | docs | architect |
 
 ### Carry-over from Sprint 3 QA (`docs/sprints/sprint-3-qa.md`)
-- B3-1 core-dev: add the fast-check engine properties required by S3-06, S3-07 and S3-09 (`timer-engine.properties.test.ts`, using `aWorkoutTimeline()`); QA verdict FAIL until they exist
+- ~~B3-1 core-dev: add the fast-check engine properties required by S3-06, S3-07 and S3-09~~ **done in Sprint 3 (2026-12-23):** `timer-engine.properties.test.ts`, `timer-engine-commands.properties.test.ts`, `timer-engine-events.properties.test.ts` over `aWorkoutTimeline()`; no engine bug found; S3-06, S3-07, S3-09 now pass in `sprint-3-qa.md`
 - B3-2 qa-engineer: Stryker on `src/modules/workout/domain` (S3-23), memory-capped, one worker, score >= 80 %; ask the user first
 - B3-3 qa-engineer: Stryker on `src/modules/exercises/domain` (S1-08.11, S2-25.2), still pending; ask the user first
 - B3-4 main session: `npx expo install --check` (expo-doctor reports 11 packages behind the SDK 58 patch set)
