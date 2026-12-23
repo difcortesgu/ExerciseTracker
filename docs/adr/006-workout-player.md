@@ -1,7 +1,8 @@
 # ADR-006: Workout player
 
-- **Status:** Proposed (Sprint 3 Phase 1, architect, 2026-12-05). Accepted after the Phase 2 design
-  review and the S3-24 phone checklist.
+- **Status:** Accepted (architect, Sprint 3 design review, 2026-12-23). Proposed in Phase 1 on
+  2026-12-05. As-built deviations from T1–T9 are in §11; the S3-24 phone checklist is still open
+  and may amend §6 (audio mode, voice latency).
 - **Date:** 2026-12-05
 - **Deciders:** architect; user decisions Q1–Q13 = (a) of 2026-12-05 (`docs/sprints/sprint-3.md`)
 - **Implements:** ADR-002 §1–4 (timestamp engine, State, Command, Observer) for the foreground;
@@ -105,8 +106,8 @@ kind). Tests register a fake extra kind through the generic engine.
   microphone permission (`RECORD_AUDIO`) and background playback settings, which a playback-only
   app in the foreground does not need. Playback works without it; the library's own manifest only
   adds `MODIFY_AUDIO_SETTINGS`.
-- **Beeps:** two WAV files (short 880 Hz ≈ 120 ms, long 880 Hz ≈ 500 ms, mono 16-bit 44.1 kHz,
-  each < 50 KB) generated in-repo by a small tested Node script (`tooling/sounds/`), so the licence
+- **Beeps:** two WAV files (planned: short 880 Hz ≈ 120 ms, long 880 Hz ≈ 500 ms, 44.1 kHz; as
+  built see §11 D1; mono 16-bit, each < 50 KB) generated in-repo by a small tested Node script (`tooling/sounds/`), so the licence
   is the project's own (no third-party asset). `AudioCuePlayer.prepare()` sets the audio mode and
   creates one player per sound at session start; `play` rewinds (`seekTo(0)`) and plays.
 - **Audio mode (Q11):** `interruptionMode: 'duckOthers'`, `shouldPlayInBackground: false`. How
@@ -176,6 +177,48 @@ the workout (known limit until Sprint 4).
 | **Adapter** | `workout/infrastructure/expo-*`, `IntervalTicker`, RN `AppState` adapter | Expo / RN APIs behind ports, faked in tests |
 | **Factory** | `createTimerEngine`, `createStepKindRegistry`, `createTimeline`, `StartWorkout` (session) | build immutable services and per-workout sessions from DI |
 | **MVVM** | `use-workout-player.ts` over `WorkoutSnapshot` | the screen formats, the session decides |
+
+### 11. As built (design review 2026-12-23)
+
+The implementation follows T1–T9 except for these recorded deviations
+(`docs/sprints/sprint-3-review.md` has the findings):
+
+- **D1 (T5) Beep specification.** `tooling/sounds/cue-sounds.js` writes `assets/sounds/beep-short.wav`
+  (1000 Hz, 90 ms) and `beep-long.wav` (880 Hz, 450 ms), 22.05 kHz mono 16-bit, 5 ms linear fade,
+  peak 0.6 of full scale (4 KB and 20 KB). A higher, shorter tick is easier to tell from the step
+  beep; 22.05 kHz is ample for a pure tone and halves the size. A test requires the committed
+  files to equal the generator output (`npm run sounds:generate`); `tooling/sounds/**/*.js` has a
+  100 % coverage threshold like `tooling/exercise-db` (ADR-001 table updated).
+- **D2 (T3) Player label wording.** `presentation/player-texts.ts` dispatches on `step.kind` with
+  exhaustive `switch`es (`stepTitle`, `nextDetail`; a new kind is a compile error) but also with
+  non-exhaustive tests (`targetTexts`, `displayKind`, `stepAnnouncement`) instead of the one
+  kind-keyed table that `application/cue-texts.ts` uses. Accepted for Sprint 3 (formatting only,
+  no behaviour); to be folded into one table before a new kind is added (backlog B3-7).
+- **D3 (T2) Session split and start.** `workout-session.ts` holds the interface and dependencies;
+  the Factory is `create-workout-session.ts`, helped by `session-snapshot.ts` (snapshot, record,
+  `sameSnapshot`) and `session-set-logs.ts` (`SetLogBook`). `StartWorkout` also prepares the cue
+  outputs (`prepare-cue-outputs.ts`; failures become `soundUnavailable` / `voiceUnavailable`
+  notices on the snapshot) and serialises starts in flight, so a remount whose first start is
+  disposed on arrival still starts.
+- **D4 (T6) One staleness rule, two users.** `application/stale-events.ts` (`isStaleEvent`) is
+  used by the cue filter Decorator and by the set-log book: a set that ended unseen (background
+  catch-up) opens no log sheet.
+- **D5 (T7) Set-log book in application.** One log per step (latest wins), `restTaken` from the
+  rest that follows a set, and the sheet open/close rules live in `application/session-set-logs.ts`
+  as pure functions. They are domain rules and move to `workout/domain` (backlog B3-6).
+- **D6 (T8) Leave guard extension.** `useLeaveConfirmation` gained `ask()` (dialog without a
+  navigation attempt) and `leaveAfterConfirm` (the player's "End" stays to show the summary, Q9).
+  `ask()` with the default `leaveAfterConfirm: true` switches the guard off without leaving; to be
+  made impossible by type (backlog B3-5).
+- **D7 (new) Shared cue outputs across sessions.** The four cue adapters are container singletons,
+  while `prepare` / `release` and keep-awake on/off are per session and the old session's
+  `SessionDisposed` deliveries and sound release run asynchronously after `dispose()`. Rule: **a
+  new session may prepare its outputs only after the previous session's disposal deliveries have
+  settled.** Not yet enforced; must-fix M1 in the review.
+- T1, T4, T9 and §6 packages are built as decided (State `PHASE_STATES`, Strategy registry,
+  Command log with replay, Observer bus with Decorators in the decided order, `AppLifecycle` port
+  with RN adapter, fake and contract suite; `expo-audio` ~58.0.12, `expo-speech` ~58.0.4,
+  `expo-haptics` ~58.0.8, `expo-keep-awake` ~58.0.4).
 
 ## Consequences
 

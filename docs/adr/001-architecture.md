@@ -228,6 +228,8 @@ Defined in `tooling/jest/coverage-policy.js`. Thresholds can only go up:
 | `src/core/**` | 90 | 90 | 90 | 90 |
 | global (aggregate of all measured files) | 90 | 85 | 90 | 90 |
 | `tooling/release/**/*.js` (CI release scripts, added by ADR-003) | 100 | 100 | 100 | 100 |
+| `tooling/exercise-db/**/*.js` (dataset conversion, added by ADR-004) | 100 | 100 | 100 | 100 |
+| `tooling/sounds/**/*.js` (beep generator, added by ADR-006) | 100 | 100 | 100 | 100 |
 
 - **Core = 90%:** the container and bootstrap sequence are logic and are tested like application
   code. The composition root wires real adapters, and its test resolves every token with native

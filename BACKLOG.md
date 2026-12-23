@@ -6,7 +6,7 @@ Maintained by the product-owner. Requirements come from `PLAN.md`. Stories and a
 
 ### Sprint 3 — Timer engine & workout player (`docs/sprints/sprint-3.md`)
 
-Planned on 2026-12-04. Waiting for the user's answers to Q1–Q13 (or "accept the recommendations") before Phase 2. S3-01 (B2-5) is already in progress with the architect.
+Planned 2026-12-04; Q1–Q13 answered 2026-12-05. Phases 1–3 done 2026-12-23 (21 of 21 stories pass QA, S3-23 skipped by the user). Waiting for the user review and the S3-24 phone checklist; M1 (design review) being fixed.
 
 | ID | Story | Module | Owner |
 |---|---|---|---|
@@ -41,6 +41,15 @@ Planned on 2026-12-04. Waiting for the user's answers to Q1–Q13 (or "accept th
 - B3-2 qa-engineer: Stryker on `src/modules/workout/domain` (S3-23), memory-capped, one worker, score >= 80 %; ask the user first
 - B3-3 qa-engineer: Stryker on `src/modules/exercises/domain` (S1-08.11, S2-25.2), still pending; ask the user first
 - B3-4 main session: `npx expo install --check` (expo-doctor reports 11 packages behind the SDK 58 patch set)
+
+### Carry-over from the Sprint 3 design review (`docs/sprints/sprint-3-review.md`)
+- B3-5 ui-dev: tie `useLeaveConfirmation`'s `ask()` to `leaveAfterConfirm: false` (overloads or a tagged pending leave); today `ask()` + default confirm switches the guard off without leaving; add that test
+- B3-6 core-dev: move the set-log book (`workout/application/session-set-logs.ts`) to `workout/domain/set-log-book.ts` (100 % + properties); session passes a per-event `fresh` flag instead of the stale rule
+- B3-7 ui-dev: one kind-keyed wording table in `workout/presentation/player-texts.ts` (like `cue-texts.ts`) replacing the five kind checks; before any new step kind
+- B3-8 core-dev: one `isPlayedStep` / `nextPlayedStep` in `workout/domain/position.ts`, used by `session-snapshot.ts`, `step-readings.ts`, `step-moves.ts`
+- B3-9 core-dev: group `workout/application` into `session/`, `cues/`, `ports/` before Sprint 4 adds persistence
+- B3-10 ui-dev / core-dev: split `player-screen.test.tsx` (384 lines) by its describe groups; `timer-engine-commands.test.ts` (274) and `create-workout-session.test.ts` (266) when next changed
+- B3-11 architect: trim `workout/index.ts` exports to what other modules consume (Sprint 4/5)
 
 ## Done
 
