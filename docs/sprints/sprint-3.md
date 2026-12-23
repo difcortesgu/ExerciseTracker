@@ -300,6 +300,8 @@ Background and lock-screen cues are Sprint 4 (`PLAN.md` §5, ADR-002 §5). This 
 
 **Order inside Phase 2.** core-dev's **first** deliverable unblocks ui-dev: a fake workout session (implementing the session interface over a scripted snapshot sequence) and the `GetWorkoutPlan` fake, plus builders in `test/builders/` for timelines and snapshots. Until then ui-dev does S3-02, S3-22 (red) and presentational components with plain view props.
 
+core-dev first deliverable: done (2026-12-05) — `FakeWorkoutSession` (`new FakeWorkoutSession(first, ...next)`, `showNext`/`show`, `respondTo`, `respondToLogSet`, records `dispatched`/`loggedSets`/`closedLogSheets`/`disposeCount`), `FakeGetWorkoutPlan`, `ManualTicker`, `FakeAppLifecycle`, `RecordingAudioCuePlayer`/`RecordingSpeechSynthesizer`/`RecordingHapticFeedback`/`FakeScreenKeepAwake` (`failOn(method)`), builders `aWorkoutSnapshot()`/`aWorkoutRecord()`, `aDemoTimeline()`/`aTimedWorkStep()`/`aRepsWorkStep()`/`aRestTimelineStep()`, `aWorkoutPlan()`, `aCompletedSetLog()`/`aSetLogEntry()`, `aWorkoutTimeline()` arbitrary.
+
 **Phase 3 — qa-engineer.** Verify every AC, run `npx tsc --noEmit`, `npm run lint`, `npm test -- --coverage`, `npx expo-doctor`, ask the user about Stryker (S3-23), write the S3-24 checklist.
 
 **Architect closes** with ADR-006 finalised and a design review of all stories.
@@ -417,6 +419,14 @@ Rationale in ADR-006 (Proposed); exact signatures in the stub files under "Inter
 - **T7** — `SetLog` per `workout/domain/set-log.ts` (PLAN §3 names: `blockPath`, `rounds`, `setNumber`, `duration`, `restTaken`, `completedAt`; canonical kg/m). Prefill = Chain of Responsibility of `PrefillStrategy` (`TargetPrefill` → `PreviousSetPrefill`), bound to `PrefillChainToken`; Sprint 4 appends `LastSessionPrefill` there. Units only in presentation via `useUnitPreferences` (`@modules/settings`).
 - **T8** — `GetWorkoutPlan(routineId): Promise<Result<WorkoutPlan, GetWorkoutPlanError>>` in `routines/application/get-workout-plan.ts`; `WorkoutPlan { routine, steps, exercises: Map<ExerciseId, ExerciseReference> }` via `resolveExercises` + `inspectRoutine`. `routines.notReady` is **new** (`RoutineNotReadyError` with `issues`). The player is a stack route, so it uses the S3-02 shared guard: **S3-02 stays**, hook `useLeaveConfirmation` in `src/shared/ui/use-leave-confirmation.ts`.
 - **T9** — `AppLifecycle` port in `src/shared/application/app-lifecycle.ts` (`current()`, `subscribe()`, `active` | `background`; Android "inactive" = background), token `shared.AppLifecycle`; adapter `src/shared/infrastructure/app-state/react-native-app-lifecycle.ts`; `FakeAppLifecycle` in `test/fakes`; contract `test/contracts/app-lifecycle.contract.ts`.
+
+### TDD evidence (ui-dev)
+
+Phase 2, part 1 (2026-12-05). Each test file was written first and run red before its code existed.
+
+- **S3-02** `src/shared/ui/use-leave-confirmation.test.tsx` (5 tests: asks with the texts, keep going stays, Android back on the dialog stays, confirm runs `onConfirm` then leaves, no ask when nothing to confirm): seen red (5 failed, hook stub threw "not implemented"), then green (5 passed). The exercise form and the routine editor were switched to the hook under their unchanged tests (`exercise-form*`, `routine-editor*`: 103 passed before and after). Old per-screen handlers and `DiscardDialog` removed; neither touched test file is on the B2-2 list, so no split was needed.
+- **Presentational components** (plain view props, no session yet), each test run red with "Cannot find module" first, then green: `step-display.test.tsx` (9), `player-controls.test.tsx` (7; first green run needed two test/implementation fixes: the helper did not await `render`, the Paused banner needed `accessible`), `rpe-chips.test.tsx` (6), `set-log-sheet.test.tsx` (8, covers `SetLogFields`), `workout-summary-view.test.tsx` (6).
+- **Not started** (waiting for core-dev's `FakeWorkoutSession`, `FakeGetWorkoutPlan`, `ManualTicker` and `workout-snapshot.builder.ts`): S3-22 acceptance test, view-model hooks, Workout tab, player screen, log sheet and summary wiring, routes.
 
 ## User actions needed
 
