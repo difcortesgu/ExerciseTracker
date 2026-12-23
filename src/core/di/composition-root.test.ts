@@ -28,6 +28,12 @@ import type { Resolver } from './container';
 
 // Native module boundaries (not available in Jest). Real behaviour of the adapters is covered by
 // their own tests and contract suites; this test proves the wiring.
+// The beeps' native module (the jest-expo automock throws on import, ADR-006 §T5).
+jest.mock('expo-audio', () =>
+  jest.requireActual<typeof import('@test/support/in-memory-expo-audio')>(
+    '@test/support/in-memory-expo-audio',
+  ),
+);
 jest.mock('expo-sqlite', () => ({
   openDatabaseSync: jest.fn(() => {
     throw new Error('no native SQLite in Jest');

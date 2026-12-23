@@ -32,6 +32,12 @@ import type { Container, Resolver } from './container';
 
 // Native module boundaries (not available in Jest). The database itself is replaced per test by an
 // in-memory SQLite database, so the real migrations, adapters and bundled seed run end to end.
+// The beeps' native module (the jest-expo automock throws on import, ADR-006 §T5).
+jest.mock('expo-audio', () =>
+  jest.requireActual<typeof import('@test/support/in-memory-expo-audio')>(
+    '@test/support/in-memory-expo-audio',
+  ),
+);
 jest.mock('expo-sqlite', () => ({
   openDatabaseSync: jest.fn(() => {
     throw new Error('no native SQLite in Jest');

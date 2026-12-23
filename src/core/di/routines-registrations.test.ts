@@ -7,6 +7,7 @@ import { CreateRoutineToken } from '@modules/routines/application/create-routine
 import { DeleteRoutineToken } from '@modules/routines/application/delete-routine';
 import { DuplicateRoutineToken } from '@modules/routines/application/duplicate-routine';
 import { GetRoutineToken } from '@modules/routines/application/get-routine';
+import { GetWorkoutPlanToken } from '@modules/routines/application/get-workout-plan';
 import { ListRoutinesToken } from '@modules/routines/application/list-routines';
 import { PreviewRoutineToken } from '@modules/routines/application/preview-routine';
 import {
@@ -81,8 +82,19 @@ describe('registerRoutines', () => {
     ['CheckRoutine', (r: Resolver) => r.resolve(CheckRoutineToken)],
     ['PreviewRoutine', (r: Resolver) => r.resolve(PreviewRoutineToken)],
     ['CreateExerciseStep', (r: Resolver) => r.resolve(CreateExerciseStepToken)],
+    ['GetWorkoutPlan', (r: Resolver) => r.resolve(GetWorkoutPlanToken)],
   ] as const)('registers the %s use case', (_useCase, resolveUseCase) => {
     expect(resolveUseCase(createRoutinesContainer())).toEqual(expect.any(Function));
+  });
+
+  it('loads the workout plan of a saved ready routine (S3-03)', async () => {
+    const container = createRoutinesContainer();
+    unwrap(await container.resolve(SaveRoutineToken)(aDemoRoutine()));
+
+    const plan = unwrap(await container.resolve(GetWorkoutPlanToken)(aDemoRoutine().id));
+
+    expect(plan.routine.name).toBe('Demo circuit');
+    expect(plan.exercises.size).toBe(2);
   });
 
   it('gives new nodes ids from the IdGenerator', () => {

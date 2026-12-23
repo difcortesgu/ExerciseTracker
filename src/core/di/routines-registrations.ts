@@ -17,6 +17,10 @@ import {
   DuplicateRoutineToken,
 } from '@modules/routines/application/duplicate-routine';
 import { createGetRoutine, GetRoutineToken } from '@modules/routines/application/get-routine';
+import {
+  createGetWorkoutPlan,
+  GetWorkoutPlanToken,
+} from '@modules/routines/application/get-workout-plan';
 import { createListRoutines, ListRoutinesToken } from '@modules/routines/application/list-routines';
 import {
   createPreviewRoutine,
@@ -93,52 +97,63 @@ function inspectionDependencies(resolver: Resolver) {
 }
 
 function registerRoutineUseCases(container: Container): Container {
-  return container
-    .register(CreateRoutineToken, (resolver) =>
-      createCreateRoutine({ nodeFactory: resolver.resolve(RoutineNodeFactoryToken) }),
-    )
-    .register(GetRoutineToken, (resolver) =>
-      createGetRoutine({
-        reader: resolver.resolve(RoutineReaderToken),
-        logger: resolver.resolve(LoggerToken),
-      }),
-    )
-    .register(SaveRoutineToken, (resolver) =>
-      createSaveRoutine({
-        ...inspectionDependencies(resolver),
-        writer: resolver.resolve(RoutineWriterToken),
-        clock: resolver.resolve(ClockToken),
-      }),
-    )
-    .register(ListRoutinesToken, (resolver) =>
-      createListRoutines({
-        ...inspectionDependencies(resolver),
-        reader: resolver.resolve(RoutineReaderToken),
-      }),
-    )
-    .register(DuplicateRoutineToken, (resolver) =>
-      createDuplicateRoutine({
-        reader: resolver.resolve(RoutineReaderToken),
-        writer: resolver.resolve(RoutineWriterToken),
-        newId: nodeIds(resolver),
-        clock: resolver.resolve(ClockToken),
-        logger: resolver.resolve(LoggerToken),
-      }),
-    )
-    .register(DeleteRoutineToken, (resolver) =>
-      createDeleteRoutine({
-        writer: resolver.resolve(RoutineWriterToken),
-        logger: resolver.resolve(LoggerToken),
-      }),
-    )
-    .register(CheckRoutineToken, (resolver) => createCheckRoutine(inspectionDependencies(resolver)))
-    .register(PreviewRoutineToken, (resolver) =>
-      createPreviewRoutine(inspectionDependencies(resolver)),
-    )
-    .register(CreateExerciseStepToken, (resolver) =>
-      createCreateExerciseStep({
-        ...inspectionDependencies(resolver),
-        nodeFactory: resolver.resolve(RoutineNodeFactoryToken),
-      }),
-    );
+  return (
+    container
+      .register(CreateRoutineToken, (resolver) =>
+        createCreateRoutine({ nodeFactory: resolver.resolve(RoutineNodeFactoryToken) }),
+      )
+      .register(GetRoutineToken, (resolver) =>
+        createGetRoutine({
+          reader: resolver.resolve(RoutineReaderToken),
+          logger: resolver.resolve(LoggerToken),
+        }),
+      )
+      .register(SaveRoutineToken, (resolver) =>
+        createSaveRoutine({
+          ...inspectionDependencies(resolver),
+          writer: resolver.resolve(RoutineWriterToken),
+          clock: resolver.resolve(ClockToken),
+        }),
+      )
+      .register(ListRoutinesToken, (resolver) =>
+        createListRoutines({
+          ...inspectionDependencies(resolver),
+          reader: resolver.resolve(RoutineReaderToken),
+        }),
+      )
+      .register(DuplicateRoutineToken, (resolver) =>
+        createDuplicateRoutine({
+          reader: resolver.resolve(RoutineReaderToken),
+          writer: resolver.resolve(RoutineWriterToken),
+          newId: nodeIds(resolver),
+          clock: resolver.resolve(ClockToken),
+          logger: resolver.resolve(LoggerToken),
+        }),
+      )
+      .register(DeleteRoutineToken, (resolver) =>
+        createDeleteRoutine({
+          writer: resolver.resolve(RoutineWriterToken),
+          logger: resolver.resolve(LoggerToken),
+        }),
+      )
+      .register(CheckRoutineToken, (resolver) =>
+        createCheckRoutine(inspectionDependencies(resolver)),
+      )
+      .register(PreviewRoutineToken, (resolver) =>
+        createPreviewRoutine(inspectionDependencies(resolver)),
+      )
+      .register(CreateExerciseStepToken, (resolver) =>
+        createCreateExerciseStep({
+          ...inspectionDependencies(resolver),
+          nodeFactory: resolver.resolve(RoutineNodeFactoryToken),
+        }),
+      )
+      // Public use case of the workout module's player (S3-03, ADR-006 §T8).
+      .register(GetWorkoutPlanToken, (resolver) =>
+        createGetWorkoutPlan({
+          ...inspectionDependencies(resolver),
+          reader: resolver.resolve(RoutineReaderToken),
+        }),
+      )
+  );
 }

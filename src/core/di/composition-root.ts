@@ -1,3 +1,5 @@
+import { AppState } from 'react-native';
+
 import { BootstrapperToken, createBootstrapper } from '@core/bootstrap/bootstrapper';
 import { ApkDownloaderToken } from '@modules/updates/application/apk-downloader';
 import { ApkInstallerToken } from '@modules/updates/application/apk-installer';
@@ -25,12 +27,14 @@ import {
 } from '@modules/updates/infrastructure/github-release-config';
 import { GitHubReleaseSource } from '@modules/updates/infrastructure/github-release-source';
 import { IntentApkInstaller } from '@modules/updates/infrastructure/intent-apk-installer';
+import { AppLifecycleToken } from '@shared/application/app-lifecycle';
 import { ClockToken } from '@shared/application/clock';
 import { DatabaseMigratorToken } from '@shared/application/database-migrator';
 import { IdGeneratorToken } from '@shared/application/id-generator';
 import { InstalledAppInfoToken } from '@shared/application/installed-app-info';
 import { LoggerToken } from '@shared/application/logger';
 import { createExpoInstalledAppInfo } from '@shared/infrastructure/app-info/expo-installed-app-info';
+import { ReactNativeAppLifecycle } from '@shared/infrastructure/app-state/react-native-app-lifecycle';
 import { APP_MIGRATIONS } from '@shared/infrastructure/db/app-migrations';
 import { openExpoSqliteDatabase } from '@shared/infrastructure/db/expo-sqlite-database';
 import { SqliteDatabaseToken } from '@shared/infrastructure/db/sqlite-database';
@@ -43,6 +47,7 @@ import { createContainer, type Container } from './container';
 import { exercisesStartupTasks, registerExercises } from './exercises-registrations';
 import { registerRoutines } from './routines-registrations';
 import { registerSettings } from './settings-registrations';
+import { registerWorkout } from './workout-registrations';
 
 /** The on-device SQLite file. Changing it would orphan existing user data. */
 export const DATABASE_FILE_NAME = 'exercise-tracker.db';
@@ -53,8 +58,10 @@ export const DATABASE_FILE_NAME = 'exercise-tracker.db';
  * database) is opened before the bootstrapper needs it. Call once, in `app/_layout.tsx`.
  */
 export function createProductionContainer(): Container {
-  return registerRoutines(
-    registerSettings(registerExercises(registerCoreAndUpdates(createContainer()))),
+  return registerWorkout(
+    registerRoutines(
+      registerSettings(registerExercises(registerCoreAndUpdates(createContainer()))),
+    ),
   );
 }
 
@@ -65,6 +72,8 @@ function registerCoreAndUpdates(container: Container): Container {
       .register(ClockToken, () => new SystemClock())
       .register(IdGeneratorToken, () => new CryptoIdGenerator())
       .register(LoggerToken, () => new ConsoleLogger())
+      // Foreground / background (S3-15, ADR-006 §T9); Sprint 4 reuses it for notifications.
+      .register(AppLifecycleToken, () => new ReactNativeAppLifecycle(AppState))
       .register(SqliteDatabaseToken, () => openExpoSqliteDatabase(DATABASE_FILE_NAME))
       .register(
         DatabaseMigratorToken,
