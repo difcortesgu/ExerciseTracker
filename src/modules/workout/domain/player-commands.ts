@@ -1,4 +1,4 @@
-import type { DomainError } from '@shared/domain/domain-error';
+import { domainError, type DomainError } from '@shared/domain/domain-error';
 import type { Instant } from '@shared/domain/instant';
 
 /**
@@ -7,7 +7,17 @@ import type { Instant } from '@shared/domain/instant';
  * from `idle` over the same timeline rebuilds the same state (`TimerEngine.replay`). The log is the
  * source of truth that Sprint 4 persists to rebuild a session after the process was killed.
  */
-export type PlayerCommandType = 'start' | 'pause' | 'resume' | 'skip' | 'back' | 'done' | 'end';
+export const PLAYER_COMMAND_TYPES = Object.freeze([
+  'start',
+  'pause',
+  'resume',
+  'skip',
+  'back',
+  'done',
+  'end',
+] as const);
+
+export type PlayerCommandType = (typeof PLAYER_COMMAND_TYPES)[number];
 
 export interface PlayerCommand {
   readonly type: PlayerCommandType;
@@ -28,3 +38,13 @@ export type CommandLog = readonly RecordedCommand[];
  * state is unchanged; never an exception (S3-07).
  */
 export type CommandNotAllowedError = DomainError<'workout.commandNotAllowed'>;
+
+/** `workout.commandNotAllowed` for `command` in `phase` (S3-07). */
+export const commandNotAllowed = (
+  command: PlayerCommandType,
+  phase: string,
+): CommandNotAllowedError =>
+  domainError('workout.commandNotAllowed', `"${command}" is not possible while ${phase}.`, {
+    command,
+    phase,
+  });

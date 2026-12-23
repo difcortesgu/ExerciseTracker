@@ -4,6 +4,8 @@ import type { ExerciseId } from '@shared/domain/ids';
 import type { TrackedMetric } from '@shared/domain/tracked-metric';
 import type { Weight } from '@shared/domain/weight';
 
+import { PRE_START_COUNTDOWN } from './workout-constants';
+
 /**
  * The **timeline** (S3-04, ADR-006 §T1/§T3): the workout's own immutable, linear list of engine
  * steps. Mapped 1:1 from the routines step list by the application layer (S3-05,
@@ -12,11 +14,7 @@ import type { Weight } from '@shared/domain/weight';
  * routines `PlannedStep` fields structurally instead of importing them: the routines branded ids
  * are assignable to the plain `string` fields below without casts.
  *
- * Phase 2 (core-dev, test-first), in this file:
- * - `createTimeline(steps: readonly PlayedStep[], leadIn: Duration = PRE_START_COUNTDOWN):
- *   Timeline` — frozen; `steps[0]` is the countdown, then `steps` in order.
- * - `stepAfter<S extends EngineStep>(timeline: Timeline<S>, index: number): S | null` — "Next: …";
- *   `null` after the last step. The countdown is only ever at index 0, so it is never "next".
+ * **Factory:** `createTimeline` builds the frozen timeline; `stepAfter` answers "Next: …".
  */
 
 /**
@@ -113,4 +111,21 @@ export type StepKind = TimelineStep['kind'];
 /** Immutable list of steps; `steps[0]` is the countdown for timelines built by `createTimeline`. */
 export interface Timeline<S extends EngineStep = TimelineStep> {
   readonly steps: readonly S[];
+}
+
+/** **Factory** (S3-04): the frozen timeline, `steps[0]` the lead-in countdown, then `steps` in order. */
+export function createTimeline(
+  steps: readonly PlayedStep[],
+  leadIn: Duration = PRE_START_COUNTDOWN,
+): Timeline {
+  const countdown: CountdownStep = Object.freeze({ kind: 'countdown', duration: leadIn });
+  return Object.freeze({ steps: Object.freeze([countdown, ...steps]) });
+}
+
+/**
+ * The step after `index` ("Next: …"), `null` after the last one. The countdown is only ever at
+ * index 0, so it is never "next".
+ */
+export function stepAfter<S extends EngineStep>(timeline: Timeline<S>, index: number): S | null {
+  return timeline.steps[index + 1] ?? null;
 }

@@ -1,11 +1,14 @@
 import type { Distance } from '@shared/domain/distance';
-import type { DomainError } from '@shared/domain/domain-error';
+import { domainError, type DomainError } from '@shared/domain/domain-error';
 import type { Duration } from '@shared/domain/duration';
 import type { ExerciseId } from '@shared/domain/ids';
 import type { Instant } from '@shared/domain/instant';
+import { err, map, ok, type Result } from '@shared/domain/result';
+import type { TrackedMetric } from '@shared/domain/tracked-metric';
 import type { Weight } from '@shared/domain/weight';
 
-import type { PlanNodeId, RoundPosition } from './timeline';
+import type { PlanNodeId, RoundPosition, WorkStep } from './timeline';
+import { MAX_LOGGED_REPS, RPE_MAX, RPE_MIN, RPE_STEP } from './workout-constants';
 
 /**
  * Set logs (S3-10, ADR-006 §T7): what the user records for one work step of the timeline. Field
@@ -15,7 +18,7 @@ import type { PlanNodeId, RoundPosition } from './timeline';
  * `completedAt`. Canonical units (kg, m) at full precision; display units are presentation's.
  * One log per timeline step: a step played again after Back replaces its log (latest wins).
  *
- * Phase 2 (core-dev, test-first), in this file:
+ * Functions in this file:
  * - `loggedFieldsOf(trackedMetrics: readonly TrackedMetric[]): readonly LoggedField[]` — reps,
  *   weight, distance among the tracked metrics (canonical order), plus `rpe` always (Sprint 1 Q3);
  *   `time` is never a field (it comes from the timer).
@@ -23,7 +26,8 @@ import type { PlanNodeId, RoundPosition } from './timeline';
  *   Result<SetLogValues, InvalidSetLogError>` — reps whole 0–`MAX_LOGGED_REPS`; RPE
  *   `RPE_MIN`–`RPE_MAX` in `RPE_STEP`s; weight/distance are valid by construction (shared value
  *   objects); a value for a field not in `fields` is `notLogged`; **every** issue is reported.
- * - `completedSetLog(...)`, `skippedSetLog(...)` factories (frozen; the completed one validates).
+ * - `completedSetLog(...)`, `skippedSetLog(...)` **factories** (frozen; the completed one
+ *   validates against the fields of the step's exercise).
  */
 
 /** A value the user can enter for a set (`time` is measured, never entered). */
@@ -78,4 +82,127 @@ export interface SetLogIssue {
 /** Invalid entered values; lists every invalid field (S3-10, S3-19 shows them by field). */
 export interface InvalidSetLogError extends DomainError<'workout.invalidSetLog'> {
   readonly issues: readonly SetLogIssue[];
+}
+
+/** No value entered: the start of every prefill (S3-10). */
+export const EMPTY_SET_LOG_VALUES: SetLogValues = Object.freeze({
+  reps: null,
+  weight: null,
+  distance: null,
+  rpe: null,
+});
+
+/** Measured fields in canonical tracked-metric order (`TRACKED_METRICS`); `time` never. */
+const MEASURED_FIELDS = Object.freeze(['weight', 'reps', 'distance'] as const);
+
+/** Order in which validation reports issues (the sheet's field order). */
+const VALIDATION_ORDER: readonly LoggedField[] = Object.freeze([
+  'reps',
+  'weight',
+  'distance',
+  'rpe',
+]);
+
+/** The fields a set of an exercise tracking `trackedMetrics` asks for; RPE always (Sprint 1 Q3). */
+export function loggedFieldsOf(trackedMetrics: readonly TrackedMetric[]): readonly LoggedField[] {
+  const tracked = new Set<TrackedMetric>(trackedMetrics);
+  return Object.freeze([...MEASURED_FIELDS.filter((field) => tracked.has(field)), 'rpe']);
+}
+
+function repsIssue(reps: number): SetLogIssueReason | null {
+  if (!Number.isInteger(reps)) return 'notWholeNumber';
+  return reps < 0 || reps > MAX_LOGGED_REPS ? 'outOfRange' : null;
+}
+
+function rpeIssue(rpe: number): SetLogIssueReason | null {
+  if (!Number.isFinite(rpe) || rpe < RPE_MIN || rpe > RPE_MAX) return 'outOfRange';
+  return Number.isInteger((rpe - RPE_MIN) / RPE_STEP) ? null : 'notOnScale';
+}
+
+/** The reason each entered value is invalid; weight and distance are valid by construction. */
+function valueIssues(
+  values: SetLogValues,
+): Readonly<Record<LoggedField, SetLogIssueReason | null>> {
+  return {
+    reps: values.reps === null ? null : repsIssue(values.reps),
+    weight: null,
+    distance: null,
+    rpe: values.rpe === null ? null : rpeIssue(values.rpe),
+  };
+}
+
+function invalidSetLog(issues: readonly SetLogIssue[]): InvalidSetLogError {
+  return Object.freeze({
+    ...domainError('workout.invalidSetLog', 'Some set values are not valid.'),
+    issues: Object.freeze(issues),
+  });
+}
+
+/** Validates entered values for `fields` and lists **every** issue (S3-10, Q10). */
+export function validateSetLogValues(
+  values: SetLogValues,
+  fields: readonly LoggedField[],
+): Result<SetLogValues, InvalidSetLogError> {
+  const reasons = valueIssues(values);
+  const issues = VALIDATION_ORDER.flatMap((field): SetLogIssue[] => {
+    if (values[field] === null) return [];
+    const reason = fields.includes(field) ? reasons[field] : 'notLogged';
+    return reason === null ? [] : [Object.freeze({ field, reason })];
+  });
+  return issues.length === 0 ? ok(Object.freeze({ ...values })) : err(invalidSetLog(issues));
+}
+
+/** Where the set of `step` (timeline index `stepIndex`) comes from in the routine. */
+function originOf(stepIndex: number, step: WorkStep): SetLogOrigin {
+  return Object.freeze({
+    stepIndex,
+    exerciseStepId: step.exerciseStepId,
+    blockPath: step.path,
+    rounds: step.rounds,
+    setNumber: step.set.number,
+  });
+}
+
+export interface CompletedSetLogInput {
+  readonly stepIndex: number;
+  readonly step: WorkStep;
+  readonly values: SetLogValues;
+  readonly duration: Duration;
+  readonly restTaken: Duration | null;
+  readonly completedAt: Instant;
+}
+
+/** **Factory:** a completed set, its values validated for the step's exercise (S3-10). */
+export function completedSetLog(
+  input: CompletedSetLogInput,
+): Result<CompletedSetLog, InvalidSetLogError> {
+  const { stepIndex, step, duration, restTaken, completedAt } = input;
+  const fields = loggedFieldsOf(step.exercise.trackedMetrics);
+  return map(validateSetLogValues(input.values, fields), (values) =>
+    Object.freeze({
+      status: 'completed' as const,
+      exerciseId: step.exercise.id,
+      origin: originOf(stepIndex, step),
+      values,
+      duration,
+      restTaken,
+      completedAt,
+    }),
+  );
+}
+
+export interface SkippedSetLogInput {
+  readonly stepIndex: number;
+  readonly step: WorkStep;
+  readonly completedAt: Instant;
+}
+
+/** **Factory:** a skipped work step, without values (Q6). */
+export function skippedSetLog({ stepIndex, step, completedAt }: SkippedSetLogInput): SkippedSetLog {
+  return Object.freeze({
+    status: 'skipped',
+    exerciseId: step.exercise.id,
+    origin: originOf(stepIndex, step),
+    completedAt,
+  });
 }

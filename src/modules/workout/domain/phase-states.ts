@@ -1,9 +1,13 @@
 import type { Instant } from '@shared/domain/instant';
-import type { Result } from '@shared/domain/result';
+import { ok, type Result } from '@shared/domain/result';
 
 import type { EngineState, PhaseName } from './engine-state';
+import { evolve } from './engine-support';
+import { PAUSED_STATE } from './paused-state';
 import type { CommandNotAllowedError, PlayerCommandType } from './player-commands';
+import { RUNNING_STATE } from './running-state';
 import type { StepKindRegistry } from './step-kind';
+import { startStep, then } from './step-moves';
 import type { Transition } from './timer-engine';
 import type { EngineStep } from './timeline';
 
@@ -14,8 +18,8 @@ import type { EngineStep } from './timeline';
  * `state.phase.name` in a `Record<PhaseName, PhaseState>`; there is no `switch` over
  * phase × command. A command missing from `handlers` is `workout.commandNotAllowed`.
  *
- * Phase 2 (core-dev, test-first): the State objects and the `PHASE_STATES` record in this file
- * (split into one file per State if it grows past ~250 lines).
+ * The idle and finished States live here; the running and paused States in `running-state.ts` and
+ * `paused-state.ts`.
  */
 
 /** What a State needs besides the state itself. */
@@ -40,3 +44,38 @@ export interface PhaseState {
     context: PhaseContext,
   ): Transition<S>;
 }
+
+/** Before `start`: nothing happens as time passes; `start` begins the countdown (S3-06). */
+export const IDLE_STATE: PhaseState = Object.freeze<PhaseState>({
+  name: 'idle',
+  advance: (state) => ({ state, events: [] }),
+  handlers: Object.freeze<PhaseState['handlers']>({
+    start: (state, now, context) =>
+      ok(
+        then(
+          {
+            state: evolve(state, { startedAt: now, observedAt: now }),
+            events: [{ type: 'WorkoutStarted', at: now }],
+          },
+          (begun) => startStep(begun, 0, now, 'running', context),
+        ),
+      ),
+  }),
+});
+
+/** After the end: time passes without any effect and no command is accepted (S3-07). */
+export const FINISHED_STATE: PhaseState = Object.freeze<PhaseState>({
+  name: 'finished',
+  advance: (state, now) => ({ state: evolve(state, { observedAt: now }), events: [] }),
+  handlers: Object.freeze<PhaseState['handlers']>({}),
+});
+
+/** The State of each phase; the three running phases share one State. */
+export const PHASE_STATES: Readonly<Record<PhaseName, PhaseState>> = Object.freeze({
+  idle: IDLE_STATE,
+  countdown: RUNNING_STATE,
+  work: RUNNING_STATE,
+  rest: RUNNING_STATE,
+  paused: PAUSED_STATE,
+  finished: FINISHED_STATE,
+});
