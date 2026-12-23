@@ -14,6 +14,11 @@ export interface LeaveConfirmationOptions {
   readonly stayLabel: string;
   /** Runs after the user confirmed and before the screen is left (e.g. delete copied photos). */
   readonly onConfirm?: () => void | Promise<void>;
+  /**
+   * Whether confirming also leaves the screen (default). The workout player sets `false`: "End"
+   * ends the workout and the screen stays to show the summary.
+   */
+  readonly leaveAfterConfirm?: boolean;
 }
 
 export interface LeaveConfirmation {
@@ -21,6 +26,8 @@ export interface LeaveConfirmation {
   readonly dialog: DialogProps;
   /** Switches the guard off and runs `action` (e.g. navigate after a successful save). */
   readonly leaveWith: (action: () => void) => void;
+  /** Opens the same dialog without a navigation attempt (an explicit "End workout" button). */
+  readonly ask: () => void;
 }
 
 /**
@@ -30,6 +37,7 @@ export interface LeaveConfirmation {
  */
 export function useLeaveConfirmation(options: LeaveConfirmationOptions): LeaveConfirmation {
   const { shouldConfirm, title, message, confirmLabel, stayLabel, onConfirm } = options;
+  const leaveAfterConfirm = options.leaveAfterConfirm ?? true;
   const [blockedLeave, setBlockedLeave] = useState<(() => void) | null>(null);
   /** Set once confirmed or told to leave: runs as soon as the guard is off. */
   const [exit, setExit] = useState<(() => void) | null>(null);
@@ -39,13 +47,14 @@ export function useLeaveConfirmation(options: LeaveConfirmationOptions): LeaveCo
   }, [exit]);
 
   const stay = useCallback(() => setBlockedLeave(null), []);
+  const ask = useCallback(() => setBlockedLeave(() => () => undefined), []);
   const leaveWith = useCallback((action: () => void) => setExit(() => action), []);
   const confirm = async () => {
     const leave = blockedLeave;
     if (leave === null) return;
     setBlockedLeave(null);
     await onConfirm?.();
-    leaveWith(leave);
+    if (leaveAfterConfirm) leaveWith(leave);
   };
 
   return {
@@ -60,5 +69,6 @@ export function useLeaveConfirmation(options: LeaveConfirmationOptions): LeaveCo
       onDismiss: stay,
     },
     leaveWith,
+    ask,
   };
 }

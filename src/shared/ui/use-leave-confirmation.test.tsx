@@ -27,6 +27,9 @@ function guardedScreen(options: Partial<LeaveConfirmationOptions>) {
         <Pressable accessibilityRole="button" onPress={guard.dialog.actions[0]?.onPress}>
           <Text>Stale confirm</Text>
         </Pressable>
+        <Pressable accessibilityRole="button" onPress={guard.ask}>
+          <Text>Ask now</Text>
+        </Pressable>
         <Dialog {...guard.dialog} />
       </>
     );
@@ -101,6 +104,30 @@ describe('useLeaveConfirmation', () => {
 
     expect(onConfirm).not.toHaveBeenCalled();
     expect(await screen.findByRole('header', { name: 'End workout?' })).toBeOnTheScreen();
+    expect(screen.getByText('Guarded screen')).toBeOnTheScreen();
+  });
+
+  it('can ask on demand and stay on the screen after the confirm action', async () => {
+    const onConfirm = jest.fn(() => Promise.resolve());
+    await openGuarded({ onConfirm, leaveAfterConfirm: false });
+
+    await press('Ask now');
+    expect(await screen.findByRole('header', { name: 'End workout?' })).toBeOnTheScreen();
+    await press('End');
+
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('header', { name: 'End workout?' })).not.toBeOnTheScreen();
+    expect(screen.getByText('Guarded screen')).toBeOnTheScreen();
+  });
+
+  it('stays after the confirm action when leaving was blocked and it should not leave', async () => {
+    const onConfirm = jest.fn(() => Promise.resolve());
+    await openGuarded({ onConfirm, leaveAfterConfirm: false });
+    await act(() => router.back());
+
+    await press('End');
+
+    expect(onConfirm).toHaveBeenCalledTimes(1);
     expect(screen.getByText('Guarded screen')).toBeOnTheScreen();
   });
 });
