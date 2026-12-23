@@ -447,6 +447,7 @@ Phase 2, part 2 (2026-12-23). Each test file was run red ("Cannot find module" o
 - **S3-13/S3-14** adapter tests with contracts (`interval-ticker`, `expo-audio-cue-player`, `expo-speech-synthesizer`, `expo-haptic-feedback`, `expo-screen-keep-awake`, `cue-sound-assets`) red, then green. The beep generator `tooling/sounds/cue-sounds.test.ts` (8) and the `tooling/sounds` coverage glob tests were also red first.
 - **S3-15** `react-native-app-lifecycle` (contract + 3) and `workout-session-lifecycle` (6, including real decorated voice + keep-awake subscribers: no replay, keep-awake re-activated) red, then green.
 - **S3-21** `workout-registrations` (5), `composition-root.workout` (3), and `GetWorkoutPlan` in `routines-registrations` (2 new) red, then green.
+- **M1 (review must-fix, 2026-12-23)** `cue-call-recorder.test.ts` (`hold`, 3) and the `hold` tests of the audio and keep-awake fakes red (`hold is not a function`); `start-workout.test.ts` "prepares a new start only after the previous disposal has landed" red with calls `prepare, prepare, release` and `activate, activate, release`; the two `onDispose(settled)` tests red (`settled` undefined), then green. Dispose tests moved to `workout-session-disposal.test.ts` under green.
 
 ## User actions needed
 

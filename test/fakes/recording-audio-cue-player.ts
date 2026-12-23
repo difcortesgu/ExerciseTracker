@@ -6,7 +6,10 @@ import { CueCallRecorder } from './cue-call-recorder';
 
 type AudioMethod = keyof AudioCuePlayer;
 
-/** Fake `AudioCuePlayer`: records calls and sounds; `failOn(method)` arranges a failure. */
+/**
+ * Fake `AudioCuePlayer`: records calls and sounds; `failOn(method)` arranges a failure and
+ * `hold(method)` makes the next call land only when resumed.
+ */
 export class RecordingAudioCuePlayer implements AudioCuePlayer {
   private readonly recorder = new CueCallRecorder<AudioMethod>('audio');
   private sounds: readonly CueSound[] = Object.freeze([]);
@@ -22,6 +25,10 @@ export class RecordingAudioCuePlayer implements AudioCuePlayer {
   failOn(method: AudioMethod): this {
     this.recorder.failOn(method);
     return this;
+  }
+
+  hold(method: AudioMethod): () => void {
+    return this.recorder.hold(method);
   }
 
   prepare(): Promise<Result<void, CueOutputError>> {

@@ -1,3 +1,4 @@
+import type { AudioCuePlayer } from '@modules/workout/application/audio-cue-player';
 import { createWorkoutSession } from '@modules/workout/application/create-workout-session';
 import type { WorkoutEventSubscriber } from '@modules/workout/application/workout-event-bus';
 import type {
@@ -63,6 +64,8 @@ interface FixtureOptions {
   readonly notices?: readonly WorkoutNotice[];
   readonly cueSubscribers?: readonly WorkoutEventSubscriber[];
   readonly prefillChain?: readonly PrefillStrategy[];
+  /** Replaces the recording `audio` as the session's sound output. */
+  readonly audioCuePlayer?: AudioCuePlayer;
 }
 
 /**
@@ -87,19 +90,19 @@ export function aWorkoutSessionFixture(options: FixtureOptions = {}) {
     registry,
     prefillChain: options.prefillChain ?? DEFAULT_PREFILL_CHAIN,
     cueSubscribers: options.cueSubscribers ?? [cues],
-    audioCuePlayer: audio,
+    audioCuePlayer: options.audioCuePlayer ?? audio,
     speechSynthesizer: speech,
     logger,
   };
-  let disposals = 0;
+  let disposals: readonly Promise<void>[] = [];
 
   const start = (): WorkoutSession =>
     createWorkoutSession(dependencies, {
       routine: aDemoRoutine(),
       timeline: options.timeline ?? aSessionTimeline(),
       notices: options.notices ?? [],
-      onDispose: () => {
-        disposals += 1;
+      onDispose: (settled) => {
+        disposals = [...disposals, settled];
       },
     });
 
@@ -114,7 +117,11 @@ export function aWorkoutSessionFixture(options: FixtureOptions = {}) {
     dependencies,
     start,
     get disposals() {
-      return disposals;
+      return disposals.length;
+    },
+    /** What the last `onDispose` was handed: settles once the disposal deliveries have landed. */
+    get disposalSettled(): Promise<void> | undefined {
+      return disposals.at(-1);
     },
     /** Lets `amount` seconds pass on the clock (no tick). */
     elapse(amount: number): void {

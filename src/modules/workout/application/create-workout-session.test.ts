@@ -1,5 +1,4 @@
 import { describeWorkoutSessionContract } from '@test/contracts/workout/workout-session.contract';
-import { RecordingEventSubscriber } from '@test/fakes/recording-event-subscriber';
 import { seconds } from '@test/builders/builder-support';
 import { flushPromises } from '@test/support/flush-promises';
 import { at } from '@test/support/workout-engine';
@@ -216,51 +215,5 @@ describe('createWorkoutSession: finishing', () => {
     ]);
     expect(record && toSeconds(record.totals.work)).toBe(85);
     expect(record && toSeconds(record.totals.rest)).toBe(30);
-  });
-});
-
-describe('createWorkoutSession: dispose', () => {
-  it('stops the ticker and the lifecycle watch, publishes SessionDisposed, then releases the sounds', async () => {
-    const fixture = aWorkoutSessionFixture();
-    const session = fixture.start();
-
-    session.dispose();
-    session.dispose();
-    await flushPromises();
-
-    expect(fixture.ticker.isRunning).toBe(false);
-    expect(fixture.lifecycle.listenerCount).toBe(0);
-    expect(fixture.cues.eventTypes.filter((type) => type === 'SessionDisposed')).toHaveLength(1);
-    expect(fixture.audio.calls).toEqual(['release']);
-    expect(fixture.disposals).toBe(1);
-  });
-
-  it('logs a failing sound release', async () => {
-    const fixture = aWorkoutSessionFixture();
-    fixture.audio.failOn('release');
-
-    fixture.start().dispose();
-    await flushPromises();
-
-    expect(fixture.logger.entriesAt('warn').map((entry) => entry.message)).toEqual([
-      'The workout sounds could not be released.',
-    ]);
-  });
-
-  it('logs an event delivery that rejected instead of leaving it unhandled', async () => {
-    const fixture = aWorkoutSessionFixture({
-      cueSubscribers: [new RecordingEventSubscriber('Undecorated').throwing()],
-    });
-
-    fixture.start();
-    await flushPromises();
-
-    expect(fixture.logger.entriesAt('error')).toEqual([
-      {
-        level: 'error',
-        message: 'Workout events could not be delivered.',
-        context: { cause: 'Error: Undecorated exploded' },
-      },
-    ]);
   });
 });

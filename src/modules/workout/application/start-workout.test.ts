@@ -3,13 +3,16 @@ import { aDemoRoutine } from '@test/builders/demo-routine';
 import { routineIdOf } from '@test/builders/routine-ids';
 import { aWorkoutPlan } from '@test/builders/workout-plan.builder';
 import { FakeGetWorkoutPlan } from '@test/fakes/fake-get-workout-plan';
+import { FakeScreenKeepAwake } from '@test/fakes/fake-screen-keep-awake';
 import { RecordingAudioCuePlayer } from '@test/fakes/recording-audio-cue-player';
 import { RecordingSpeechSynthesizer } from '@test/fakes/recording-speech-synthesizer';
+import { flushPromises } from '@test/support/flush-promises';
 import { unwrap } from '@test/support/unwrap';
 import { aWorkoutSessionFixture } from '@test/support/workout-session-fixture';
 
 import { domainError } from '@shared/domain/domain-error';
 
+import { createKeepAwakeSubscriber } from './keep-awake-subscriber';
 import { planToTimeline } from './plan-to-timeline';
 import { createStartWorkout } from './start-workout';
 
@@ -20,9 +23,13 @@ function aStartWorkout(
     readonly plans?: FakeGetWorkoutPlan;
     readonly audio?: RecordingAudioCuePlayer;
     readonly speech?: RecordingSpeechSynthesizer;
+    readonly keepAwake?: FakeScreenKeepAwake;
   } = {},
 ) {
-  const fixture = aWorkoutSessionFixture();
+  const keepAwake = options.keepAwake ?? new FakeScreenKeepAwake();
+  const fixture = aWorkoutSessionFixture({
+    cueSubscribers: [createKeepAwakeSubscriber(keepAwake)],
+  });
   const plans = options.plans ?? new FakeGetWorkoutPlan([aWorkoutPlan().build()]);
   const audio = options.audio ?? new RecordingAudioCuePlayer();
   const speech = options.speech ?? new RecordingSpeechSynthesizer();
@@ -32,7 +39,7 @@ function aStartWorkout(
     speechSynthesizer: speech,
     getWorkoutPlan: plans.getWorkoutPlan,
   });
-  return { fixture, plans, audio, speech, startWorkout };
+  return { fixture, plans, audio, speech, keepAwake, startWorkout };
 }
 
 describe('StartWorkout (S3-11, S3-16)', () => {
@@ -99,6 +106,27 @@ describe('StartWorkout (S3-11, S3-16)', () => {
     const second = await startWorkout(routine.id);
 
     expect(second.ok).toBe(true);
+  });
+
+  it('prepares a new start only after the previous disposal has landed (M1, ADR-006 D7)', async () => {
+    const { startWorkout, audio, keepAwake } = aStartWorkout();
+    const first = unwrap(await startWorkout(routine.id));
+    await flushPromises();
+    const resumeKeepAwake = keepAwake.hold('release');
+    const resumeAudio = audio.hold('release');
+
+    first.dispose();
+    const second = startWorkout(routine.id);
+    await flushPromises();
+    resumeKeepAwake();
+    await flushPromises();
+    resumeAudio();
+    unwrap(await second);
+    await flushPromises();
+
+    expect(audio.calls).toEqual(['prepare', 'release', 'prepare']);
+    expect(keepAwake.calls).toEqual(['activate', 'release', 'activate']);
+    expect(keepAwake.isActive).toBe(true);
   });
 
   it('frees the slot when the plan could not be loaded', async () => {

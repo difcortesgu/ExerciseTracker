@@ -6,7 +6,10 @@ import { CueCallRecorder } from './cue-call-recorder';
 
 type KeepAwakeMethod = keyof ScreenKeepAwake;
 
-/** Fake `ScreenKeepAwake`: `isActive` tells whether the screen is kept on (A3). */
+/**
+ * Fake `ScreenKeepAwake`: `isActive` tells whether the screen is kept on (A3); `hold(method)`
+ * makes the next call land (and change the state) only when resumed.
+ */
 export class FakeScreenKeepAwake implements ScreenKeepAwake {
   private readonly recorder = new CueCallRecorder<KeepAwakeMethod>('keepAwake');
   private active = false;
@@ -24,6 +27,10 @@ export class FakeScreenKeepAwake implements ScreenKeepAwake {
     return this;
   }
 
+  hold(method: KeepAwakeMethod): () => void {
+    return this.recorder.hold(method);
+  }
+
   activate(): Promise<Result<void, CueOutputError>> {
     return this.change('activate', true);
   }
@@ -32,8 +39,12 @@ export class FakeScreenKeepAwake implements ScreenKeepAwake {
     return this.change('release', false);
   }
 
-  private change(method: KeepAwakeMethod, active: boolean): Promise<Result<void, CueOutputError>> {
-    if (!this.recorder.isFailing(method)) this.active = active;
-    return this.recorder.answer(method, undefined);
+  private async change(
+    method: KeepAwakeMethod,
+    active: boolean,
+  ): Promise<Result<void, CueOutputError>> {
+    const answered = await this.recorder.answer(method, undefined);
+    if (answered.ok) this.active = active;
+    return answered;
   }
 }

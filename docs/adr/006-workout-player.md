@@ -214,7 +214,9 @@ The implementation follows T1–T9 except for these recorded deviations
   while `prepare` / `release` and keep-awake on/off are per session and the old session's
   `SessionDisposed` deliveries and sound release run asynchronously after `dispose()`. Rule: **a
   new session may prepare its outputs only after the previous session's disposal deliveries have
-  settled.** Not yet enforced; must-fix M1 in the review.
+  settled.** Enforced since M1 (2026-12-23): `dispose()` hands `onDispose` a never-rejecting
+  `settled` promise (deliveries + sound release) and `StartWorkout` awaits it before
+  `prepareCueOutputs`.
 - T1, T4, T9 and §6 packages are built as decided (State `PHASE_STATES`, Strategy registry,
   Command log with replay, Observer bus with Decorators in the decided order, `AppLifecycle` port
   with RN adapter, fake and contract suite; `expo-audio` ~58.0.12, `expo-speech` ~58.0.4,

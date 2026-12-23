@@ -9,6 +9,7 @@ as-built deviations D1–D7 (§11).
 ## Must fix now
 
 **M1 — A new session can lose its beeps and keep-awake to the previous session's late disposal.**
+**Fixed 2026-12-23 (core-dev):** `onDispose(settled)` + `StartWorkout` awaits `previousDisposal` before `prepareCueOutputs`; `start-workout.test.ts` asserts `prepare, release, prepare` / `activate, release, activate` with `release` held (red before the fix).
 `create-workout-session.ts:165-180`, `start-workout.ts:52,62`, `expo-audio-cue-player.ts:40,56`,
 `expo-screen-keep-awake.ts:31`.
 The cue adapters are container singletons; `dispose()` frees the slot at once (`:179`) but publishes

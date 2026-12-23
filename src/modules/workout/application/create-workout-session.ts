@@ -28,8 +28,12 @@ export interface WorkoutSessionInput {
   readonly routine: Routine;
   readonly timeline: Timeline;
   readonly notices: readonly WorkoutNotice[];
-  /** Called once when the session is disposed (frees the one-workout slot, A2). */
-  readonly onDispose: () => void;
+  /**
+   * Called once, synchronously, when the session is disposed (frees the one-workout slot, A2).
+   * `settled` resolves (never rejects) once the `SessionDisposed` deliveries and the sound release
+   * have landed: the next session prepares the shared cue outputs only after it (ADR-006 D7, M1).
+   */
+  readonly onDispose: (settled: Promise<void>) => void;
 }
 
 const lifecycleEvent = (type: SessionLifecycleEvent['type'], at: Instant): SessionEvent =>
@@ -171,12 +175,19 @@ export function createWorkoutSession(
       publish([lifecycleEvent('SessionDisposed', now)], now);
       delivery = delivery
         .then(() => dependencies.audioCuePlayer.release())
-        .then((released) => {
-          if (!released.ok) {
-            logger.warn('The workout sounds could not be released.', { code: released.error.code });
-          }
-        });
-      input.onDispose();
+        .then(
+          (released) => {
+            if (!released.ok) {
+              logger.warn('The workout sounds could not be released.', {
+                code: released.error.code,
+              });
+            }
+          },
+          (error: unknown) => {
+            logger.error('The workout sounds could not be released.', { cause: String(error) });
+          },
+        );
+      input.onDispose(delivery);
     },
   };
 

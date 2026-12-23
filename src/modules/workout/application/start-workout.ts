@@ -33,12 +33,19 @@ export interface StartWorkoutDependencies extends WorkoutSessionDependencies {
  * **Factory** of the `StartWorkout` use case (S3-11, A2). A start requested while another is still
  * in flight waits until that one has settled (and its caller has reacted), then checks the slot:
  * so a React StrictMode remount, whose first start is disposed on arrival, still starts.
+ * Disposing frees the slot at once, but a new start prepares the shared cue outputs only after
+ * the previous session's disposal deliveries have settled (ADR-006 D7, M1).
  */
 export function createStartWorkout(deps: StartWorkoutDependencies): StartWorkout {
   let slot: 'free' | 'taken' = 'free';
   let inFlight: ReturnType<StartWorkout> | null = null;
+  let previousDisposal: Promise<void> = Promise.resolve();
   const release = () => {
     slot = 'free';
+  };
+  const onDispose = (settled: Promise<void>) => {
+    previousDisposal = settled;
+    release();
   };
 
   const attempt = async (
@@ -49,6 +56,7 @@ export function createStartWorkout(deps: StartWorkoutDependencies): StartWorkout
       release();
       return plan;
     }
+    await previousDisposal;
     const notices = await prepareCueOutputs(
       deps.audioCuePlayer,
       deps.speechSynthesizer,
@@ -59,7 +67,7 @@ export function createStartWorkout(deps: StartWorkoutDependencies): StartWorkout
         routine: plan.value.routine,
         timeline: planToTimeline(plan.value),
         notices,
-        onDispose: release,
+        onDispose,
       }),
     );
   };
