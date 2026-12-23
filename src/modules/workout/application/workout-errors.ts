@@ -1,5 +1,5 @@
 import type { GetWorkoutPlanError } from '@modules/routines';
-import type { DomainError } from '@shared/domain/domain-error';
+import { domainError, type DomainError } from '@shared/domain/domain-error';
 
 import type { InvalidSetLogError } from '../domain/set-log';
 
@@ -17,3 +17,22 @@ export type UnknownSetLogError = DomainError<'workout.unknownSetLog'>;
 export type StartWorkoutError = GetWorkoutPlanError | WorkoutAlreadyRunningError;
 
 export type LogSetError = InvalidSetLogError | UnknownSetLogError;
+
+export const workoutAlreadyRunning = (): WorkoutAlreadyRunningError =>
+  domainError('workout.alreadyRunning', 'Another workout is still running.');
+
+export const unknownSetLog = (stepIndex: number): UnknownSetLogError =>
+  domainError('workout.unknownSetLog', `There is no completed set log for step ${stepIndex}.`, {
+    stepIndex,
+  });
+
+/** The native output behind a cue port. */
+export type CueOutput = 'audio' | 'speech' | 'haptics' | 'keepAwake';
+
+/** A cue output failed; `cause` (the native error) is kept for the log. */
+export const cueOutputFailed = (output: CueOutput, cause?: unknown): CueOutputError =>
+  domainError(
+    'workout.cueOutputFailed',
+    `The ${output} cue could not be played.`,
+    cause === undefined ? { output } : { output, cause: String(cause) },
+  );

@@ -23,7 +23,7 @@ import type { WorkoutSnapshot } from './workout-snapshot';
  * never a global. It is the observable store presentation subscribes to with
  * `useSyncExternalStore(session.subscribe, session.snapshot)`; no Zustand.
  *
- * Behaviour (Phase 2, core-dev, `createWorkoutSession(...)` in this file or a sibling):
+ * Behaviour (implemented by `createWorkoutSession` in `create-workout-session.ts`):
  * - every command and every tick: `engine.apply` / `engine.advanceTo` at `clock.now()`, events
  *   published on the session's event bus, set logs created / prefilled from `StepCompleted`
  *   (`DEFAULT_PREFILL_CHAIN`), a new snapshot, listeners notified;

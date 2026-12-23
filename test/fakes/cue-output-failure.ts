@@ -1,9 +1,22 @@
-import type { CueOutputError } from '@modules/workout/application/workout-errors';
-import { domainError } from '@shared/domain/domain-error';
+import {
+  cueOutputFailed,
+  type CueOutput,
+  type CueOutputError,
+} from '@modules/workout/application/workout-errors';
 
-/** The cue outputs of the workout player (`details.output` of `workout.cueOutputFailed`). */
-export type CueOutput = 'audio' | 'speech' | 'haptics' | 'keepAwake';
+export type { CueOutput };
 
-/** The error the recording cue fakes answer when told to fail (test helper). */
-export const cueOutputFailure = (output: CueOutput): CueOutputError =>
-  domainError('workout.cueOutputFailed', `The ${output} cue could not be played.`, { output });
+/** The error the recording cue fakes answer for an arranged failure (no native cause). */
+export const cueOutputFailure = (output: CueOutput): CueOutputError => cueOutputFailed(output);
+
+/**
+ * What an adapter answers when its native call fails: the `workout.cueOutputFailed` error for
+ * `output`, with whatever native cause it kept for the log.
+ */
+export const failedCueOutput = (output: CueOutput) => ({
+  ok: false,
+  error: expect.objectContaining({
+    code: 'workout.cueOutputFailed',
+    details: expect.objectContaining({ output }),
+  }),
+});

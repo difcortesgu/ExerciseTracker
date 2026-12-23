@@ -13,7 +13,7 @@ import type { CueOutputError } from './workout-errors';
  * `workout/application` (one module uses it); module-to-module events (`WorkoutCompleted` → stats,
  * Sprint 5) get their own mediator then.
  *
- * Phase 2 (core-dev, test-first), one file each in `workout/application`:
+ * Implemented one file each in `workout/application`:
  * - `createWorkoutEventBus(subscribers): WorkoutEventBus` — delivers each event to every
  *   subscriber in order, subscribers in registration order;
  * - **Decorators** around subscribers: `withErrorIsolation(subscriber, logger)` (a throw or an
