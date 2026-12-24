@@ -74,10 +74,11 @@ describe('the project module dependency allowlist', () => {
     expect(MODULE_DEPENDENCIES.workout).toContain('routines');
   });
 
-  it('lets history consume workout and exercises, and never the reverse (ADR-007 §2)', () => {
-    expect(MODULE_DEPENDENCIES.history).toEqual(['workout', 'exercises']);
+  it('lets history consume workout, exercises and settings, and never the reverse (ADR-007 §2)', () => {
+    expect(MODULE_DEPENDENCIES.history).toEqual(['workout', 'exercises', 'settings']);
     expect(MODULE_DEPENDENCIES.workout).not.toContain('history');
     expect(MODULE_DEPENDENCIES.exercises).not.toContain('history');
+    expect(MODULE_DEPENDENCIES.settings).not.toContain('history');
   });
 
   it('is what the real lint configuration enforces', () => {

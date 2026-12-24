@@ -28,8 +28,10 @@ const MODULE_DEPENDENCIES = Object.freeze({
   //   workout never imports history (that would close a cycle): it declares the ports
   //   `SessionRecorder` / `LastSessionLookup` and the composition root binds them to history's
   //   `RecordSession` / `FindLastSessionLogs` (Dependency Inversion);
-  // - exercises: names and tracked metrics of the logged exercises (`GetExerciseReferences`).
-  history: ['workout', 'exercises'],
+  // - exercises: names and tracked metrics of the logged exercises (`GetExerciseReferences`);
+  // - settings: unit preferences for showing and editing weights and distances in the session
+  //   detail (same edge as workout → settings).
+  history: ['workout', 'exercises', 'settings'],
   // Exercise references for readiness, step creation and names; the ExercisePicker (ADR-005 §5).
   // Unit preferences for target entry and display (ADR-005 §7).
   routines: ['exercises', 'settings'],
