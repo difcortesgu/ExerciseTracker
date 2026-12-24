@@ -40,12 +40,13 @@ const summaryOf = (record: SessionRecord): SessionSummary =>
 
 /**
  * In-memory fake of `SessionRepository` (**Repository**, S4-07): one map of records, passes the
- * contract suite shared with the SQLite adapter. Test helpers: arranged sessions, `failWith` /
- * `recover`, `saveCount`.
+ * contract suite shared with the SQLite adapter. Test helpers: arranged sessions, `failWith`,
+ * `failWritesWith`, `recover`, `saveCount`.
  */
 export class InMemorySessionRepository implements SessionRepository {
   private readonly sessions = new Map<SessionId, SessionRecord>();
   private failure: unknown = null;
+  private writeFailure: unknown = null;
   private saves = 0;
 
   constructor(initial: readonly SessionRecord[] = []) {
@@ -61,12 +62,18 @@ export class InMemorySessionRepository implements SessionRepository {
     this.failure = cause;
   }
 
+  /** Reads keep working; every write answers `history.storage` with `cause` until `recover()`. */
+  failWritesWith(cause: unknown): void {
+    this.writeFailure = cause;
+  }
+
   recover(): void {
     this.failure = null;
+    this.writeFailure = null;
   }
 
   save(record: SessionRecord): Stored<void> {
-    return this.run(() => {
+    return this.write(() => {
       this.saves += 1;
       if (!this.sessions.has(record.id)) this.sessions.set(record.id, record);
       return ok(undefined);
@@ -109,7 +116,7 @@ export class InMemorySessionRepository implements SessionRepository {
   }
 
   delete(id: SessionId): Stored<void, HistoryStorageError | SessionNotFoundError> {
-    return this.run(() => (this.sessions.delete(id) ? ok(undefined) : err(sessionNotFound(id))));
+    return this.write(() => (this.sessions.delete(id) ? ok(undefined) : err(sessionNotFound(id))));
   }
 
   latestOfRoutine(routineId: RoutineId): Stored<SessionRecord | null> {
@@ -143,7 +150,7 @@ export class InMemorySessionRepository implements SessionRepository {
     stepIndex: number,
     change: (logs: readonly SetLog[]) => readonly SetLog[],
   ): Stored<void, HistoryStorageError | SessionNotFoundError> {
-    return this.run(() => {
+    return this.write(() => {
       const record = this.sessions.get(id);
       if (record === undefined) return err(sessionNotFound(id));
       if (!record.setLogs.some((log) => log.origin.stepIndex === stepIndex)) {
@@ -155,6 +162,12 @@ export class InMemorySessionRepository implements SessionRepository {
       );
       return ok(undefined);
     });
+  }
+
+  private write<T, E>(operation: () => Result<T, E>): Stored<T, E | HistoryStorageError> {
+    return this.writeFailure === null
+      ? this.run(operation)
+      : Promise.resolve(err(historyStorageFailed(this.writeFailure)));
   }
 
   private run<T, E>(operation: () => Result<T, E>): Stored<T, E | HistoryStorageError> {

@@ -1,4 +1,5 @@
 import { createToken } from '@shared/application/di/token';
+import type { Logger } from '@shared/application/logger';
 import type { Unsubscribe } from '@shared/application/subscription';
 import type { SessionId } from '@shared/domain/ids';
 
@@ -21,3 +22,29 @@ export interface SessionChanges {
 }
 
 export const SessionChangesToken = createToken<SessionChanges>('history.SessionChanges');
+
+/** **Factory** of the subject; a throwing listener is logged and the others still get the event. */
+export function createSessionChanges(logger: Logger): SessionChanges {
+  const listeners = new Set<(event: SessionChanged) => void>();
+  return Object.freeze({
+    publish(event: SessionChanged) {
+      [...listeners].forEach((listener) => {
+        try {
+          listener(event);
+        } catch (error: unknown) {
+          logger.error('A session change listener failed.', {
+            change: event.change,
+            cause: String(error),
+          });
+        }
+      });
+    },
+    subscribe(listener: (event: SessionChanged) => void): Unsubscribe {
+      const registration = (event: SessionChanged) => listener(event);
+      listeners.add(registration);
+      return () => {
+        listeners.delete(registration);
+      };
+    },
+  });
+}

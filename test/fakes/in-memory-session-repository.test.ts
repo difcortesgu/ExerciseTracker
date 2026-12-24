@@ -40,6 +40,20 @@ describe('InMemorySessionRepository test helpers', () => {
     expect(await repository.get(record.id)).toEqual({ ok: true, value: record });
   });
 
+  it('fails only writes with history.storage while reads keep working', async () => {
+    const record = aSessionRecord();
+    const repository = new InMemorySessionRepository([record]);
+
+    repository.failWritesWith('read-only');
+
+    expect(await repository.save(record)).toMatchObject({ error: { code: 'history.storage' } });
+    expect(await repository.deleteSetLog(record.id, 3)).toMatchObject({ ok: false });
+    expect(await repository.delete(record.id)).toMatchObject({ ok: false });
+    expect(await repository.get(record.id)).toEqual({ ok: true, value: record });
+    repository.recover();
+    expect(await repository.delete(record.id)).toEqual({ ok: true, value: undefined });
+  });
+
   it('counts saves', async () => {
     const repository = new InMemorySessionRepository();
 
