@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 
 import { SqliteSessionRepository } from '@modules/history/infrastructure/sqlite-session-repository';
+import { SqliteJournalStore } from '@modules/workout/infrastructure/sqlite-journal-store';
 import { SqliteRoutineStore } from '@modules/routines/infrastructure/sqlite-routine-store';
 import { SqliteUnitPreferencesStore } from '@modules/settings/infrastructure/sqlite-unit-preferences-store';
 import { APP_MIGRATIONS } from '@shared/infrastructure/db/app-migrations';
@@ -49,6 +50,12 @@ export async function createSqliteSessionRepository(): Promise<
 > {
   const { database, close } = await migratedDatabase();
   return { store: new SqliteSessionRepository(database), database, close };
+}
+
+/** `SqliteJournalStore` over the production schema (S4-09). */
+export async function createSqliteJournalStore(): Promise<SqliteStoreFixture<SqliteJournalStore>> {
+  const { database, close } = await migratedDatabase();
+  return { store: new SqliteJournalStore(database), database, close };
 }
 
 /** Runs raw SQL against a fixture's database (corrupt rows for mapper failure tests). */

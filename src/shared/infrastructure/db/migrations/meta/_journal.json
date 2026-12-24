@@ -22,6 +22,13 @@
       "when": 1798077610488,
       "tag": "0002_create_history",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1798078676327,
+      "tag": "0003_create_workout_journal",
+      "breakpoints": true
     }
   ]
 }

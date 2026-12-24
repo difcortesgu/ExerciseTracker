@@ -1,5 +1,6 @@
 import { createToken } from '@shared/application/di/token';
-import type { DomainError } from '@shared/domain/domain-error';
+import { describeCause } from '@shared/domain/describe-cause';
+import { domainError, type DomainError } from '@shared/domain/domain-error';
 import type { Instant } from '@shared/domain/instant';
 import type { Result } from '@shared/domain/result';
 
@@ -71,5 +72,15 @@ export interface JournalStore {
   /** Removes the journal (no error if there is none). */
   clear(): Result<void, JournalStorageError>;
 }
+
+export const journalStorageFailed = (cause: unknown): JournalStorageError =>
+  domainError('workout.journalStorage', 'The workout in progress could not be stored.', {
+    cause: describeCause(cause),
+  });
+
+export const journalCorrupt = (reason: string): JournalCorruptError =>
+  domainError('workout.journalCorrupt', 'The stored workout in progress cannot be read.', {
+    reason,
+  });
 
 export const JournalStoreToken = createToken<JournalStore>('workout.JournalStore');
