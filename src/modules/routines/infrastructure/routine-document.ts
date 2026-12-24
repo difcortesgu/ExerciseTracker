@@ -26,7 +26,7 @@ import {
   decodeValue,
   type Decoded,
   type JsonRecord,
-} from './document-decoding';
+} from '@shared/infrastructure/db/stored-decoding';
 
 /**
  * The routine tree as a stored JSON document (S2-10, ADR-005 §4), **version 1**: a `kind` per node

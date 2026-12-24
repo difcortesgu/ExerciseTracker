@@ -2,9 +2,11 @@ import type { InvalidIdError } from '@shared/domain/id';
 import { err, mapErr, ok, type Result } from '@shared/domain/result';
 
 /**
- * Small decoders for untrusted stored JSON (Data Mapper support, S2-10): they validate shape and
- * values without casting and describe the first problem found. The adapter turns a failure into
- * `routines.storageFailed`.
+ * Small decoders for untrusted stored values (Data Mapper support, S2-10): they validate shape and
+ * values without casting and describe the first problem found. Each module's adapter turns a
+ * failure into its storage error (`routines.storageFailed`, `history.storage`, the workout
+ * journal's `workout.journalCorrupt`). Moved from routines to the shared kernel in S4-07 (third
+ * user: rule of three).
  */
 export type Decoded<T> = Result<T, string>;
 

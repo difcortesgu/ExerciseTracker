@@ -5,7 +5,7 @@ import { map, ok, type Result } from '@shared/domain/result';
 import type { StoredRoutine } from '../application/routine-repository';
 import type { Routine } from '../domain/routine';
 
-import { decodeId, decodeValue, type Decoded } from './document-decoding';
+import { decodeId, decodeValue, type Decoded } from '@shared/infrastructure/db/stored-decoding';
 import {
   decodeRoutineDocument,
   encodeRoutineDocument,

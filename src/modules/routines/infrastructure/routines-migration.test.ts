@@ -33,7 +33,7 @@ describe('migration 0001: routines and settings tables (S2-10, S2-14)', () => {
   });
 
   it('is the generated migration right after the Sprint 1 one', () => {
-    expect(APP_MIGRATIONS.map(({ name }) => name)).toEqual([
+    expect(APP_MIGRATIONS.map(({ name }) => name).slice(0, 2)).toEqual([
       '0000_create_exercises',
       ROUTINES_MIGRATION,
     ]);
@@ -42,7 +42,8 @@ describe('migration 0001: routines and settings tables (S2-10, S2-14)', () => {
   it('upgrades a Sprint 1 database, adding the tables and leaving every exercise unchanged', async () => {
     const report = unwrap(await migrateToLatest(sprintOne.database));
 
-    expect(report).toEqual({ fromVersion: 1, toVersion: 2, applied: [ROUTINES_MIGRATION] });
+    expect(report.fromVersion).toBe(1);
+    expect(report.applied[0]).toBe(ROUTINES_MIGRATION);
     expect(tableNames(sprintOne.database)).toEqual(
       expect.arrayContaining(['routines', 'settings', 'exercises']),
     );

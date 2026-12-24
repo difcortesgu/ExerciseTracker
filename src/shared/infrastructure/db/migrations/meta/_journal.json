@@ -15,6 +15,13 @@
       "when": 1795357192114,
       "tag": "0001_create_routines_and_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1798077610488,
+      "tag": "0002_create_history",
+      "breakpoints": true
     }
   ]
 }
