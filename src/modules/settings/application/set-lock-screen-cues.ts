@@ -1,7 +1,10 @@
 import { createToken } from '@shared/application/di/token';
-import type { Result } from '@shared/domain/result';
+import { map, type Result } from '@shared/domain/result';
 
-import type { LockScreenCuesState } from '../domain/lock-screen-cues';
+import { effectiveLockScreenCues, type LockScreenCuesState } from '../domain/lock-screen-cues';
+
+import type { LockScreenCuesDependencies } from './get-lock-screen-cues';
+import { logged } from './settings-use-case-support';
 
 import type { SettingsStorageError } from './unit-preferences-store';
 
@@ -11,11 +14,22 @@ import type { SettingsStorageError } from './unit-preferences-store';
  * `denied` / `blocked` store off and return the state so the screen shows the Android-settings
  * hint. Turning off stores off (the permission is left as is). Returns the new effective state.
  * Never rejects; failures are logged.
- *
- * Phase 2 (core-dev): `createSetLockScreenCues(deps: { store; permission; logger })` in this file.
  */
 export type SetLockScreenCues = (
   on: boolean,
 ) => Promise<Result<LockScreenCuesState, SettingsStorageError>>;
 
 export const SetLockScreenCuesToken = createToken<SetLockScreenCues>('settings.SetLockScreenCues');
+
+/** Turning on prompts (only here, Q4); the stored choice is on only when granted. */
+export function createSetLockScreenCues(deps: LockScreenCuesDependencies): SetLockScreenCues {
+  return async (on) => {
+    const permission = on ? await deps.permission.request() : await deps.permission.status();
+    const choice = on && permission === 'granted';
+    return logged(
+      deps.logger,
+      'The lock-screen cues setting could not be saved.',
+      map(await deps.store.save(choice), () => effectiveLockScreenCues(choice, permission)),
+    );
+  };
+}

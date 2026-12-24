@@ -12,7 +12,7 @@ describe('FakeLockScreenCues', () => {
 
     const state = unwrap(await fake.setLockScreenCues(true));
 
-    expect(state).toEqual({ on: true, permission: 'granted' });
+    expect(state).toEqual({ on: true, stored: true, permission: 'granted' });
     expect(unwrap(await fake.getLockScreenCues())).toEqual(state);
   });
 
@@ -22,15 +22,20 @@ describe('FakeLockScreenCues', () => {
       const fake = new FakeLockScreenCues();
       fake.answerDialogWith(answer);
 
-      expect(unwrap(await fake.setLockScreenCues(true))).toEqual({ on: false, permission: answer });
+      expect(unwrap(await fake.setLockScreenCues(true))).toEqual({
+        on: false,
+        stored: false,
+        permission: answer,
+      });
     },
   );
 
   it('turns off keeping the permission, and records the calls', async () => {
-    const fake = new FakeLockScreenCues({ on: true, permission: 'granted' });
+    const fake = new FakeLockScreenCues({ on: true, stored: true, permission: 'granted' });
 
     expect(unwrap(await fake.setLockScreenCues(false))).toEqual({
       on: false,
+      stored: false,
       permission: 'granted',
     });
     expect(fake.requests).toEqual([false]);

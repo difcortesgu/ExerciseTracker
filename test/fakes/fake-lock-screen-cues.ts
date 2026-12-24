@@ -15,7 +15,7 @@ export class FakeLockScreenCues {
   /** The `on` argument of every `setLockScreenCues` call, in order. */
   readonly requests: boolean[] = [];
 
-  constructor(initial: LockScreenCuesState = { on: false, permission: 'denied' }) {
+  constructor(initial: LockScreenCuesState = { on: false, stored: false, permission: 'denied' }) {
     this.current = initial;
   }
 
@@ -29,8 +29,12 @@ export class FakeLockScreenCues {
   readonly setLockScreenCues: SetLockScreenCues = (on) => {
     this.requests.push(on);
     this.current = on
-      ? { on: this.dialogAnswer === 'granted', permission: this.dialogAnswer }
-      : { on: false, permission: this.current.permission };
+      ? {
+          on: this.dialogAnswer === 'granted',
+          stored: this.dialogAnswer === 'granted',
+          permission: this.dialogAnswer,
+        }
+      : { on: false, stored: false, permission: this.current.permission };
     return Promise.resolve(ok(this.current));
   };
 }
