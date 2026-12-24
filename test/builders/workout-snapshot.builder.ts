@@ -1,14 +1,22 @@
-import type { WorkoutRecord } from '@modules/workout/application/workout-record';
+import type { BackgroundCuesStatus } from '@modules/workout/application/session/background-cues';
+import {
+  sessionSaveFailed,
+  type SessionSaveFailedError,
+  type SessionSaveState,
+} from '@modules/workout/application/session/session-save-state';
 import type {
   CompletedSetLogEntry,
   SetLogEntry,
   WorkoutNotice,
   WorkoutSnapshot,
-} from '@modules/workout/application/workout-snapshot';
+} from '@modules/workout/application/session/workout-snapshot';
 import type { FinishReason, PhaseName, StepTiming } from '@modules/workout/domain/engine-state';
 import type { PlayerCommandType } from '@modules/workout/domain/player-commands';
+import type { SessionRecord } from '@modules/workout/domain/session-record';
 import type { StepPosition } from '@modules/workout/domain/position';
 import type { PlayedStep, TimelineStep } from '@modules/workout/domain/timeline';
+import { domainError } from '@shared/domain/domain-error';
+import { parseSessionId } from '@shared/domain/ids';
 import { addDuration, instantFromEpochMilliseconds } from '@shared/domain/instant';
 
 import { unwrap } from '../support/unwrap';
@@ -18,9 +26,10 @@ import { aDemoRoutine } from './demo-routine';
 import { aDemoTimeline, aRound } from './timeline.builder';
 
 /**
- * Builders of the session's `WorkoutSnapshot` (S3-11) and `WorkoutRecord` (S3-20) for player
+ * Builders of the session's `WorkoutSnapshot` (S3-11) and its `SessionRecord` (S4-06) for player
  * screen tests (the snapshot is a DTO the session computes; here every field is arranged). Default:
- * the demo's first Pushups set running, 40 s left, "Step 1 of 11 · Round 1/3", next "Rest 20 s".
+ * the demo's first Pushups set running, 40 s left, "Step 1 of 11 · Round 1/3", next "Rest 20 s",
+ * lock-screen cues off, no save yet.
  */
 
 const RUNNING_COMMANDS: readonly PlayerCommandType[] = ['pause', 'skip', 'back', 'end'];
@@ -40,30 +49,35 @@ const playedDemoStep = (index: number): PlayedStep => {
   return step;
 };
 
-/** A finished workout of the demo routine (no set logs unless given). */
+/** The record of a finished workout of the demo routine (no set logs unless given), 10 s paused. */
 export const aWorkoutRecord = (
   options: {
-    readonly finishReason?: FinishReason;
+    readonly endReason?: FinishReason;
     readonly totalSeconds?: number;
-    readonly setLogs?: WorkoutRecord['setLogs'];
+    readonly setLogs?: SessionRecord['setLogs'];
   } = {},
-): WorkoutRecord => {
-  const total = seconds(options.totalSeconds ?? 480);
+): SessionRecord => {
+  const total = options.totalSeconds ?? 480;
+  const routine = aDemoRoutine();
   return Object.freeze({
-    routine: aDemoRoutine(),
+    id: unwrap(parseSessionId('session-1')),
+    routine: Object.freeze({ id: routine.id, name: routine.name }),
     startedAt: STARTED_AT,
-    finishedAt: addDuration(STARTED_AT, total),
-    finishReason: options.finishReason ?? 'completed',
-    totals: Object.freeze({
-      total,
+    endedAt: addDuration(STARTED_AT, seconds(total)),
+    endReason: options.endReason ?? 'completed',
+    durations: Object.freeze({
+      total: seconds(total),
+      active: seconds(total - 10),
       work: seconds(300),
       rest: seconds(170),
-      paused: seconds(10),
     }),
     setLogs: Object.freeze([...(options.setLogs ?? [])]),
-    commandLog: Object.freeze([]),
   });
 };
+
+/** A failed save, as the session shows it (the recorder answered `history.storage`). */
+export const aSessionSaveFailure = (): SessionSaveFailedError =>
+  sessionSaveFailed(domainError('history.storage', 'The session could not be stored.'));
 
 export class WorkoutSnapshotBuilder {
   constructor(private readonly fields: WorkoutSnapshot) {}
@@ -133,18 +147,27 @@ export class WorkoutSnapshotBuilder {
     return this.with({ notices: Object.freeze(notices) });
   }
 
-  /** Finished with `record`: no current step, no controls, progress as recorded. */
-  finished(record: WorkoutRecord = aWorkoutRecord()): WorkoutSnapshotBuilder {
+  withBackgroundCues(backgroundCues: BackgroundCuesStatus): WorkoutSnapshotBuilder {
+    return this.with({ backgroundCues });
+  }
+
+  withSave(save: SessionSaveState | null): WorkoutSnapshotBuilder {
+    return this.with({ save });
+  }
+
+  /** Finished with `record` (being saved): no current step, no controls, progress as recorded. */
+  finished(record: SessionRecord = aWorkoutRecord()): WorkoutSnapshotBuilder {
     return this.with({
       phase: 'finished',
       current: null,
       next: null,
       timing: { mode: 'none' },
       position: null,
-      progress: record.finishReason === 'completed' ? 1 : this.fields.progress,
+      progress: record.endReason === 'completed' ? 1 : this.fields.progress,
       allowedCommands: new Set(),
       logSheet: null,
       record,
+      save: Object.freeze({ status: 'saving' }),
     });
   }
 
@@ -176,5 +199,7 @@ export const aWorkoutSnapshot = (): WorkoutSnapshotBuilder =>
     logSheet: null,
     setLogs: Object.freeze([]),
     record: null,
+    save: null,
+    backgroundCues: 'off',
     notices: Object.freeze([]),
   });

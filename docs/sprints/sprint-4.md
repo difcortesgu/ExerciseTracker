@@ -220,6 +220,10 @@ See `docs/ENGINEERING_STANDARDS.md` §6. Sprint-specific: item 4 (DRY) means one
 
 - 2026-12-23 (PO): B3-6, B3-8, B3-9, B3-11 become S4-03, S4-04, S4-02, S4-05; B3-2, B3-3, B3-5, B3-7, B3-10 stay in the backlog.
 - 2026-12-23 (PO): No E2E; Jest acceptance test plus the phone checklist.
+- 2026-12-23 (core-dev): A log whose exercise is missing from the library entirely (not archived) shows as "Unknown exercise" (archived) and only its RPE is editable; `RecordSession` publishes `recorded` only when the id was not stored yet (a retried save announces once).
+- 2026-12-23 (core-dev): routines' stored-value decoders moved to `shared/infrastructure/db/stored-decoding.ts` (third user: history rows, workout journal).
+- 2026-12-23 (core-dev): The session journals every set log the book creates (not only `logSet` values), so replay and `SaveInterruptedWorkout` never depend on prefill sources; `upcomingPhaseChanges(state, now, limit)` takes no registry (timing is not per kind); the one-workout slot is a shared `WorkoutSlot` (token `workout.WorkoutSlot`); a journal write failure shows the notice `progressNotSaved`.
+- 2026-12-23 (core-dev): Ad-hoc sets: `SetLogOrigin = planned | adHoc` (`kind`), ad-hoc completed logs have `duration: null`; the prefill chain reads an ad-hoc set through `adHocWorkStep` (one step id per exercise); a quick workout loads last-session logs per exercise when it is added.
 
 ## Open questions
 

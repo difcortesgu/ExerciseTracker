@@ -1,4 +1,5 @@
-import type { DomainError } from '@shared/domain/domain-error';
+import { describeCause } from '@shared/domain/describe-cause';
+import { domainError, type DomainError } from '@shared/domain/domain-error';
 import type { Instant } from '@shared/domain/instant';
 import type { Result } from '@shared/domain/result';
 
@@ -31,6 +32,15 @@ export interface NotificationScheduler {
   /** Cancels every pending notification of the app and dismisses the delivered ones. */
   cancelAll(): Promise<Result<void, NotificationError>>;
 }
+
+export const notificationFailed = (
+  operation: 'schedule' | 'cancel',
+  cause: unknown,
+): NotificationError =>
+  domainError('shared.notificationFailed', 'The lock-screen notifications could not be updated.', {
+    operation,
+    cause: describeCause(cause),
+  });
 
 export const NotificationSchedulerToken = createToken<NotificationScheduler>(
   'shared.NotificationScheduler',

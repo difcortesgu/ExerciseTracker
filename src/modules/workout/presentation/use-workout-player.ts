@@ -4,8 +4,8 @@ import { useUnitPreferences, type UnitPreferences } from '@modules/settings';
 import type { Result } from '@shared/domain/result';
 
 import type { LogSetError } from '../application/workout-errors';
-import type { WorkoutSession } from '../application/workout-session';
-import type { WorkoutSnapshot } from '../application/workout-snapshot';
+import type { WorkoutSession } from '../application/session/workout-session';
+import type { WorkoutSnapshot } from '../application/session/workout-snapshot';
 import type { PlayerCommandType } from '../domain/player-commands';
 import type { SetLogValues } from '../domain/set-log';
 

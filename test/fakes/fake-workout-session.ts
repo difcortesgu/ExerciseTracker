@@ -1,6 +1,6 @@
 import type { LogSetError } from '@modules/workout/application/workout-errors';
-import type { WorkoutSession } from '@modules/workout/application/workout-session';
-import type { WorkoutSnapshot } from '@modules/workout/application/workout-snapshot';
+import type { WorkoutSession } from '@modules/workout/application/session/workout-session';
+import type { WorkoutSnapshot } from '@modules/workout/application/session/workout-snapshot';
 import type {
   CommandNotAllowedError,
   PlayerCommand,
@@ -23,7 +23,7 @@ const isSnapshot = <E extends object>(outcome: Outcome<E>): outcome is WorkoutSn
 /**
  * Scripted fake of `WorkoutSession` (S3-11) for player screen and view-model tests: shows the
  * snapshots it was created with (`showNext`, `show`), records dispatched commands, logged sets,
- * closed log sheets and disposals, and answers arranged outcomes (`respondTo`,
+ * closed log sheets, save retries and disposals, and answers arranged outcomes (`respondTo`,
  * `respondToLogSet`); otherwise every call succeeds with the current snapshot. Passes the
  * `WorkoutSession` contract suite shared with the real session.
  */
@@ -37,6 +37,7 @@ export class FakeWorkoutSession implements WorkoutSession {
   private sets: readonly LoggedSet[] = Object.freeze([]);
   private closed = 0;
   private disposals = 0;
+  private retries = 0;
 
   constructor(first: WorkoutSnapshot, ...upcoming: readonly WorkoutSnapshot[]) {
     this.current = first;
@@ -69,8 +70,16 @@ export class FakeWorkoutSession implements WorkoutSession {
     this.closed += 1;
   }
 
+  retrySave(): void {
+    this.retries += 1;
+  }
+
   dispose(): void {
     this.disposals += 1;
+  }
+
+  get saveRetries(): number {
+    return this.retries;
   }
 
   get dispatched(): readonly PlayerCommand[] {

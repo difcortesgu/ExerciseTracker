@@ -1,5 +1,5 @@
-import { AudioCuePlayerToken } from './audio-cue-player';
-import { HapticFeedbackToken } from './haptic-feedback';
+import { AudioCuePlayerToken } from './ports/audio-cue-player';
+import { HapticFeedbackToken } from './ports/haptic-feedback';
 import { JournalStoreToken } from './ports/journal-store';
 import { LastSessionLookupToken } from './ports/last-session-lookup';
 import { SessionRecorderToken } from './ports/session-recorder';
@@ -10,12 +10,13 @@ import {
   ResumeWorkoutToken,
   SaveInterruptedWorkoutToken,
 } from './resume/resume-workout';
-import { ScreenKeepAwakeToken } from './screen-keep-awake';
-import { SpeechSynthesizerToken } from './speech-synthesizer';
+import { ScreenKeepAwakeToken } from './ports/screen-keep-awake';
+import { SpeechSynthesizerToken } from './ports/speech-synthesizer';
 import { StartWorkoutToken } from './start-workout';
-import { TickerToken } from './ticker';
-import { WorkoutCueSubscribersToken } from './workout-event-bus';
+import { TickerToken } from './ports/ticker';
+import { WorkoutCueSubscribersToken } from './cues/workout-event-bus';
 import { PrefillChainToken, StepKindRegistryToken, TimerEngineToken } from './workout-services';
+import { WorkoutSlotToken } from './workout-slot';
 
 const TOKENS = [
   // Ports (implemented by infrastructure adapters, wired in src/core/di)
@@ -33,6 +34,7 @@ const TOKENS = [
   [TimerEngineToken, 'workout.TimerEngine'],
   [PrefillChainToken, 'workout.PrefillChain'],
   [WorkoutCueSubscribersToken, 'workout.CueSubscribers'],
+  [WorkoutSlotToken, 'workout.WorkoutSlot'],
   // Use cases (resolved by presentation)
   [StartWorkoutToken, 'workout.StartWorkout'],
   [StartQuickWorkoutToken, 'workout.StartQuickWorkout'],

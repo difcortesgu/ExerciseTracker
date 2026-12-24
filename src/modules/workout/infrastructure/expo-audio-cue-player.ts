@@ -8,7 +8,7 @@ import {
 
 import { err, ok, type Result } from '@shared/domain/result';
 
-import type { AudioCuePlayer, CueSound } from '../application/audio-cue-player';
+import type { AudioCuePlayer, CueSound } from '../application/ports/audio-cue-player';
 import { cueOutputFailed, type CueOutputError } from '../application/workout-errors';
 
 import { nativeCueCall } from './native-cue-call';

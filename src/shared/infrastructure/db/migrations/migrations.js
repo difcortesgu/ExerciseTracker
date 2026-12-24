@@ -3,12 +3,16 @@
 import journal from './meta/_journal.json';
 import m0000 from './0000_create_exercises.sql';
 import m0001 from './0001_create_routines_and_settings.sql';
+import m0002 from './0002_create_history.sql';
+import m0003 from './0003_create_workout_journal.sql';
 
   export default {
     journal,
     migrations: {
       m0000,
-m0001
+m0001,
+m0002,
+m0003
     }
   }
   

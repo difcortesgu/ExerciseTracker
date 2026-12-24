@@ -2,7 +2,7 @@ import type { SetLog } from './set-log';
 
 /**
  * What `LastSessionPrefill` (S4-10, ADR-007 §4) reads, loaded once per workout before it starts
- * (Q7) and carried in the `PrefillContext` (core-dev adds the field), so the prefill chain stays
+ * (Q7) and carried in the `PrefillContext` (`lastSession`), so the prefill chain stays
  * a static list of stateless strategies bound at the composition root.
  *
  * - `sameRoutine`: the set logs of the newest saved session of the same routine (matched to the
@@ -16,3 +16,9 @@ export interface LastSessionLogs {
   readonly sameRoutine: readonly SetLog[];
   readonly sameExercise: readonly SetLog[];
 }
+
+/** No saved session to prefill from (first workout, quick workout without history, or a failed lookup). */
+export const EMPTY_LAST_SESSION: LastSessionLogs = Object.freeze({
+  sameRoutine: Object.freeze([]),
+  sameExercise: Object.freeze([]),
+});

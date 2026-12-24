@@ -49,7 +49,7 @@ describe('Settings → Lock-screen cues (S4-13b, Q4)', () => {
   );
 
   it('turns off again and removes the hint', async () => {
-    const cues = new FakeLockScreenCues({ on: true, permission: 'granted' });
+    const cues = new FakeLockScreenCues({ on: true, stored: true, permission: 'granted' });
     await renderSettings(settingsContainer({ lockScreenCues: cues }));
     expect(await screen.findByRole('radio', { name: 'Cues on' })).toBeChecked();
 
@@ -60,7 +60,7 @@ describe('Settings → Lock-screen cues (S4-13b, Q4)', () => {
   });
 
   it('reads off with the hint when Android blocks notifications (permission revoked)', async () => {
-    const cues = new FakeLockScreenCues({ on: false, permission: 'blocked' });
+    const cues = new FakeLockScreenCues({ on: false, stored: true, permission: 'blocked' });
     await renderSettings(settingsContainer({ lockScreenCues: cues }));
 
     expect(await screen.findByText(HINT)).toBeOnTheScreen();
@@ -81,7 +81,10 @@ describe('Settings → Lock-screen cues (S4-13b, Q4)', () => {
 
   it('shows the error with Retry when reading failed', async () => {
     const cues = new FakeLockScreenCues();
-    const answers = [err(storageFailed), ok({ on: true, permission: 'granted' as const })];
+    const answers = [
+      err(storageFailed),
+      ok({ on: true, stored: true, permission: 'granted' as const }),
+    ];
     await renderSettings(
       settingsContainer({
         lockScreenCues: {

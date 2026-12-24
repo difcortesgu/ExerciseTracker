@@ -1,4 +1,4 @@
-import type { ScreenKeepAwake } from '@modules/workout/application/screen-keep-awake';
+import type { ScreenKeepAwake } from '@modules/workout/application/ports/screen-keep-awake';
 import type { CueOutputError } from '@modules/workout/application/workout-errors';
 import type { Result } from '@shared/domain/result';
 

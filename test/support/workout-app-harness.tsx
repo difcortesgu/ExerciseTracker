@@ -7,19 +7,30 @@ import { GetExerciseReferencesToken } from '@modules/exercises';
 import { GetWorkoutPlanToken } from '@modules/routines';
 import { createGetWorkoutPlan } from '@modules/routines/application/get-workout-plan';
 import { WorkoutPlayerScreen, WorkoutScreen } from '@modules/workout';
-import { AudioCuePlayerToken } from '@modules/workout/application/audio-cue-player';
-import { HapticFeedbackToken } from '@modules/workout/application/haptic-feedback';
-import { ScreenKeepAwakeToken } from '@modules/workout/application/screen-keep-awake';
-import { SpeechSynthesizerToken } from '@modules/workout/application/speech-synthesizer';
-import { TickerToken } from '@modules/workout/application/ticker';
+import { registerHistory } from '@core/di/history-registrations';
+import { SessionRepositoryToken } from '@modules/history/application/session-repository';
+import { FakeLockScreenCues } from '@test/fakes/fake-lock-screen-cues';
+import { FakeNotificationScheduler } from '@test/fakes/fake-notification-scheduler';
+import { InMemoryJournalStore } from '@test/fakes/in-memory-journal-store';
+import { InMemorySessionRepository } from '@test/fakes/in-memory-session-repository';
+import { AudioCuePlayerToken } from '@modules/workout/application/ports/audio-cue-player';
+import { HapticFeedbackToken } from '@modules/workout/application/ports/haptic-feedback';
+import { ScreenKeepAwakeToken } from '@modules/workout/application/ports/screen-keep-awake';
+import { SpeechSynthesizerToken } from '@modules/workout/application/ports/speech-synthesizer';
+import { JournalStoreToken } from '@modules/workout/application/ports/journal-store';
+import { TickerToken } from '@modules/workout/application/ports/ticker';
+import { GetLockScreenCuesToken } from '@modules/settings';
 import { ClockToken } from '@shared/application/clock';
+import { NotificationSchedulerToken } from '@shared/application/notification-scheduler';
 import { AppLifecycleToken } from '@shared/application/app-lifecycle';
+import { IdGeneratorToken } from '@shared/application/id-generator';
 import { LoggerToken } from '@shared/application/logger';
 import { durationFromSeconds } from '@shared/domain/duration';
 import { aDemoRoutine, DEMO_EXERCISES } from '@test/builders/demo-routine';
 import { FakeAppLifecycle } from '@test/fakes/fake-app-lifecycle';
 import { FakeScreenKeepAwake } from '@test/fakes/fake-screen-keep-awake';
 import { ManualTicker } from '@test/fakes/manual-ticker';
+import { SequentialIdGenerator } from '@test/fakes/sequential-id-generator';
 import { RecordingAudioCuePlayer } from '@test/fakes/recording-audio-cue-player';
 import { RecordingHapticFeedback } from '@test/fakes/recording-haptic-feedback';
 import { RecordingSpeechSynthesizer } from '@test/fakes/recording-speech-synthesizer';
@@ -57,6 +68,7 @@ export async function workoutHarness() {
   container
     .register(ClockToken, () => clock)
     .register(LoggerToken, () => logger)
+    .register(IdGeneratorToken, () => new SequentialIdGenerator('session'))
     .register(GetWorkoutPlanToken, (resolver) =>
       createGetWorkoutPlan({
         reader: store,
@@ -64,7 +76,15 @@ export async function workoutHarness() {
         logger,
       }),
     );
+  const sessions = new InMemorySessionRepository();
+  const journal = new InMemoryJournalStore();
+  const notifications = new FakeNotificationScheduler(clock);
+  const lockScreenCues = new FakeLockScreenCues();
+  registerHistory(container).register(SessionRepositoryToken, () => sessions);
   registerWorkout(container)
+    .register(JournalStoreToken, () => journal)
+    .register(NotificationSchedulerToken, () => notifications)
+    .register(GetLockScreenCuesToken, () => lockScreenCues.getLockScreenCues)
     .register(TickerToken, () => ticker)
     .register(AppLifecycleToken, () => lifecycle)
     .register(AudioCuePlayerToken, () => audio)
@@ -90,6 +110,10 @@ export async function workoutHarness() {
   return {
     container,
     clock,
+    sessions,
+    journal,
+    notifications,
+    lockScreenCues,
     ticker,
     lifecycle,
     audio,

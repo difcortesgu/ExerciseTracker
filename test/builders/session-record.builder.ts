@@ -6,7 +6,7 @@ import { instantFromEpochMilliseconds } from '@shared/domain/instant';
 import { unwrap } from '../support/unwrap';
 
 import { seconds } from './builder-support';
-import { aCompletedSetLog, aSkippedSetLog } from './set-log.builder';
+import { aCompletedSetLog, anAdHocSetLog, aSkippedSetLog } from './set-log.builder';
 
 /**
  * Builders of saved sessions (Sprint 4, ADR-007 §1) and of the History list row. Default: the
@@ -33,12 +33,16 @@ export const aSessionRecord = (overrides: Partial<SessionRecord> = {}): SessionR
     ...overrides,
   });
 
-/** A quick workout (Q2): no routine, no work/rest split. */
+/** A quick workout (Q2): no routine, no work/rest split, two ad-hoc Pushups sets. */
 export const aQuickSessionRecord = (overrides: Partial<SessionRecord> = {}): SessionRecord =>
   aSessionRecord({
     id: unwrap(parseSessionId('session-quick-1')),
     routine: null,
     durations: Object.freeze({ total: seconds(600), active: seconds(600), work: null, rest: null }),
+    setLogs: Object.freeze([
+      anAdHocSetLog({ stepIndex: 0, setNumber: 1 }),
+      anAdHocSetLog({ stepIndex: 1, setNumber: 2, values: { reps: 12 } }),
+    ]),
     ...overrides,
   });
 

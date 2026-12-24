@@ -1,4 +1,4 @@
-import type { AudioCuePlayer, CueSound } from '@modules/workout/application/audio-cue-player';
+import type { AudioCuePlayer, CueSound } from '@modules/workout/application/ports/audio-cue-player';
 import type { CueOutputError } from '@modules/workout/application/workout-errors';
 import type { Result } from '@shared/domain/result';
 

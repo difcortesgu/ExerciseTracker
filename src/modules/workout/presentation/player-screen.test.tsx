@@ -20,7 +20,7 @@ import { withRoutineContainer } from '@test/support/routine-app-harness';
 
 import { StartWorkoutToken, type StartWorkout } from '../application/start-workout';
 import type { StartWorkoutError } from '../application/workout-errors';
-import type { WorkoutSession } from '../application/workout-session';
+import type { WorkoutSession } from '../application/session/workout-session';
 
 import { WorkoutPlayerScreen } from './player-screen';
 
@@ -309,7 +309,7 @@ describe('WorkoutPlayerScreen — quick set logging (S3-19)', () => {
 describe('WorkoutPlayerScreen — the summary (S3-20)', () => {
   const finished = (reason: 'completed' | 'ended') =>
     aWorkoutSnapshot()
-      .finished(aWorkoutRecord({ finishReason: reason }))
+      .finished(aWorkoutRecord({ endReason: reason }))
       .withSetLogs(
         aSetLogEntry(
           squats,

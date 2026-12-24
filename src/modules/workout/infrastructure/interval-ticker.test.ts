@@ -2,7 +2,7 @@ import { describeTickerContract } from '@test/contracts/workout/ticker.contract'
 
 import { toMilliseconds } from '@shared/domain/duration';
 
-import { DISPLAY_TICK_INTERVAL } from '../application/workout-timing';
+import { DISPLAY_TICK_INTERVAL } from '../application/session/workout-timing';
 
 import { IntervalTicker } from './interval-ticker';
 

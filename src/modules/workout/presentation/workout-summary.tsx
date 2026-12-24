@@ -4,7 +4,10 @@ import type { UnitPreferences } from '@modules/settings';
 import type { Result } from '@shared/domain/result';
 
 import type { LogSetError } from '../application/workout-errors';
-import type { CompletedSetLogEntry, WorkoutSnapshot } from '../application/workout-snapshot';
+import type {
+  CompletedSetLogEntry,
+  WorkoutSnapshot,
+} from '../application/session/workout-snapshot';
 import type { SetLogValues } from '../domain/set-log';
 
 import { PlayerLogSheet } from './player-log-sheet';
@@ -69,8 +72,8 @@ export function WorkoutSummary({
   return (
     <WorkoutSummaryView
       routineName={snapshot.routineName}
-      outcome={record.finishReason === 'completed' ? COMPLETED : ENDED_EARLY}
-      totals={summaryTotals(record.totals)}
+      outcome={record.endReason === 'completed' ? COMPLETED : ENDED_EARLY}
+      totals={summaryTotals(record.durations)}
       sets={sets}
       note={HISTORY_NOTE}
       onEditSet={edit}

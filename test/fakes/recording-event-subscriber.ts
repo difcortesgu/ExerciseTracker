@@ -1,8 +1,8 @@
-import type { SessionEvent } from '@modules/workout/application/session-events';
+import type { SessionEvent } from '@modules/workout/application/session/session-events';
 import type {
   DeliveryContext,
   WorkoutEventSubscriber,
-} from '@modules/workout/application/workout-event-bus';
+} from '@modules/workout/application/cues/workout-event-bus';
 import type { CueOutputError } from '@modules/workout/application/workout-errors';
 import { err, ok, type Result } from '@shared/domain/result';
 

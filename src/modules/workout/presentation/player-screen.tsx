@@ -14,8 +14,8 @@ import {
   useTheme,
 } from '@shared/ui';
 
-import type { WorkoutSession } from '../application/workout-session';
-import type { WorkoutNotice } from '../application/workout-snapshot';
+import type { WorkoutSession } from '../application/session/workout-session';
+import type { WorkoutNotice } from '../application/session/workout-snapshot';
 
 import { PlayerControls } from './player-controls';
 import { PlayerLogSheet } from './player-log-sheet';
@@ -29,6 +29,8 @@ import { WorkoutSummary } from './workout-summary';
 const NOTICE_TEXTS: Readonly<Record<WorkoutNotice, string>> = {
   voiceUnavailable: 'Voice cues unavailable on this phone',
   soundUnavailable: 'Sounds unavailable on this phone',
+  lockScreenCuesRanOut: 'Lock-screen cues ran out during this long workout',
+  progressNotSaved: 'Progress could not be saved; this workout cannot be resumed if the app closes',
 };
 
 /** Tells a screen reader about a step change or a pause once; the countdown is never announced. */

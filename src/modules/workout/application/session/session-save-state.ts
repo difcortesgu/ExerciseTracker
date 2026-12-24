@@ -1,4 +1,4 @@
-import type { DomainError } from '@shared/domain/domain-error';
+import { domainError, type DomainError } from '@shared/domain/domain-error';
 import type { SessionId } from '@shared/domain/ids';
 
 /**
@@ -13,3 +13,8 @@ export type SessionSaveState =
 
 /** The recorder returned an error; `details.cause` is its code (e.g. `history.storage`). */
 export type SessionSaveFailedError = DomainError<'workout.sessionSaveFailed'>;
+
+export const sessionSaveFailed = (cause: DomainError): SessionSaveFailedError =>
+  domainError('workout.sessionSaveFailed', 'The workout could not be saved.', {
+    cause: cause.code,
+  });

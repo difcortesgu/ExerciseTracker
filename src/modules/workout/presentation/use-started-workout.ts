@@ -5,7 +5,7 @@ import { parseRoutineId } from '@shared/domain/ids';
 
 import { StartWorkoutToken } from '../application/start-workout';
 import type { StartWorkoutError } from '../application/workout-errors';
-import type { WorkoutSession } from '../application/workout-session';
+import type { WorkoutSession } from '../application/session/workout-session';
 
 export type StartedWorkout =
   | { readonly status: 'starting' }

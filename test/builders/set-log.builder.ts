@@ -1,8 +1,9 @@
 import type {
   CompletedSetLogEntry,
   SetLogEntry,
-} from '@modules/workout/application/workout-snapshot';
+} from '@modules/workout/application/session/workout-snapshot';
 import {
+  adHocSetLog,
   completedSetLog,
   EMPTY_SET_LOG_VALUES,
   loggedFieldsOf,
@@ -12,13 +13,13 @@ import {
   type SetLogValues,
   type SkippedSetLog,
 } from '@modules/workout/domain/set-log';
-import type { WorkStep } from '@modules/workout/domain/timeline';
+import type { TimelineExercise, WorkStep } from '@modules/workout/domain/timeline';
 import { instantFromEpochMilliseconds, type Instant } from '@shared/domain/instant';
 
 import { unwrap } from '../support/unwrap';
 
 import { seconds } from './builder-support';
-import { aRepsWorkStep } from './timeline.builder';
+import { aRepsWorkStep, aTimelineExercise } from './timeline.builder';
 
 /**
  * Builders of set logs (S3-10) and of the snapshot's set log entries (S3-19, S3-20), created
@@ -82,3 +83,23 @@ export const aCompletedSetLogEntry = (
   step: WorkStep = aRepsWorkStep(),
   log: CompletedSetLog = aCompletedSetLog({ step }),
 ): CompletedSetLogEntry => Object.freeze({ ...aSetLogEntry(step, log), log });
+
+/** A quick-workout set (S4-15): set `setNumber` of `exercise` (Pushups, reps), logged `stepIndex`-th. */
+export const anAdHocSetLog = (
+  options: {
+    readonly stepIndex?: number;
+    readonly setNumber?: number;
+    readonly exercise?: TimelineExercise;
+    readonly values?: Partial<SetLogValues>;
+    readonly completedAt?: Instant;
+  } = {},
+): CompletedSetLog =>
+  unwrap(
+    adHocSetLog({
+      stepIndex: options.stepIndex ?? 0,
+      setNumber: options.setNumber ?? 1,
+      exercise: options.exercise ?? aTimelineExercise(),
+      values: { ...EMPTY_SET_LOG_VALUES, reps: 15, ...options.values },
+      completedAt: at(options.completedAt),
+    }),
+  );

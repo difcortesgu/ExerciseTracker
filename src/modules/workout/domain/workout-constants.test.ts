@@ -4,10 +4,12 @@ import {
   BACK_RESTART_THRESHOLD,
   COUNTDOWN_TICK_WINDOW,
   MAX_LOGGED_REPS,
+  NOTIFICATION_WINDOW,
   PRE_START_COUNTDOWN,
   RPE_MAX,
   RPE_MIN,
   RPE_STEP,
+  RESUME_LIMIT,
 } from './workout-constants';
 
 describe('workout constants (user decisions 2026-12-05)', () => {
@@ -30,5 +32,13 @@ describe('workout constants (user decisions 2026-12-05)', () => {
   it('caps logged reps at a whole number', () => {
     expect(Number.isInteger(MAX_LOGGED_REPS)).toBe(true);
     expect(MAX_LOGGED_REPS).toBe(999);
+  });
+
+  it('offers to resume a killed workout for 12 hours (Q6)', () => {
+    expect(toSeconds(RESUME_LIMIT)).toBe(12 * 60 * 60);
+  });
+
+  it('schedules at most the next 50 phase changes as notifications (Q8)', () => {
+    expect(NOTIFICATION_WINDOW).toBe(50);
   });
 });

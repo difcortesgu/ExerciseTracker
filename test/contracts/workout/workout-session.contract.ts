@@ -1,4 +1,4 @@
-import type { WorkoutSession } from '@modules/workout/application/workout-session';
+import type { WorkoutSession } from '@modules/workout/application/session/workout-session';
 
 import { defineContract } from '../contract-harness';
 
@@ -46,6 +46,14 @@ export const describeWorkoutSessionContract = defineContract<WorkoutSessionFixtu
       fixture().change();
 
       expect(listener).not.toHaveBeenCalled();
+    });
+
+    it('ignores a save retry while no save has failed', () => {
+      const before = session().snapshot();
+
+      session().retrySave();
+
+      expect(session().snapshot()).toBe(before);
     });
 
     it('can be disposed more than once', () => {

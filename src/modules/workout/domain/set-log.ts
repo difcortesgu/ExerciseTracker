@@ -7,7 +7,7 @@ import { err, map, ok, type Result } from '@shared/domain/result';
 import type { TrackedMetric } from '@shared/domain/tracked-metric';
 import type { Weight } from '@shared/domain/weight';
 
-import type { PlanNodeId, RoundPosition, WorkStep } from './timeline';
+import type { PlanNodeId, RoundPosition, TimelineExercise, WorkStep } from './timeline';
 import { MAX_LOGGED_REPS, RPE_MAX, RPE_MIN, RPE_STEP } from './workout-constants';
 
 /**
@@ -41,12 +41,26 @@ export interface SetLogValues {
   readonly rpe: number | null;
 }
 
-/** Where the set comes from in the routine (PLAN §3 blockPath/round, setIndex). */
-export interface SetLogOrigin {
+/**
+ * Where the set comes from. `stepIndex` is the log's key inside its session: the timeline index
+ * of a planned set, the logging order of an ad-hoc one (S4-15).
+ */
+export type SetLogOrigin = PlannedSetOrigin | AdHocSetOrigin;
+
+/** A set of a routine's timeline step (PLAN §3 blockPath/round, setIndex). */
+export interface PlannedSetOrigin {
+  readonly kind: 'planned';
   readonly stepIndex: number;
   readonly exerciseStepId: PlanNodeId;
   readonly blockPath: readonly number[];
   readonly rounds: readonly RoundPosition[];
+  readonly setNumber: number;
+}
+
+/** A set logged in a quick workout (S4-15, Q2): no routine, numbered per exercise. */
+export interface AdHocSetOrigin {
+  readonly kind: 'adHoc';
+  readonly stepIndex: number;
   readonly setNumber: number;
 }
 
@@ -55,8 +69,8 @@ export interface CompletedSetLog {
   readonly exerciseId: ExerciseId;
   readonly origin: SetLogOrigin;
   readonly values: SetLogValues;
-  /** Actual work time from the timer, pauses excluded. */
-  readonly duration: Duration;
+  /** Actual work time from the timer, pauses excluded; `null` in a quick workout (no timer). */
+  readonly duration: Duration | null;
   /** Actual time of the rest step right after this set; `null` if none or not over yet. */
   readonly restTaken: Duration | null;
   readonly completedAt: Instant;
@@ -153,8 +167,9 @@ export function validateSetLogValues(
 }
 
 /** Where the set of `step` (timeline index `stepIndex`) comes from in the routine. */
-function originOf(stepIndex: number, step: WorkStep): SetLogOrigin {
+function originOf(stepIndex: number, step: WorkStep): PlannedSetOrigin {
   return Object.freeze({
+    kind: 'planned',
     stepIndex,
     exerciseStepId: step.exerciseStepId,
     blockPath: step.path,
@@ -205,4 +220,34 @@ export function skippedSetLog({ stepIndex, step, completedAt }: SkippedSetLogInp
     origin: originOf(stepIndex, step),
     completedAt,
   });
+}
+
+export interface AdHocSetLogInput {
+  /** The logging order inside the quick workout. */
+  readonly stepIndex: number;
+  /** 1-based among the sets of this exercise. */
+  readonly setNumber: number;
+  readonly exercise: TimelineExercise;
+  readonly values: SetLogValues;
+  readonly completedAt: Instant;
+}
+
+/** **Factory:** a quick-workout set (S4-15, Q2), values validated; no timer, so no times. */
+export function adHocSetLog(input: AdHocSetLogInput): Result<CompletedSetLog, InvalidSetLogError> {
+  const fields = loggedFieldsOf(input.exercise.trackedMetrics);
+  return map(validateSetLogValues(input.values, fields), (values) =>
+    Object.freeze({
+      status: 'completed' as const,
+      exerciseId: input.exercise.id,
+      origin: Object.freeze({
+        kind: 'adHoc' as const,
+        stepIndex: input.stepIndex,
+        setNumber: input.setNumber,
+      }),
+      values,
+      duration: null,
+      restTaken: null,
+      completedAt: input.completedAt,
+    }),
+  );
 }

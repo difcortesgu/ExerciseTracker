@@ -2,7 +2,7 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 
 import { ok, type Result } from '@shared/domain/result';
 
-import type { ScreenKeepAwake } from '../application/screen-keep-awake';
+import type { ScreenKeepAwake } from '../application/ports/screen-keep-awake';
 import type { CueOutputError } from '../application/workout-errors';
 
 import { nativeCueCall } from './native-cue-call';

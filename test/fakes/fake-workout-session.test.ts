@@ -25,6 +25,15 @@ describe('FakeWorkoutSession', () => {
     expect(listener).toHaveBeenCalledTimes(1);
   });
 
+  it('counts save retries', () => {
+    const session = new FakeWorkoutSession(running);
+
+    session.retrySave();
+    session.retrySave();
+
+    expect(session.saveRetries).toBe(2);
+  });
+
   it('refuses to show more than it was scripted with (a test mistake)', () => {
     expect(() => new FakeWorkoutSession(running).showNext()).toThrow(/no next snapshot/);
   });

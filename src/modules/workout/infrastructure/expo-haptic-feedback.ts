@@ -2,7 +2,7 @@ import * as Haptics from 'expo-haptics';
 
 import type { Result } from '@shared/domain/result';
 
-import type { HapticFeedback, HapticPattern } from '../application/haptic-feedback';
+import type { HapticFeedback, HapticPattern } from '../application/ports/haptic-feedback';
 import type { CueOutputError } from '../application/workout-errors';
 
 import { nativeCueCall } from './native-cue-call';

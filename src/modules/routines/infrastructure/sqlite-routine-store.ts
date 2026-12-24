@@ -15,7 +15,7 @@ import type {
 import { routineStorageFailed } from '../application/routine-storage-failure';
 import type { Routine } from '../domain/routine';
 
-import { decodeEach, type Decoded } from './document-decoding';
+import { decodeEach, type Decoded } from '@shared/infrastructure/db/stored-decoding';
 import { routineToRow, storedRoutineFromRow } from './routine-row-mapper';
 import { routines } from './routines.schema';
 

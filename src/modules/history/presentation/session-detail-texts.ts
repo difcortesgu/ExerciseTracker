@@ -33,7 +33,8 @@ export function totalLines({ durations }: SessionRecord): readonly DetailTotal[]
 export function logTimesText(log: SetLog): string | null {
   if (log.status === 'skipped') return null;
   return [
-    `Work ${prose(log.duration)}`,
+    // A quick-workout set has no timer time (S4-15).
+    ...(log.duration === null ? [] : [`Work ${prose(log.duration)}`]),
     ...(log.restTaken === null ? [] : [`Rest ${prose(log.restTaken)}`]),
   ].join(TIMES_SEPARATOR);
 }
