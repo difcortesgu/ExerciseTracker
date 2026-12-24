@@ -1,5 +1,5 @@
 import type { Unsubscribe } from '@shared/application/subscription';
-import type { DomainError } from '@shared/domain/domain-error';
+import { domainError, type DomainError } from '@shared/domain/domain-error';
 import type { Duration } from '@shared/domain/duration';
 import type { ExerciseId } from '@shared/domain/ids';
 import type { Instant } from '@shared/domain/instant';
@@ -70,3 +70,11 @@ export type UnknownQuickExerciseError = DomainError<'workout.unknownQuickExercis
 export type QuickWorkoutFinishedError = DomainError<'workout.quickWorkoutFinished'>;
 
 export type QuickWorkoutError = UnknownQuickExerciseError | QuickWorkoutFinishedError;
+
+export const unknownQuickExercise = (exerciseId: ExerciseId): UnknownQuickExerciseError =>
+  domainError('workout.unknownQuickExercise', 'This exercise is not part of the workout.', {
+    exerciseId,
+  });
+
+export const quickWorkoutFinished = (): QuickWorkoutFinishedError =>
+  domainError('workout.quickWorkoutFinished', 'The quick workout is already finished.');

@@ -1,6 +1,8 @@
 import { domainError } from '@shared/domain/domain-error';
 import { seconds } from '@test/builders/builder-support';
 import { aSkippedSetLog } from '@test/builders/set-log.builder';
+import { aTimelineExercise } from '@test/builders/timeline.builder';
+import { aQuickWorkoutFixture } from '@test/support/quick-workout-fixture';
 import {
   aQuickJournalHeader,
   aTimedJournalHeader,
@@ -162,23 +164,61 @@ describe('ResumeWorkout (S4-09)', () => {
   });
 });
 
-describe('a quick workout journal before S4-15', () => {
-  it('can be neither resumed nor saved yet', async () => {
-    const journal = new InMemoryJournalStore();
-    journal.begin(aQuickJournalHeader());
-    const fixture = aWorkoutSessionFixture({ journal });
+describe('a quick workout journal (S4-15)', () => {
+  const PUSHUPS = aTimelineExercise('pushups', 'Pushups', ['reps']);
+
+  function aKilledQuickWorkout(finished = false) {
+    const original = aQuickWorkoutFixture();
+    const session = original.start();
+    session.addExercise(PUSHUPS);
+    original.elapse(40);
+    session.logSet(PUSHUPS.id, { reps: 15, weight: null, distance: null, rpe: null });
+    if (finished) {
+      original.journal.append({ type: 'quickFinished', reason: 'completed', at: at(50) });
+    }
+    const fixture = aWorkoutSessionFixture({ journal: original.journal });
     const deps = {
       ...fixture.dependencies,
       slot: createWorkoutSlot(),
       lastSessionLookup: new StubLastSessionLookup().lookup,
     };
+    return { fixture, deps, journal: original.journal };
+  }
 
-    expect(await createResumeWorkout(deps)()).toMatchObject({
-      error: { code: 'workout.journalCorrupt' },
+  it('resumes as a quick workout with its exercises and sets', async () => {
+    const { deps, fixture } = aKilledQuickWorkout();
+    fixture.elapse(100);
+
+    const resumed = unwrap(await createResumeWorkout(deps)());
+
+    expect(resumed.kind).toBe('quick');
+    expect(resumed.kind === 'quick' && resumed.session.snapshot()).toMatchObject({
+      phase: 'running',
+      exercises: [{ exercise: PUSHUPS, sets: [expect.objectContaining({ status: 'completed' })] }],
     });
-    expect(await createSaveInterruptedWorkout(deps)()).toMatchObject({
-      error: { code: 'workout.journalCorrupt' },
+  });
+
+  it('saves a stale one as ended early at its last journaled instant', async () => {
+    const { deps, fixture, journal } = aKilledQuickWorkout();
+    fixture.elapse(TWELVE_HOURS + 1);
+
+    unwrap(await createSaveInterruptedWorkout(deps)());
+
+    expect(fixture.recorder.saved[0]).toMatchObject({
+      routine: null,
+      endReason: 'ended',
+      endedAt: at(40),
     });
+    expect(fixture.recorder.saved[0]?.setLogs).toHaveLength(1);
+    expect(journal.hasJournal).toBe(false);
+  });
+
+  it('keeps how a finished one ended', async () => {
+    const { deps, fixture } = aKilledQuickWorkout(true);
+
+    unwrap(await createSaveInterruptedWorkout(deps)());
+
+    expect(fixture.recorder.saved[0]).toMatchObject({ endReason: 'completed', endedAt: at(50) });
   });
 });
 

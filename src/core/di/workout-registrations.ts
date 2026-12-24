@@ -19,6 +19,10 @@ import {
 } from '@modules/workout/application/resume/resume-workout';
 import { createSaveInterruptedWorkout } from '@modules/workout/application/resume/save-interrupted-workout';
 import type { WorkoutSessionDependencies } from '@modules/workout/application/session/workout-session';
+import {
+  createStartQuickWorkout,
+  StartQuickWorkoutToken,
+} from '@modules/workout/application/quick/start-quick-workout';
 import { createStartWorkout, StartWorkoutToken } from '@modules/workout/application/start-workout';
 import { createWorkoutSlot, WorkoutSlotToken } from '@modules/workout/application/workout-slot';
 import {
@@ -141,7 +145,7 @@ function sessionDependencies(resolver: Resolver): WorkoutSessionDependencies {
   };
 }
 
-/** The use cases that take the one-workout slot share it (A2); resume and discard (S4-09). */
+/** The use cases that take the one-workout slot share it (A2); quick (S4-15), resume (S4-09). */
 function registerWorkoutUseCases(container: Container): Container {
   const withSlot = (resolver: Resolver) => ({
     ...sessionDependencies(resolver),
@@ -155,6 +159,7 @@ function registerWorkoutUseCases(container: Container): Container {
         getWorkoutPlan: resolver.resolve(GetWorkoutPlanToken),
       }),
     )
+    .register(StartQuickWorkoutToken, (resolver) => createStartQuickWorkout(withSlot(resolver)))
     .register(FindResumableWorkoutToken, (resolver) =>
       createFindResumableWorkout(sessionDependencies(resolver)),
     )

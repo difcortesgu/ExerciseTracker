@@ -1,7 +1,13 @@
 import { createToken } from '@shared/application/di/token';
-import type { Result } from '@shared/domain/result';
+import { ok, type Result } from '@shared/domain/result';
 
 import type { WorkoutAlreadyRunningError } from '../workout-errors';
+import type { WorkoutSlot } from '../workout-slot';
+
+import {
+  createQuickWorkoutSession,
+  type QuickWorkoutSessionDependencies,
+} from './create-quick-workout-session';
 
 import type { QuickWorkoutSession } from './quick-workout-session';
 
@@ -14,3 +20,15 @@ export type StartQuickWorkout = () => Promise<
 >;
 
 export const StartQuickWorkoutToken = createToken<StartQuickWorkout>('workout.StartQuickWorkout');
+
+export interface StartQuickWorkoutDependencies extends QuickWorkoutSessionDependencies {
+  readonly slot: WorkoutSlot;
+}
+
+export function createStartQuickWorkout(deps: StartQuickWorkoutDependencies): StartQuickWorkout {
+  return () =>
+    deps.slot.take(async ({ previousDisposal, onDispose }) => {
+      await previousDisposal;
+      return ok(createQuickWorkoutSession(deps, { restored: null, onDispose }));
+    });
+}

@@ -10,15 +10,16 @@ import { err, map, ok } from '@shared/domain/result';
 import { millisecondsOf, timeBetween } from '../../domain/engine-support';
 import { RESUME_LIMIT } from '../../domain/workout-constants';
 import type { Journal, JournalEntry, JournalStore } from '../ports/journal-store';
-import { journalCorrupt } from '../ports/journal-store';
 import { prepareCueOutputs } from '../cues/prepare-cue-outputs';
 import { readBackgroundCues } from '../session/background-cues';
+import { createQuickWorkoutSession } from '../quick/create-quick-workout-session';
 import { createWorkoutSession } from '../session/create-workout-session';
 import { loadLastSession } from '../session/load-last-session';
 import type { LastSessionLookup } from '../ports/last-session-lookup';
 import type { WorkoutSessionDependencies } from '../session/workout-session';
 import type { WorkoutSlot } from '../workout-slot';
 
+import { replayQuickJournal } from './replay-quick-journal';
 import { replayTimedJournal } from './replay-timed-journal';
 import type {
   DiscardWorkout,
@@ -115,7 +116,12 @@ export function createResumeWorkout(deps: ResumeWorkoutDependencies): ResumeWork
       if (isStale(loaded.value, deps.clock.now())) return err(journalStale());
       const { header, entries } = loaded.value;
       if (header.kind === 'quick') {
-        return err(journalCorrupt('quick workouts are resumed from S4-15 on'));
+        await previousDisposal;
+        const session = createQuickWorkoutSession(deps, {
+          restored: replayQuickJournal(header, entries),
+          onDispose,
+        });
+        return ok(Object.freeze({ kind: 'quick' as const, session }));
       }
       const lastSession = await loadLastSession(
         deps.lastSessionLookup,

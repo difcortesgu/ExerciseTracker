@@ -9,6 +9,7 @@ import {
   ResumeWorkoutToken,
   SaveInterruptedWorkoutToken,
 } from '@modules/workout/application/resume/resume-workout';
+import { StartQuickWorkoutToken } from '@modules/workout/application/quick/start-quick-workout';
 import { StartWorkoutToken } from '@modules/workout/application/start-workout';
 import { SessionRecorderToken } from '@modules/workout/application/ports/session-recorder';
 import { LastSessionLookupToken } from '@modules/workout/application/ports/last-session-lookup';
@@ -149,6 +150,18 @@ describe('registerWorkout (S3-21)', () => {
     unwrap(await container.resolve(DiscardWorkoutToken)());
     expect(await container.resolve(SaveInterruptedWorkoutToken)()).toMatchObject({
       error: { code: 'workout.noJournal' },
+    });
+  });
+
+  it('starts a quick workout in the same one-workout slot (S4-15)', async () => {
+    const container = createWorkoutContainer();
+    withFakeOutputs(container);
+
+    const quick = unwrap(await container.resolve(StartQuickWorkoutToken)());
+
+    expect(quick.snapshot().phase).toBe('running');
+    expect(await container.resolve(StartWorkoutToken)(aDemoRoutine().id)).toMatchObject({
+      error: { code: 'workout.alreadyRunning' },
     });
   });
 

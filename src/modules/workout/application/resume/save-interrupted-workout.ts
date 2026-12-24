@@ -1,19 +1,31 @@
 import type { IdGenerator } from '@shared/application/id-generator';
 import type { Logger } from '@shared/application/logger';
 import type { SessionId } from '@shared/domain/ids';
+import type { Instant } from '@shared/domain/instant';
 import { err, ok, type Result } from '@shared/domain/result';
 
 import { EMPTY_LAST_SESSION } from '../../domain/last-session-logs';
-import { buildSessionRecord, type SessionRecord } from '../../domain/session-record';
+import {
+  buildQuickSessionRecord,
+  buildSessionRecord,
+  type SessionRecord,
+} from '../../domain/session-record';
 import { recordEvent } from '../../domain/set-log-book';
 import type { PrefillStrategy } from '../../domain/set-log-prefill';
 import type { StepKindRegistry } from '../../domain/step-kind';
 import type { TimerEngine, Transition } from '../../domain/timer-engine';
-import { journalCorrupt, type JournalStore, type TimedJournalHeader } from '../ports/journal-store';
+import {
+  journalCorrupt,
+  type JournalEntry,
+  type JournalStore,
+  type QuickJournalHeader,
+  type TimedJournalHeader,
+} from '../ports/journal-store';
 import type { SessionRecorder } from '../ports/session-recorder';
 import { sessionSaveFailed } from '../session/session-save-state';
 import { newSessionId } from '../session/session-snapshot';
 
+import { replayQuickJournal } from './replay-quick-journal';
 import { replayTimedJournal, type ReplayedWorkout } from './replay-timed-journal';
 import { lastJournaledInstant, logged, noJournal } from './resume-use-cases';
 import type { SaveInterruptedWorkout } from './resume-workout';
@@ -64,6 +76,23 @@ function endedRecord(
   );
 }
 
+/** A quick workout as it ended, or ended early at `endedAt` (S4-15). */
+function quickRecord(
+  deps: SaveInterruptedWorkoutDependencies,
+  header: QuickJournalHeader,
+  entries: readonly JournalEntry[],
+  endedAt: Instant,
+): SessionRecord {
+  const replayed = replayQuickJournal(header, entries);
+  return buildQuickSessionRecord({
+    id: newSessionId(deps.idGenerator.next()),
+    startedAt: replayed.startedAt,
+    endedAt: replayed.finished?.at ?? endedAt,
+    endReason: replayed.finished?.reason ?? 'ended',
+    setLogs: replayed.logs,
+  });
+}
+
 /**
  * Use case (S4-09, Q6): a journal too old to resume is saved as "Ended early" at its last
  * journaled instant through `SessionRecorder`; the journal is removed only once saved.
@@ -77,7 +106,7 @@ export function createSaveInterruptedWorkout(
     if (loaded.value === null) return err(noJournal());
     const { header, entries } = loaded.value;
     if (header.kind === 'quick') {
-      return err(journalCorrupt('quick workouts are saved from S4-15 on'));
+      return saved(quickRecord(deps, header, entries, lastJournaledInstant(loaded.value)));
     }
     // Every created log was journaled, so the replay needs no last-session prefill source.
     const replayed = replayTimedJournal(
@@ -88,10 +117,13 @@ export function createSaveInterruptedWorkout(
     if (!replayed.ok) return replayed;
     const record = endedRecord(deps, header, replayed.value, lastJournaledInstant(loaded.value));
     if (!record.ok) return record;
-    const saved = await deps.sessionRecorder(record.value);
-    if (!saved.ok) return err(sessionSaveFailed(saved.error));
+    return saved(record.value);
+  };
+  const saved = async (record: SessionRecord): ReturnType<SaveInterruptedWorkout> => {
+    const stored = await deps.sessionRecorder(record);
+    if (!stored.ok) return err(sessionSaveFailed(stored.error));
     deps.journal.clear();
-    return ok<SessionId>(record.value.id);
+    return ok<SessionId>(record.id);
   };
   return async () =>
     logged(deps.logger, 'The interrupted workout could not be saved.', await save());
