@@ -14,12 +14,14 @@ import { SpeechSynthesizerToken } from '@modules/workout/application/ports/speec
 import { TickerToken } from '@modules/workout/application/ports/ticker';
 import { ClockToken } from '@shared/application/clock';
 import { AppLifecycleToken } from '@shared/application/app-lifecycle';
+import { IdGeneratorToken } from '@shared/application/id-generator';
 import { LoggerToken } from '@shared/application/logger';
 import { durationFromSeconds } from '@shared/domain/duration';
 import { aDemoRoutine, DEMO_EXERCISES } from '@test/builders/demo-routine';
 import { FakeAppLifecycle } from '@test/fakes/fake-app-lifecycle';
 import { FakeScreenKeepAwake } from '@test/fakes/fake-screen-keep-awake';
 import { ManualTicker } from '@test/fakes/manual-ticker';
+import { SequentialIdGenerator } from '@test/fakes/sequential-id-generator';
 import { RecordingAudioCuePlayer } from '@test/fakes/recording-audio-cue-player';
 import { RecordingHapticFeedback } from '@test/fakes/recording-haptic-feedback';
 import { RecordingSpeechSynthesizer } from '@test/fakes/recording-speech-synthesizer';
@@ -57,6 +59,7 @@ export async function workoutHarness() {
   container
     .register(ClockToken, () => clock)
     .register(LoggerToken, () => logger)
+    .register(IdGeneratorToken, () => new SequentialIdGenerator('session'))
     .register(GetWorkoutPlanToken, (resolver) =>
       createGetWorkoutPlan({
         reader: store,

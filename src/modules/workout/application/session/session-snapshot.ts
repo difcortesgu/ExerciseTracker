@@ -1,16 +1,21 @@
-import type { Routine } from '@modules/routines';
 import { toMilliseconds } from '@shared/domain/duration';
+import { parseSessionId } from '@shared/domain/ids';
 import type { Instant } from '@shared/domain/instant';
 
 import type { EngineState, Phase, StepTiming } from '../../domain/engine-state';
 import { stepAt } from '../../domain/engine-support';
 import { nextPlayedStep, positionOf } from '../../domain/position';
+import {
+  buildSessionRecord,
+  type SessionRecord,
+  type SessionRoutine,
+} from '../../domain/session-record';
 import { sheetEntryOf, type SetLogBook } from '../../domain/set-log-book';
 import type { StepKindRegistry } from '../../domain/step-kind';
 import type { TimerEngine } from '../../domain/timer-engine';
-import { workoutTotals } from '../../domain/workout-totals';
 
-import type { WorkoutRecord } from './workout-record';
+import type { BackgroundCuesStatus } from './background-cues';
+import type { SessionSaveState } from './session-save-state';
 import type { WorkoutNotice, WorkoutSnapshot } from './workout-snapshot';
 
 /**
@@ -25,7 +30,9 @@ export interface SnapshotSource {
   readonly engine: TimerEngine;
   readonly registry: StepKindRegistry;
   readonly book: SetLogBook;
-  readonly record: WorkoutRecord | null;
+  readonly record: SessionRecord | null;
+  readonly save: SessionSaveState | null;
+  readonly backgroundCues: BackgroundCuesStatus;
   readonly notices: readonly WorkoutNotice[];
 }
 
@@ -48,6 +55,8 @@ export function buildSnapshot(source: SnapshotSource): WorkoutSnapshot {
     logSheet: sheetEntryOf(book),
     setLogs: book.entries,
     record: source.record,
+    save: source.save,
+    backgroundCues: source.backgroundCues,
     notices: source.notices,
   });
 }
@@ -79,30 +88,36 @@ export function sameSnapshot(previous: WorkoutSnapshot, next: WorkoutSnapshot): 
     previous.logSheet === next.logSheet &&
     previous.setLogs === next.setLogs &&
     previous.record === next.record &&
+    previous.save === next.save &&
+    previous.backgroundCues === next.backgroundCues &&
     previous.notices === next.notices
   );
 }
 
-/** The record of a finished workout, or `null` while it runs (S3-11, S3-20). */
-export function recordOf(
-  routine: Routine,
-  state: EngineState,
-  registry: StepKindRegistry,
-  book: SetLogBook,
-): WorkoutRecord | null {
-  const { phase, startedAt } = state;
-  if (phase.name !== 'finished' || startedAt === null) return null;
-  return Object.freeze({
-    routine,
-    startedAt,
-    finishedAt: phase.at,
-    finishReason: phase.reason,
-    totals: workoutTotals(state, registry),
-    setLogs: Object.freeze(book.entries.map((entry) => entry.log)),
-    commandLog: state.commandLog,
+/** What a finished session's record is built from. */
+export interface RecordSource {
+  readonly routine: SessionRoutine;
+  readonly state: EngineState;
+  readonly registry: StepKindRegistry;
+  readonly book: SetLogBook;
+  /** A new id from the `IdGenerator`; called only once the workout is finished. */
+  readonly newId: () => string;
+}
+
+/** The record of a finished workout, or `null` while it runs (S3-11, S4-06). */
+export function recordOf(source: RecordSource): SessionRecord | null {
+  if (source.state.phase.name !== 'finished') return null;
+  const id = parseSessionId(source.newId());
+  if (!id.ok) throw new Error('The id generator returned an empty session id.');
+  return buildSessionRecord({
+    id: id.value,
+    routine: source.routine,
+    state: source.state,
+    registry: source.registry,
+    setLogs: source.book.entries.map((entry) => entry.log),
   });
 }
 
 /** The record with the set logs edited on the summary. */
-export const withSetLogs = (record: WorkoutRecord, book: SetLogBook): WorkoutRecord =>
+export const withSetLogs = (record: SessionRecord, book: SetLogBook): SessionRecord =>
   Object.freeze({ ...record, setLogs: Object.freeze(book.entries.map((entry) => entry.log)) });

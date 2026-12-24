@@ -5,6 +5,7 @@ import type {
   WorkoutSession,
   WorkoutSessionDependencies,
 } from '@modules/workout/application/session/workout-session';
+import type { BackgroundCuesStatus } from '@modules/workout/application/session/background-cues';
 import type { WorkoutNotice } from '@modules/workout/application/session/workout-snapshot';
 import {
   DEFAULT_PREFILL_CHAIN,
@@ -13,6 +14,7 @@ import {
 import { BUILT_IN_STEP_KINDS, createStepKindRegistry } from '@modules/workout/domain/step-kind';
 import { createTimerEngine } from '@modules/workout/domain/timer-engine';
 import type { Timeline } from '@modules/workout/domain/timeline';
+import type { IdGenerator } from '@shared/application/id-generator';
 
 import { seconds } from '../builders/builder-support';
 import { aDemoRoutine } from '../builders/demo-routine';
@@ -30,6 +32,7 @@ import { RecordingAudioCuePlayer } from '../fakes/recording-audio-cue-player';
 import { RecordingEventSubscriber } from '../fakes/recording-event-subscriber';
 import { RecordingLogger } from '../fakes/recording-logger';
 import { RecordingSpeechSynthesizer } from '../fakes/recording-speech-synthesizer';
+import { SequentialIdGenerator } from '../fakes/sequential-id-generator';
 
 /** Indices of `aSessionTimeline()`. */
 export const SESSION_STEPS = Object.freeze({
@@ -62,6 +65,8 @@ export function aSessionTimeline(): Timeline {
 interface FixtureOptions {
   readonly timeline?: Timeline;
   readonly notices?: readonly WorkoutNotice[];
+  readonly backgroundCues?: BackgroundCuesStatus;
+  readonly idGenerator?: IdGenerator;
   readonly cueSubscribers?: readonly WorkoutEventSubscriber[];
   readonly prefillChain?: readonly PrefillStrategy[];
   /** Replaces the recording `audio` as the session's sound output. */
@@ -93,14 +98,16 @@ export function aWorkoutSessionFixture(options: FixtureOptions = {}) {
     audioCuePlayer: options.audioCuePlayer ?? audio,
     speechSynthesizer: speech,
     logger,
+    idGenerator: options.idGenerator ?? new SequentialIdGenerator('session'),
   };
   let disposals: readonly Promise<void>[] = [];
 
   const start = (): WorkoutSession =>
     createWorkoutSession(dependencies, {
-      routine: aDemoRoutine(),
+      routine: { id: aDemoRoutine().id, name: aDemoRoutine().name },
       timeline: options.timeline ?? aSessionTimeline(),
       notices: options.notices ?? [],
+      backgroundCues: options.backgroundCues ?? 'off',
       onDispose: (settled) => {
         disposals = [...disposals, settled];
       },

@@ -1,5 +1,6 @@
 import type { AppLifecycle } from '@shared/application/app-lifecycle';
 import type { Clock } from '@shared/application/clock';
+import type { IdGenerator } from '@shared/application/id-generator';
 import type { Logger } from '@shared/application/logger';
 import type { Unsubscribe } from '@shared/application/subscription';
 import type { Result } from '@shared/domain/result';
@@ -30,7 +31,8 @@ import type { WorkoutSnapshot } from './workout-snapshot';
  * - app goes to the background (`AppLifecycle`): ticker stopped, `SessionBackgrounded` published,
  *   no notification; back to active: `advanceTo(now)` (catch-up events are stale, so no cue is
  *   replayed; ADR-006 §T6), `SessionForegrounded`, ticker restarted if not finished;
- * - finished: ticker stopped, `record` set; `logSet` still works (editing on the summary, S3-20).
+ * - finished: ticker stopped, `record` (a `SessionRecord`, S4-06) set; `logSet` still works
+ *   (editing on the summary, S3-20).
  */
 export interface WorkoutSession {
   /** The current snapshot; the same object until something changes. */
@@ -43,6 +45,8 @@ export interface WorkoutSession {
   logSet(stepIndex: number, values: SetLogValues): Result<WorkoutSnapshot, LogSetError>;
   /** Closes the log sheet; the set keeps its prefilled or saved values (Q6). */
   closeLogSheet(): void;
+  /** After `save.status === 'failed'`: saves the record again (S4-08); otherwise does nothing. */
+  retrySave(): void;
   /**
    * Leaves the player: stops the ticker and lifecycle subscription, publishes `SessionDisposed`
    * (keep-awake released), releases the sounds, frees the one-workout slot. Idempotent.
@@ -64,4 +68,6 @@ export interface WorkoutSessionDependencies {
   /** Availability checked at start; unavailable becomes a `voiceUnavailable` notice. */
   readonly speechSynthesizer: SpeechSynthesizer;
   readonly logger: Logger;
+  /** The id of the session record (S4-06). */
+  readonly idGenerator: IdGenerator;
 }

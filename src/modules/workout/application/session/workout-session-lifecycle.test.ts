@@ -106,7 +106,7 @@ describe('WorkoutSession in the background (S3-15)', () => {
     fixture.lifecycle.moveTo('active');
     await flushPromises();
 
-    expect(session.snapshot().record?.finishedAt).toBe(at(120));
+    expect(session.snapshot().record?.endedAt).toBe(at(120));
     expect(fixture.cues.eventTypes).not.toContain('SessionForegrounded');
     expect(fixture.ticker.isRunning).toBe(false);
   });

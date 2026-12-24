@@ -19,6 +19,7 @@ import { ExpoSpeechSynthesizer } from '@modules/workout/infrastructure/expo-spee
 import { IntervalTicker } from '@modules/workout/infrastructure/interval-ticker';
 import { AppLifecycleToken } from '@shared/application/app-lifecycle';
 import { ClockToken } from '@shared/application/clock';
+import { IdGeneratorToken } from '@shared/application/id-generator';
 import { LoggerToken } from '@shared/application/logger';
 import { aDemoRoutine } from '@test/builders/demo-routine';
 import { aWorkoutPlan } from '@test/builders/workout-plan.builder';
@@ -27,6 +28,7 @@ import { FakeClock } from '@test/fakes/fake-clock';
 import { FakeGetWorkoutPlan } from '@test/fakes/fake-get-workout-plan';
 import { FakeScreenKeepAwake } from '@test/fakes/fake-screen-keep-awake';
 import { ManualTicker } from '@test/fakes/manual-ticker';
+import { SequentialIdGenerator } from '@test/fakes/sequential-id-generator';
 import { RecordingAudioCuePlayer } from '@test/fakes/recording-audio-cue-player';
 import { RecordingHapticFeedback } from '@test/fakes/recording-haptic-feedback';
 import { RecordingLogger } from '@test/fakes/recording-logger';
@@ -49,6 +51,7 @@ function createWorkoutContainer(logger = new RecordingLogger()): Container {
     createContainer()
       .register(ClockToken, () => new FakeClock())
       .register(LoggerToken, () => logger)
+      .register(IdGeneratorToken, () => new SequentialIdGenerator('session'))
       .register(AppLifecycleToken, () => new FakeAppLifecycle())
       .register(
         GetWorkoutPlanToken,

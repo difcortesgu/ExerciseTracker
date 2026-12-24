@@ -38,6 +38,8 @@ describe('createWorkoutSession: start', () => {
       logSheet: null,
       setLogs: [],
       record: null,
+      save: null,
+      backgroundCues: 'off',
       notices: [],
     });
     expect(remaining(snapshot)).toBe(5);
@@ -54,6 +56,12 @@ describe('createWorkoutSession: start', () => {
     expect(fixture.cues.deliveries[0]?.context).toEqual({ now: at(0) });
     expect(fixture.ticker.isRunning).toBe(true);
     expect(fixture.lifecycle.listenerCount).toBe(1);
+  });
+
+  it('shows the lock-screen cue status it was started with', () => {
+    const fixture = aWorkoutSessionFixture({ backgroundCues: 'on' });
+
+    expect(fixture.start().snapshot().backgroundCues).toBe('on');
   });
 
   it('shows the notices it was started with', () => {
@@ -183,17 +191,15 @@ describe('createWorkoutSession: finishing', () => {
       position: null,
     });
     expect(record).toMatchObject({
+      id: 'session-1',
+      routine: { id: 'demo', name: 'Demo circuit' },
       startedAt: at(0),
-      finishedAt: at(20),
-      finishReason: 'ended',
-      commandLog: [
-        { command: { type: 'start' }, at: at(0) },
-        { command: { type: 'end' }, at: at(20) },
-      ],
+      endedAt: at(20),
+      endReason: 'ended',
     });
-    expect(record?.routine.name).toBe('Demo circuit');
-    expect(record && toSeconds(record.totals.total)).toBe(20);
-    expect(record && toSeconds(record.totals.work)).toBe(0);
+    expect(record && toSeconds(record.durations.total)).toBe(20);
+    expect(record && toSeconds(record.durations.active)).toBe(20);
+    expect(record?.durations.work && toSeconds(record.durations.work)).toBe(0);
     expect(fixture.ticker.isRunning).toBe(false);
   });
 
@@ -206,14 +212,33 @@ describe('createWorkoutSession: finishing', () => {
     fixture.tickAfter(10);
 
     const { record } = session.snapshot();
-    expect(record?.finishReason).toBe('completed');
-    expect(record?.finishedAt).toBe(at(120));
+    expect(record?.endReason).toBe('completed');
+    expect(record?.endedAt).toBe(at(120));
     expect(record?.setLogs.map((log) => log.origin.stepIndex)).toEqual([
       SESSION_STEPS.pushupsSet1,
       SESSION_STEPS.pushupsSet2,
       SESSION_STEPS.squats,
     ]);
-    expect(record && toSeconds(record.totals.work)).toBe(85);
-    expect(record && toSeconds(record.totals.rest)).toBe(30);
+    expect(record?.durations.work && toSeconds(record.durations.work)).toBe(85);
+    expect(record?.durations.rest && toSeconds(record.durations.rest)).toBe(30);
+  });
+});
+
+describe('createWorkoutSession: record id', () => {
+  it('treats an empty id from the generator as a programmer error', () => {
+    const session = aWorkoutSessionFixture({ idGenerator: { next: () => '' } }).start();
+
+    expect(() => session.dispatch({ type: 'end' })).toThrow(/empty session id/);
+  });
+});
+
+describe('createWorkoutSession: retrying the save', () => {
+  it('changes nothing while no save has failed', () => {
+    const session = aWorkoutSessionFixture().start();
+    const before = session.snapshot();
+
+    session.retrySave();
+
+    expect(session.snapshot()).toBe(before);
   });
 });

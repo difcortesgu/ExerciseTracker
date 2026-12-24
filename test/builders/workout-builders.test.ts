@@ -11,7 +11,7 @@ import {
 import { aWorkoutTimeline } from './timeline.arbitrary';
 import { aDemoTimeline, aRepsWorkStep, aTimedWorkStep } from './timeline.builder';
 import { aWorkoutPlan } from './workout-plan.builder';
-import { aWorkoutRecord, aWorkoutSnapshot } from './workout-snapshot.builder';
+import { aSessionSaveFailure, aWorkoutRecord, aWorkoutSnapshot } from './workout-snapshot.builder';
 
 describe('workout builders (Sprint 3)', () => {
   it('builds the demo plan and its 12-step timeline', () => {
@@ -66,10 +66,23 @@ describe('workout builders (Sprint 3)', () => {
     expect(aWorkoutSnapshot().finished().build()).toMatchObject({ phase: 'finished', progress: 1 });
     const ended = aWorkoutSnapshot()
       .withProgress(0.4)
-      .finished(aWorkoutRecord({ finishReason: 'ended', totalSeconds: 60, setLogs: [] }))
+      .finished(aWorkoutRecord({ endReason: 'ended', totalSeconds: 60, setLogs: [] }))
       .build();
     expect(ended.progress).toBe(0.4);
-    expect(ended.record?.finishReason).toBe('ended');
+    expect(ended.record?.endReason).toBe('ended');
+    expect(ended.save).toEqual({ status: 'saving' });
+  });
+
+  it('builds a running snapshot with lock-screen cues off and no save', () => {
+    expect(aWorkoutSnapshot().build()).toMatchObject({ backgroundCues: 'off', save: null });
+    expect(aWorkoutSnapshot().withBackgroundCues('on').build().backgroundCues).toBe('on');
+  });
+
+  it('builds a save state', () => {
+    const failed = { status: 'failed', error: aSessionSaveFailure() } as const;
+
+    expect(aWorkoutSnapshot().finished().withSave(failed).build().save).toBe(failed);
+    expect(aSessionSaveFailure().details).toEqual({ cause: 'history.storage' });
   });
 
   it('builds completed and skipped set logs through the domain factories', () => {

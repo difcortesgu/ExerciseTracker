@@ -48,6 +48,14 @@ export const describeWorkoutSessionContract = defineContract<WorkoutSessionFixtu
       expect(listener).not.toHaveBeenCalled();
     });
 
+    it('ignores a save retry while no save has failed', () => {
+      const before = session().snapshot();
+
+      session().retrySave();
+
+      expect(session().snapshot()).toBe(before);
+    });
+
     it('can be disposed more than once', () => {
       session().dispose();
 

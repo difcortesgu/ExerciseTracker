@@ -1,9 +1,13 @@
-import type { Duration } from '@shared/domain/duration';
+import { toMilliseconds, type Duration } from '@shared/domain/duration';
 import type { RoutineId, SessionId } from '@shared/domain/ids';
 import type { Instant } from '@shared/domain/instant';
 
-import type { FinishReason } from './engine-state';
+import type { EngineState, FinishReason } from './engine-state';
+import { millisecondsOf } from './engine-support';
 import type { SetLog } from './set-log';
+import type { StepKindRegistry } from './step-kind';
+import type { EngineStep } from './timeline';
+import { workoutTotals } from './workout-totals';
 
 /**
  * The saved form of one workout (ADR-007 §1, S4-06): one shape for the summary, the history and
@@ -46,4 +50,44 @@ export interface SessionDurations {
   readonly active: Duration;
   readonly work: Duration | null;
   readonly rest: Duration | null;
+}
+
+/** What a finished timed workout is saved from (S4-06). */
+export interface TimedSessionInput<S extends EngineStep = EngineStep> {
+  readonly id: SessionId;
+  readonly routine: SessionRoutine;
+  /** The engine state of the run; must be `finished` (programmer error otherwise). */
+  readonly state: EngineState<S>;
+  readonly registry: StepKindRegistry;
+  /** The set-log book's logs in timeline order. */
+  readonly setLogs: readonly SetLog[];
+}
+
+/**
+ * **Factory** of the record of a finished timed workout (S4-06): instants and end reason from the
+ * engine's `finished` phase, durations from `workoutTotals` (active = total − paused), the set logs
+ * as they are (no reshaping, ADR-006 §7). Frozen.
+ */
+export function buildSessionRecord<S extends EngineStep>(
+  input: TimedSessionInput<S>,
+): SessionRecord {
+  const { phase, startedAt } = input.state;
+  if (phase.name !== 'finished' || startedAt === null) {
+    throw new Error(`A session record needs a finished workout (${phase.name}).`);
+  }
+  const totals = workoutTotals(input.state, input.registry);
+  return Object.freeze({
+    id: input.id,
+    routine: Object.freeze({ ...input.routine }),
+    startedAt,
+    endedAt: phase.at,
+    endReason: phase.reason,
+    durations: Object.freeze({
+      total: totals.total,
+      active: millisecondsOf(toMilliseconds(totals.total) - toMilliseconds(totals.paused)),
+      work: totals.work,
+      rest: totals.rest,
+    }),
+    setLogs: Object.freeze([...input.setLogs]),
+  });
 }

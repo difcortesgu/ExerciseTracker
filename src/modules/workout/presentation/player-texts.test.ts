@@ -153,7 +153,7 @@ describe('player texts', () => {
   });
 
   it('lists the totals of a record in prose', () => {
-    expect(summaryTotals(aWorkoutRecord().totals)).toEqual([
+    expect(summaryTotals(aWorkoutRecord().durations)).toEqual([
       { label: 'Total time', value: '8 min' },
       { label: 'Work time', value: '5 min' },
       { label: 'Rest time', value: '2 min 50 s' },

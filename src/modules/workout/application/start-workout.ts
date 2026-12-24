@@ -64,9 +64,10 @@ export function createStartWorkout(deps: StartWorkoutDependencies): StartWorkout
     );
     return ok(
       createWorkoutSession(deps, {
-        routine: plan.value.routine,
+        routine: { id: plan.value.routine.id, name: plan.value.routine.name },
         timeline: planToTimeline(plan.value),
         notices,
+        backgroundCues: 'off',
         onDispose,
       }),
     );

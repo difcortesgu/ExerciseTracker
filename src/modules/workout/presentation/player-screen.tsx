@@ -29,6 +29,7 @@ import { WorkoutSummary } from './workout-summary';
 const NOTICE_TEXTS: Readonly<Record<WorkoutNotice, string>> = {
   voiceUnavailable: 'Voice cues unavailable on this phone',
   soundUnavailable: 'Sounds unavailable on this phone',
+  lockScreenCuesRanOut: 'Lock-screen cues ran out during this long workout',
 };
 
 /** Tells a screen reader about a step change or a pause once; the countdown is never announced. */

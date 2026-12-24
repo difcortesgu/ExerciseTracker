@@ -4,7 +4,10 @@ import type { StepPosition } from '../../domain/position';
 import type { CompletedSetLogEntry, SetLogEntry } from '../../domain/set-log-book';
 import type { PlayedStep, TimelineStep } from '../../domain/timeline';
 
-import type { WorkoutRecord } from './workout-record';
+import type { SessionRecord } from '../../domain/session-record';
+
+import type { BackgroundCuesStatus } from './background-cues';
+import type { SessionSaveState } from './session-save-state';
 
 /**
  * What the player shows at one moment (S3-11, S3-17 to S3-20; MVVM): every value is computed by
@@ -30,8 +33,12 @@ export interface WorkoutSnapshot {
   readonly logSheet: CompletedSetLogEntry | null;
   /** Every set log so far with what is needed to show and edit it (summary, S3-20). */
   readonly setLogs: readonly SetLogEntry[];
-  /** Present once the workout is finished (completed or ended). */
-  readonly record: WorkoutRecord | null;
+  /** Present once the workout is finished (completed or ended): what is saved (S4-06). */
+  readonly record: SessionRecord | null;
+  /** Saving the record (S4-08); `null` until the workout finished. */
+  readonly save: SessionSaveState | null;
+  /** Whether lock-screen notifications cue this workout (S4-13); `off` shows the Settings hint. */
+  readonly backgroundCues: BackgroundCuesStatus;
   /** Non-blocking hints, e.g. "Voice cues unavailable on this phone" (S3-17). */
   readonly notices: readonly WorkoutNotice[];
 }
@@ -39,5 +46,8 @@ export interface WorkoutSnapshot {
 /** The book's entries (`domain/set-log-book.ts`), re-exported for the player and the summary. */
 export type { CompletedSetLogEntry, SetLogEntry };
 
-/** `voiceUnavailable`: no voice for the cue language; `soundUnavailable`: beeps could not load. */
-export type WorkoutNotice = 'voiceUnavailable' | 'soundUnavailable';
+/**
+ * `voiceUnavailable`: no voice for the cue language; `soundUnavailable`: beeps could not load;
+ * `lockScreenCuesRanOut`: the scheduled notifications ended before the return (window, Q8).
+ */
+export type WorkoutNotice = 'voiceUnavailable' | 'soundUnavailable' | 'lockScreenCuesRanOut';

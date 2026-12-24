@@ -7,9 +7,9 @@ import { countText, formatClock, formatDecimal, formatDurationProse } from '@sha
 
 import type { StepTiming } from '../domain/engine-state';
 import type { StepPosition } from '../domain/position';
+import type { SessionDurations } from '../domain/session-record';
 import type { SetLogValues } from '../domain/set-log';
 import type { PlayedStep, RoundPosition, SetPosition, TimelineStep } from '../domain/timeline';
-import type { WorkoutTotals } from '../domain/workout-totals';
 import type { SetLogEntry, WorkoutSnapshot } from '../application/session/workout-snapshot';
 
 import type { StepDisplayProps } from './step-display';
@@ -159,13 +159,19 @@ export function setDetail({ log }: SetLogEntry, units: UnitPreferences): string 
   return texts.length === 0 ? NO_VALUES : texts.join(DETAIL_SEPARATOR);
 }
 
-export function summaryTotals(totals: WorkoutTotals): readonly SummaryTotal[] {
-  const prose = (duration: WorkoutTotals['total']) => formatDurationProse(toSeconds(duration));
+/** Total, work, rest (when timed) and paused (total − active) time in prose. */
+export function summaryTotals(durations: SessionDurations): readonly SummaryTotal[] {
+  const prose = (duration: SessionDurations['total']) => formatDurationProse(toSeconds(duration));
+  const optional = (label: string, duration: SessionDurations['work']): SummaryTotal[] =>
+    duration === null ? [] : [{ label, value: prose(duration) }];
   return [
-    { label: 'Total time', value: prose(totals.total) },
-    { label: 'Work time', value: prose(totals.work) },
-    { label: 'Rest time', value: prose(totals.rest) },
-    { label: 'Paused time', value: prose(totals.paused) },
+    { label: 'Total time', value: prose(durations.total) },
+    ...optional('Work time', durations.work),
+    ...optional('Rest time', durations.rest),
+    {
+      label: 'Paused time',
+      value: formatDurationProse(toSeconds(durations.total) - toSeconds(durations.active)),
+    },
   ];
 }
 

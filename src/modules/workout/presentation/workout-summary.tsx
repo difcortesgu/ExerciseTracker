@@ -66,8 +66,8 @@ export function WorkoutSummary({
   return (
     <WorkoutSummaryView
       routineName={snapshot.routineName}
-      outcome={record.finishReason === 'completed' ? COMPLETED : ENDED_EARLY}
-      totals={summaryTotals(record.totals)}
+      outcome={record.endReason === 'completed' ? COMPLETED : ENDED_EARLY}
+      totals={summaryTotals(record.durations)}
       sets={sets}
       note={HISTORY_NOTE}
       onEditSet={edit}

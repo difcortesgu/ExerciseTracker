@@ -309,7 +309,7 @@ describe('WorkoutPlayerScreen — quick set logging (S3-19)', () => {
 describe('WorkoutPlayerScreen — the summary (S3-20)', () => {
   const finished = (reason: 'completed' | 'ended') =>
     aWorkoutSnapshot()
-      .finished(aWorkoutRecord({ finishReason: reason }))
+      .finished(aWorkoutRecord({ endReason: reason }))
       .withSetLogs(
         aSetLogEntry(
           squats,

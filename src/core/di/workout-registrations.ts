@@ -35,6 +35,7 @@ import { ExpoSpeechSynthesizer } from '@modules/workout/infrastructure/expo-spee
 import { IntervalTicker } from '@modules/workout/infrastructure/interval-ticker';
 import { AppLifecycleToken } from '@shared/application/app-lifecycle';
 import { ClockToken } from '@shared/application/clock';
+import { IdGeneratorToken } from '@shared/application/id-generator';
 import { LoggerToken } from '@shared/application/logger';
 
 import type { Container, Resolver } from './container';
@@ -43,7 +44,7 @@ import type { Container, Resolver } from './container';
  * Workout module wiring (Sprint 3, S3-21, ADR-006), part of the composition root: the four Expo
  * cue adapters and the interval ticker behind their ports, the domain services, the decorated cue
  * subscribers and `StartWorkout` (the only workout token presentation resolves). Expects
- * `ClockToken`, `LoggerToken`, `AppLifecycleToken` and the routines `GetWorkoutPlanToken` from the
+ * `ClockToken`, `IdGeneratorToken`, `LoggerToken`, `AppLifecycleToken` and the routines `GetWorkoutPlanToken` from the
  * caller. Lazy singletons: no native module is touched before a workout starts.
  */
 export function registerWorkout(container: Container): Container {
@@ -102,6 +103,7 @@ function registerWorkoutUseCases(container: Container): Container {
       audioCuePlayer: resolver.resolve(AudioCuePlayerToken),
       speechSynthesizer: resolver.resolve(SpeechSynthesizerToken),
       logger: resolver.resolve(LoggerToken),
+      idGenerator: resolver.resolve(IdGeneratorToken),
       getWorkoutPlan: resolver.resolve(GetWorkoutPlanToken),
     }),
   );

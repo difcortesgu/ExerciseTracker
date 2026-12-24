@@ -1,10 +1,10 @@
-import type { Routine } from '@modules/routines';
 import type { AppLifecycleState } from '@shared/application/app-lifecycle';
 import type { Unsubscribe } from '@shared/application/subscription';
 import type { Instant } from '@shared/domain/instant';
 import { ok } from '@shared/domain/result';
 
 import type { PlayerCommand } from '../../domain/player-commands';
+import type { SessionRecord, SessionRoutine } from '../../domain/session-record';
 import type { SetLogValues } from '../../domain/set-log';
 import type { Timeline } from '../../domain/timeline';
 import type { Transition } from '../../domain/timer-engine';
@@ -20,18 +20,21 @@ import {
 import type { WorkoutEvent } from '../../domain/workout-events';
 import { createWorkoutEventBus } from '../cues/create-workout-event-bus';
 import { isStaleEvent } from '../cues/stale-events';
+import type { BackgroundCuesStatus } from './background-cues';
 import type { SessionEvent, SessionLifecycleEvent } from './session-events';
 import { buildSnapshot, recordOf, sameSnapshot, withSetLogs } from './session-snapshot';
-import type { WorkoutRecord } from './workout-record';
 import type { WorkoutSession, WorkoutSessionDependencies } from './workout-session';
 import type { WorkoutNotice, WorkoutSnapshot } from './workout-snapshot';
 import { STALE_CUE_THRESHOLD } from './workout-timing';
 
 /** What one session is started with (by `StartWorkout`). */
 export interface WorkoutSessionInput {
-  readonly routine: Routine;
+  /** The routine as played (snapshot for the record). */
+  readonly routine: SessionRoutine;
   readonly timeline: Timeline;
   readonly notices: readonly WorkoutNotice[];
+  /** Whether lock-screen notifications cue this workout (S4-13). */
+  readonly backgroundCues: BackgroundCuesStatus;
   /**
    * Called once, synchronously, when the session is disposed (frees the one-workout slot, A2).
    * `settled` resolves (never rejects) once the `SessionDisposed` deliveries and the sound release
@@ -79,7 +82,7 @@ export function createWorkoutSession(
   const listeners = new Set<() => void>();
   let state = engine.idle(input.timeline);
   let book = EMPTY_SET_LOG_BOOK;
-  let record: WorkoutRecord | null = null;
+  let record: SessionRecord | null = null;
   let delivery: Promise<void> = Promise.resolve();
   let stopTicker: Unsubscribe | null = null;
   let disposed = false;
@@ -93,6 +96,8 @@ export function createWorkoutSession(
       registry,
       book,
       record,
+      save: null,
+      backgroundCues: input.backgroundCues,
       notices: input.notices,
     });
   let current = snapshotAt(clock.now());
@@ -126,7 +131,15 @@ export function createWorkoutSession(
   ): void => {
     state = transition.state;
     book = recordAll(book, transition.events, rules, now);
-    if (record === null) record = recordOf(input.routine, state, registry, book);
+    if (record === null) {
+      record = recordOf({
+        routine: input.routine,
+        state,
+        registry,
+        book,
+        newId: () => dependencies.idGenerator.next(),
+      });
+    }
     if (record !== null) stopTicking();
     publish([...transition.events, ...after], now);
     refresh(now);
@@ -182,6 +195,9 @@ export function createWorkoutSession(
     closeLogSheet() {
       book = closeSheet(book);
       refresh(clock.now());
+    },
+    retrySave() {
+      // Saving arrives with S4-08; until then no save can have failed.
     },
     dispose() {
       if (disposed) return;
