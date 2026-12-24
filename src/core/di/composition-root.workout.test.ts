@@ -1,3 +1,19 @@
+import { DeleteSessionToken } from '@modules/history/application/delete-session';
+import { DeleteSetLogToken } from '@modules/history/application/delete-set-log';
+import { GetSessionToken } from '@modules/history/application/get-session';
+import { ListSessionsToken } from '@modules/history/application/list-sessions';
+import { SessionRepositoryToken } from '@modules/history/application/session-repository';
+import { UpdateSetLogToken } from '@modules/history/application/update-set-log';
+import { SqliteSessionRepository } from '@modules/history/infrastructure/sqlite-session-repository';
+import { GetLockScreenCuesToken } from '@modules/settings/application/get-lock-screen-cues';
+import { SetLockScreenCuesToken } from '@modules/settings/application/set-lock-screen-cues';
+import { StartQuickWorkoutToken } from '@modules/workout/application/quick/start-quick-workout';
+import {
+  DiscardWorkoutToken,
+  FindResumableWorkoutToken,
+  ResumeWorkoutToken,
+  SaveInterruptedWorkoutToken,
+} from '@modules/workout/application/resume/resume-workout';
 import { AudioCuePlayerToken } from '@modules/workout/application/ports/audio-cue-player';
 import { StartWorkoutToken } from '@modules/workout/application/start-workout';
 import { JournalStoreToken } from '@modules/workout/application/ports/journal-store';
@@ -51,6 +67,31 @@ describe('createProductionContainer: workout (S3-14, S3-15, S3-21)', () => {
 
     expect(container.resolve(AudioCuePlayerToken)).toBeInstanceOf(ExpoAudioCuePlayer);
     expect(container.resolve(TickerToken)).toBeInstanceOf(IntervalTicker);
+  });
+
+  it('resolves every Sprint 4 use case presentation uses (S4-21)', () => {
+    const testDatabase = createTestDatabase();
+    const container = createProductionContainer().register(
+      SqliteDatabaseToken,
+      () => testDatabase.database,
+    );
+
+    [
+      StartQuickWorkoutToken,
+      FindResumableWorkoutToken,
+      ResumeWorkoutToken,
+      DiscardWorkoutToken,
+      SaveInterruptedWorkoutToken,
+      ListSessionsToken,
+      GetSessionToken,
+      UpdateSetLogToken,
+      DeleteSetLogToken,
+      DeleteSessionToken,
+      GetLockScreenCuesToken,
+      SetLockScreenCuesToken,
+    ].forEach((token) => expect(container.resolve(token)).toEqual(expect.any(Function)));
+    expect(container.resolve(SessionRepositoryToken)).toBeInstanceOf(SqliteSessionRepository);
+    testDatabase.close();
   });
 
   it('resolves StartWorkout with everything it needs, routines included', () => {
