@@ -1,4 +1,5 @@
 import type { RoutineNotReadyError } from '@modules/routines';
+import { aQuickJournalHeader } from '@test/contracts/workout/journal-store.contract';
 import { aDemoRoutine } from '@test/builders/demo-routine';
 import { routineIdOf } from '@test/builders/routine-ids';
 import { aWorkoutPlan } from '@test/builders/workout-plan.builder';
@@ -97,11 +98,12 @@ describe('StartWorkout (S3-11, S3-16)', () => {
   });
 
   it('allows one workout at a time, also for starts in flight, until it is disposed (A2)', async () => {
-    const { startWorkout } = aStartWorkout();
+    const { startWorkout, fixture } = aStartWorkout();
 
     const [first, second] = await Promise.all([startWorkout(routine.id), startWorkout(routine.id)]);
     const third = await startWorkout(routine.id);
     unwrap(first).dispose();
+    fixture.journal.clear(); // Discarded on the resume prompt.
     const afterDispose = await startWorkout(routine.id);
 
     expect(second.ok || second.error.code).toBe('workout.alreadyRunning');
@@ -109,25 +111,62 @@ describe('StartWorkout (S3-11, S3-16)', () => {
     expect(afterDispose.ok).toBe(true);
   });
 
-  it('lets a remount start again when the first start is disposed as soon as it resolves (StrictMode)', async () => {
-    const { startWorkout } = aStartWorkout();
+  it('lets a remount whose first start is disposed on arrival take the slot, but keeps that journal (StrictMode, R2)', async () => {
+    const { startWorkout, fixture } = aStartWorkout();
     const first = startWorkout(routine.id);
     // The first effect was already cleaned up: its session is disposed the moment it arrives.
     void first.then((result) => unwrap(result).dispose());
 
     const second = await startWorkout(routine.id);
 
-    expect(second.ok).toBe(true);
+    // Not `alreadyRunning`: the slot is free again; the begun workout stays resumable.
+    expect(second).toMatchObject({ ok: false, error: { code: 'workout.unfinishedWorkout' } });
+    expect(fixture.journal.hasJournal).toBe(true);
+  });
+
+  describe('an unfinished workout (R2)', () => {
+    it('refuses while a journal exists and starts nothing, keeping that journal', async () => {
+      const { startWorkout, plans, audio, fixture } = aStartWorkout();
+      fixture.journal.begin(aQuickJournalHeader());
+
+      const result = await startWorkout(routine.id);
+
+      expect(result).toMatchObject({ ok: false, error: { code: 'workout.unfinishedWorkout' } });
+      expect(plans.calls).toEqual([]);
+      expect(audio.calls).toEqual([]);
+      expect(unwrap(fixture.journal.load())?.header).toEqual(aQuickJournalHeader());
+    });
+
+    it('refuses while a corrupt journal exists (only Discard removes it)', async () => {
+      const { startWorkout, fixture } = aStartWorkout();
+      fixture.journal.corrupt('unknown version 9');
+
+      expect(await startWorkout(routine.id)).toMatchObject({
+        error: { code: 'workout.unfinishedWorkout' },
+      });
+    });
+
+    it('passes a journal that cannot be read on, and frees the slot', async () => {
+      const { startWorkout, fixture } = aStartWorkout();
+      fixture.journal.failWith('disk');
+
+      expect(await startWorkout(routine.id)).toMatchObject({
+        error: { code: 'workout.journalStorage' },
+      });
+      fixture.journal.recover();
+      expect((await startWorkout(routine.id)).ok).toBe(true);
+    });
   });
 
   it('prepares a new start only after the previous disposal has landed (M1, ADR-006 D7)', async () => {
-    const { startWorkout, audio, keepAwake } = aStartWorkout();
+    const { startWorkout, audio, keepAwake, fixture } = aStartWorkout();
     const first = unwrap(await startWorkout(routine.id));
     await flushPromises();
     const resumeKeepAwake = keepAwake.hold('release');
     const resumeAudio = audio.hold('release');
 
     first.dispose();
+    fixture.journal.clear(); // Discarded on the resume prompt.
     const second = startWorkout(routine.id);
     await flushPromises();
     resumeKeepAwake();

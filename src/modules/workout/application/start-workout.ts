@@ -10,6 +10,7 @@ import type { WorkoutSessionDependencies, WorkoutSession } from './session/worko
 import type { LastSessionLookup } from './ports/last-session-lookup';
 import { readBackgroundCues } from './session/background-cues';
 import { loadLastSession } from './session/load-last-session';
+import { checkNoUnfinishedWorkout } from './unfinished-workout-guard';
 import type { StartWorkoutError } from './workout-errors';
 import type { WorkoutSlot } from './workout-slot';
 
@@ -18,7 +19,8 @@ import type { WorkoutSlot } from './workout-slot';
  * routines public API), maps it 1:1 into the timeline (`plan-to-timeline.ts`, S3-05), creates the
  * session, applies `start` at `clock.now()` and resolves with the running session. Plan errors
  * (`routines.notFound`, `routines.notReady`, storage) pass through and nothing starts; while
- * another session is active (not disposed) → `workout.alreadyRunning` (A2). Never rejects.
+ * another session is active (not disposed) → `workout.alreadyRunning` (A2); while a journal of an
+ * unfinished workout exists → `workout.unfinishedWorkout` (R2). Never rejects.
  *
  * Built by `createStartWorkout(deps)` (below); the slot is taken before the first `await`, so two
  * starts in flight cannot both run.
@@ -44,7 +46,9 @@ export interface StartWorkoutDependencies extends WorkoutSessionDependencies {
  */
 export function createStartWorkout(deps: StartWorkoutDependencies): StartWorkout {
   return (routineId) =>
-    deps.slot.take(async ({ previousDisposal, onDispose }) => {
+    deps.slot.take(async ({ previousDisposal, onDispose }): ReturnType<StartWorkout> => {
+      const unfinished = checkNoUnfinishedWorkout(deps.journal);
+      if (!unfinished.ok) return unfinished;
       const plan = await deps.getWorkoutPlan(routineId);
       if (!plan.ok) return plan;
       const timeline = planToTimeline(plan.value);
