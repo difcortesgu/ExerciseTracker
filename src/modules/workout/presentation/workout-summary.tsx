@@ -4,7 +4,7 @@ import type { UnitPreferences } from '@modules/settings';
 import type { Result } from '@shared/domain/result';
 
 import type { LogSetError } from '../application/workout-errors';
-import type { WorkoutSnapshot } from '../application/workout-snapshot';
+import type { CompletedSetLogEntry, WorkoutSnapshot } from '../application/workout-snapshot';
 import type { SetLogValues } from '../domain/set-log';
 
 import { PlayerLogSheet } from './player-log-sheet';
@@ -38,7 +38,10 @@ export function WorkoutSummary({
   const { record } = snapshot;
   if (record === null) return null;
 
-  const editedEntry = snapshot.setLogs.find((entry) => entry.stepIndex === editing);
+  const editedEntry = snapshot.setLogs.find(
+    (entry): entry is CompletedSetLogEntry =>
+      entry.stepIndex === editing && entry.log.status === 'completed',
+  );
   if (editedEntry !== undefined) {
     return (
       <PlayerLogSheet

@@ -5,7 +5,7 @@ import type { Result } from '@shared/domain/result';
 import { BodyText } from '@shared/ui';
 
 import type { LogSetError } from '../application/workout-errors';
-import type { SetLogEntry } from '../application/workout-snapshot';
+import type { CompletedSetLogEntry } from '../application/workout-snapshot';
 import type { SetLogValues } from '../domain/set-log';
 
 import { setSubtitle } from './player-texts';
@@ -13,7 +13,7 @@ import { SetLogSheet } from './set-log-sheet';
 import { useSetLogForm } from './use-set-log-form';
 
 export interface PlayerLogSheetProps {
-  readonly entry: SetLogEntry;
+  readonly entry: CompletedSetLogEntry;
   readonly units: UnitPreferences;
   readonly onSave: (stepIndex: number, values: SetLogValues) => Result<unknown, LogSetError>;
   /** After the values were stored. */
@@ -34,7 +34,7 @@ export function PlayerLogSheet({
 }: PlayerLogSheetProps): ReactElement {
   const form = useSetLogForm({
     fields: entry.fields,
-    values: entry.log.status === 'completed' ? entry.log.values : null,
+    values: entry.log.values,
     units,
     onSave: (values) => onSave(entry.stepIndex, values),
     onSaved,
