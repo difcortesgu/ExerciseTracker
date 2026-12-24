@@ -11,7 +11,7 @@ import type { LockScreenCuesState } from '../domain/lock-screen-cues';
 export interface LockScreenCuesView {
   readonly state: LoadState<LockScreenCuesState, SettingsStorageError>;
   readonly reload: () => void;
-  /** Show "enable it in Android settings": notifications are not allowed and the user wants cues. */
+  /** Show "enable it in Android settings": the user wants cues (stored on, or just asked) but Android does not allow notifications. */
   readonly showAndroidSettingsHint: boolean;
   /** The choice could not be stored. */
   readonly saveFailed: boolean;
@@ -60,7 +60,7 @@ export function useLockScreenCues(): LockScreenCuesView {
       : loader.state;
   const shown = state.status === 'loaded' ? state.value : null;
   const showAndroidSettingsHint =
-    shown !== null && !shown.on && (shown.permission === 'blocked' || refused);
+    shown !== null && !shown.on && shown.permission !== 'granted' && (shown.stored || refused);
 
   return { state, reload, showAndroidSettingsHint, saveFailed, setOn };
 }

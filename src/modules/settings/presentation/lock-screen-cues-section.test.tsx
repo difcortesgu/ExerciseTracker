@@ -67,6 +67,22 @@ describe('Settings → Lock-screen cues (S4-13b, Q4)', () => {
     expect(screen.getByRole('radio', { name: 'Cues off' })).toBeChecked();
   });
 
+  it('reads off with the hint when it was on but Android revoked the permission (denied)', async () => {
+    const cues = new FakeLockScreenCues({ on: false, stored: true, permission: 'denied' });
+    await renderSettings(settingsContainer({ lockScreenCues: cues }));
+
+    expect(await screen.findByText(HINT)).toBeOnTheScreen();
+    expect(screen.getByRole('radio', { name: 'Cues off' })).toBeChecked();
+  });
+
+  it('shows no hint when the user never turned it on, even if Android blocks notifications', async () => {
+    const cues = new FakeLockScreenCues({ on: false, stored: false, permission: 'blocked' });
+    await renderSettings(settingsContainer({ lockScreenCues: cues }));
+
+    expect(await screen.findByRole('radio', { name: 'Cues off' })).toBeChecked();
+    expect(screen.queryByText(HINT)).not.toBeOnTheScreen();
+  });
+
   it('shows a loading state while the setting is read', async () => {
     const { fn } = pendingCalls<[], Result<LockScreenCuesState, SettingsStorageError>>();
     const cues = new FakeLockScreenCues();
