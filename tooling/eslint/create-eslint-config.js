@@ -63,6 +63,7 @@ function createEslintConfig({ rootDir, moduleDependencies = MODULE_DEPENDENCIES 
         'dist/**',
         '.expo/**',
         '.stryker-tmp/**',
+        '.claude/worktrees/**',
         'android/**',
         'ios/**',
         '**/__fixtures__/**',
