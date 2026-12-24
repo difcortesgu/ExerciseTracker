@@ -1,6 +1,6 @@
 # Sprint 4 — Background, sessions & history
 
-**Status:** In progress (Phase 1 done 2026-12-23)
+**Status:** Done pending phone checklist (2026-12-23)
 **Source:** `PLAN.md` §3 (SetLog) and §5 "Sprint 4"; `BACKLOG.md` epic E4 and carry-overs B3-6, B3-8, B3-9, B3-11; ADR-002 §5-7 (background), ADR-006 §2, §7, §9 (command log, prefill chain, lifecycle).
 
 ## Sprint goal

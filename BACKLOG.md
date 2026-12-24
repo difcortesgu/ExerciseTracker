@@ -4,38 +4,6 @@ Maintained by the product-owner. Requirements come from `PLAN.md`. Stories and a
 
 ## In progress
 
-### Sprint 4 — Background, sessions & history (`docs/sprints/sprint-4.md`)
-
-Planned 2026-12-23 (status Planning); Q1–Q10 open, each with a recommendation.
-
-| ID | Story | Module | Owner |
-|---|---|---|---|
-| S4-01 | ADR-007: sessions, history, journal, background notifications; ports | docs, workout, history | architect |
-| S4-02 | Group `workout/application` into `session/`, `cues/`, `ports/` (B3-9) | workout/application | core-dev |
-| S4-03 | Set-log book moves to the domain (B3-6) | workout/domain, application | core-dev |
-| S4-04 | One `isPlayedStep` / `nextPlayedStep` (B3-8) | workout/domain | core-dev |
-| S4-05 | Trim `workout/index.ts` exports (B3-11) | workout | architect |
-| S4-06 | Session record (domain) | workout/domain | core-dev |
-| S4-07 | Session repository: SQLite adapter and migration | history | core-dev |
-| S4-08 | Save a finished or early-ended workout | workout/application | core-dev |
-| S4-09 | Journal and resume after the process was killed | workout | core-dev |
-| S4-10 | Prefill from the last session (`LastSessionPrefill`) | workout | core-dev |
-| S4-11 | Notification planner (pure) | workout | core-dev |
-| S4-12 | Expo notification adapter and permission | workout/infrastructure, core | core-dev |
-| S4-13 | Background and return with notifications | workout/application | core-dev |
-| S4-13b | Lock-screen cues setting (opt-in, off by default; permission asked here) | settings (all layers) | core-dev + ui-dev |
-| S4-14 | History use cases (list, get, update/delete log, delete session) | history/application | core-dev |
-| S4-15 | Quick workout (no routine) | workout | core-dev |
-| S4-16 | History tab and list | history/presentation, app | ui-dev |
-| S4-17 | Session detail with edit and delete | history/presentation | ui-dev |
-| S4-18 | Quick workout screen | workout/presentation | ui-dev |
-| S4-19 | Resume prompt and background-cue messaging | workout/presentation, app | ui-dev |
-| S4-20 | Summary shows a saved session | workout/presentation | ui-dev |
-| S4-21 | History and workout DI wiring, thin routes | core, app | core-dev + ui-dev |
-| S4-22 | Demo acceptance test (Jest, no E2E) | test | ui-dev |
-| S4-23 | QA and phone checklist (incl. ADR-002 §7 timing trial) | tooling (manual) | qa-engineer |
-| S4-24 | ADR-007 as built, ADR-002 trial result | docs | architect |
-
 ### Sprint 3 — Timer engine & workout player (`docs/sprints/sprint-3.md`)
 
 Planned 2026-12-04; Q1–Q13 answered 2026-12-05. Phases 1–3 done 2026-12-23 (21 of 21 stories pass QA, S3-23 skipped by the user). Waiting for the user review and the S3-24 phone checklist; M1 (design review) being fixed.
@@ -81,10 +49,56 @@ Planned 2026-12-04; Q1–Q13 answered 2026-12-05. Phases 1–3 done 2026-12-23 (
 - B3-7 ui-dev: one kind-keyed wording table in `workout/presentation/player-texts.ts` (like `cue-texts.ts`) replacing the five kind checks; before any new step kind
 - B3-8 (moved to S4-04) core-dev: one `isPlayedStep` / `nextPlayedStep` in `workout/domain/position.ts`, used by `session-snapshot.ts`, `step-readings.ts`, `step-moves.ts`
 - B3-9 (moved to S4-02) core-dev: group `workout/application` into `session/`, `cues/`, `ports/` before Sprint 4 adds persistence
-- B3-10 ui-dev / core-dev: split `player-screen.test.tsx` (384 lines) by its describe groups; `timer-engine-commands.test.ts` (274) and `create-workout-session.test.ts` (266) when next changed
+- B3-10 ui-dev / core-dev: split `player-screen.test.tsx` (384 lines) by its describe groups; `timer-engine-commands.test.ts` (274) and `create-workout-session.test.ts` (266) when next changed → folded into **B4-8** (2026-12-23)
 - B3-11 (moved to S4-05) architect: trim `workout/index.ts` exports to what other modules consume (Sprint 4/5)
 
+### Carry-over from the Sprint 4 design review (`docs/sprints/sprint-4-review.md`)
+- B4-1 core-dev (**before the Sprint 4 push**, R1): create the `SessionId` at journal `begin`, store it in the journal header and reuse it for the record (live, resumed, interrupted), so a journal that outlives a successful save never yields a second history entry; red test: `SaveInterruptedWorkout` twice with a failing `clear` stores one session
+- B4-2 core-dev + ui-dev (**before the Sprint 4 push**, R2): `StartWorkout` / `StartQuickWorkout` refuse with `workout.unfinishedWorkout` while a journal exists (no silent overwrite by `JournalStore.begin`); the Workout tab shows the resume prompt instead
+- B4-3 core-dev (R3): one set-log decoding for the journal codec and the history row mapper (generic decoders to `shared/infrastructure/db/stored-decoding.ts`, a workout domain smart constructor for origins and values); split `journal-codec.ts` (483 lines) and shrink `session-row-mapper.ts` (309)
+- B4-4 core-dev (R4): `logSet` / `editSet` refuse after finish (`workout.finished`), remove `withSetLogs`; update the docs of `WorkoutSession` and the quick test that pins summary edits
+- B4-5 core-dev + qa-engineer (R5): schedule lock-screen notifications in parallel (`Promise.all`) with an adapter test; the phone trial checks that the last notification of a long routine arrives
+- B4-6 core-dev + ui-dev (R6): quick workout journal failures surface as the `progressNotSaved` notice
+- B4-7 core-dev (R7): one `setLogRulesOf`, reuse `recordAll` in `SaveInterruptedWorkout`, `readBackgroundCues` reused by the session's lock-screen cues, `chosenLockScreenCues` in settings domain, `nextAdHocPosition` in workout domain, `truncateToWholeSeconds` in `shared/domain/duration.ts`
+- B4-8 ui-dev / core-dev (R8, includes B3-10): split files over 250 lines when next touched (`player-screen.test.tsx` 429, `resume-workout.test.ts` 319, `session-detail-screen.test.tsx` 301, `journal-codec.test.ts` 277, `set-log-prefill.test.ts` 273, `session-repository.contract.ts` 271, `create-quick-workout-session.test.ts` 257, `set-log.ts` 253; from B3-10: `timer-engine-commands.test.ts`)
+- B4-9 core-dev (R9): move `newSessionId` out of `session-snapshot.ts` (and fix the misplaced `recordOf` TSDoc), rename the `writes` helper in `history-registrations.ts`, drop the cast in `quick-workout-support.test.tsx:140`, `groupsOf` to `history/domain` when stats reuses it
+
+### Carry-over from Sprint 4 QA (`docs/sprints/sprint-4-qa.md`)
+- B4-10 ui-dev: the quick-workout summary shows "Paused time 0 s" (a quick workout has no pauses); hide the row for quick workouts (cosmetic)
+
 ## Done
+
+### Sprint 4 — Background, sessions & history (`docs/sprints/sprint-4.md`)
+
+Planned 2026-12-23; Q1–Q10 answered 2026-12-23 (Q4 changed to an opt-in Settings toggle). **Done pending phone checklist (2026-12-23):** all stories implemented; gates green (tsc, lint, format, 405 suites / 4082 tests with per-layer thresholds met); QA 52 AC pass, 0 defects (`docs/sprints/sprint-4-qa.md`); Stryker skipped by the user (B3-2/B3-3 stay open); design review in `docs/sprints/sprint-4-review.md` (R1, R2 to fix before the push). Waiting for the S4-23 phone checklist and the ADR-002 §7 timing trial; ADR-007 stays Proposed until the trial passes. Still open: B4-1 to B4-10 below.
+
+| ID | Story | Module | Owner |
+|---|---|---|---|
+| S4-01 | ADR-007: sessions, history, journal, background notifications; ports | docs, workout, history | architect |
+| S4-02 | Group `workout/application` into `session/`, `cues/`, `ports/` (B3-9) | workout/application | core-dev |
+| S4-03 | Set-log book moves to the domain (B3-6) | workout/domain, application | core-dev |
+| S4-04 | One `isPlayedStep` / `nextPlayedStep` (B3-8) | workout/domain | core-dev |
+| S4-05 | Trim `workout/index.ts` exports (B3-11) | workout | architect |
+| S4-06 | Session record (domain) | workout/domain | core-dev |
+| S4-07 | Session repository: SQLite adapter and migration | history | core-dev |
+| S4-08 | Save a finished or early-ended workout | workout/application | core-dev |
+| S4-09 | Journal and resume after the process was killed | workout | core-dev |
+| S4-10 | Prefill from the last session (`LastSessionPrefill`) | workout | core-dev |
+| S4-11 | Notification planner (pure) | workout | core-dev |
+| S4-12 | Expo notification adapter and permission | workout/infrastructure, core | core-dev |
+| S4-13 | Background and return with notifications | workout/application | core-dev |
+| S4-13b | Lock-screen cues setting (opt-in, off by default; permission asked here) | settings (all layers) | core-dev + ui-dev |
+| S4-14 | History use cases (list, get, update/delete log, delete session) | history/application | core-dev |
+| S4-15 | Quick workout (no routine) | workout | core-dev |
+| S4-16 | History tab and list | history/presentation, app | ui-dev |
+| S4-17 | Session detail with edit and delete | history/presentation | ui-dev |
+| S4-18 | Quick workout screen | workout/presentation | ui-dev |
+| S4-19 | Resume prompt and background-cue messaging | workout/presentation, app | ui-dev |
+| S4-20 | Summary shows a saved session | workout/presentation | ui-dev |
+| S4-21 | History and workout DI wiring, thin routes | core, app | core-dev + ui-dev |
+| S4-22 | Demo acceptance test (Jest, no E2E) | test | ui-dev |
+| S4-23 | QA and phone checklist (incl. ADR-002 §7 timing trial) | tooling (manual) | qa-engineer |
+| S4-24 | ADR-007 as built, ADR-002 trial result | docs | architect |
 
 ### Sprint 2 — Routine builder (`docs/sprints/sprint-2.md`)
 

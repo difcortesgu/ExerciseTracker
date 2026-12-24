@@ -1,7 +1,8 @@
 # ADR-007: Sessions, history, journal and background notifications
 
-- **Status:** Proposed (architect, Sprint 4 Phase 1, 2026-12-23). Accepted with an "as built"
-  section after QA (S4-24).
+- **Status:** Proposed, built (S4-24, 2026-12-23; "As built" in §10). Becomes **Accepted** only once
+  the S4-23 phone checklist passes the ADR-002 §7 timing trial (**pending trial**, not yet run);
+  if the trial fails, trigger 1 of ADR-002 §7 applies and a development-build ADR follows.
 - **Date:** 2026-12-23
 - **Deciders:** architect; user decisions Q1–Q10 of 2026-12-23 (`docs/sprints/sprint-4.md`;
   Q4 changed: opt-in Settings toggle "Lock-screen cues", off by default)
@@ -215,6 +216,45 @@ added with their first outside consumer and removed with the last. `workout/inde
 | **Strategy table** | `notification-texts.ts` | one text per step kind, no `switch` |
 | **Factory** | `buildSessionRecord`, `createQuickWorkoutSession`, `createSessionChanges` | immutable records and per-workout objects |
 
+### 10. As built (S4-24, 2026-12-23)
+
+Implemented as decided above, with these deviations (user, PO and core-dev decisions in
+`docs/sprints/sprint-4.md` → Decisions; design review in `docs/sprints/sprint-4-review.md`):
+
+- **D1 — Read-only summary (user).** The workout summary shows the save state, Retry and "View in
+  History"; set corrections happen only in the History detail through `UpdateSetLog`. The S4-20
+  criterion "summary edits use `UpdateSetLog`" was dropped. The sessions still accept `logSet` /
+  `editSet` after finish; review R4 / B4-4 makes them refuse.
+- **D2 — Every created set log is journaled** (not only `logSet` values), so replay and
+  `SaveInterruptedWorkout` never depend on prefill sources (they replay with an empty
+  `LastSessionLogs`).
+- **D3 — `upcomingPhaseChanges(state, now, limit)` takes no registry** (timing is not per step kind);
+  `planNotifications` still uses the registry for the texts.
+- **D4 — One-workout slot is a shared `WorkoutSlot`** (`workout/application/workout-slot.ts`, token
+  `workout.WorkoutSlot`) taken by `StartWorkout`, `StartQuickWorkout` and `ResumeWorkout`; it carries
+  the previous session's disposal promise (Sprint 3 M1).
+- **D5 — Journal failures.** A timed session shows the notice `progressNotSaved`; the quick workout
+  only logs it (review R6 / B4-6).
+- **D6 — Ad-hoc sets.** `SetLogOrigin = planned | adHoc` (`kind`); ad-hoc completed logs have
+  `duration: null` and `restTaken: null`; the prefill chain reads an ad-hoc set through
+  `adHocWorkStep` (one step id per exercise); a quick workout loads the last-session logs of an
+  exercise when it is added (not once at start).
+- **D7 — History details.** A log whose exercise is missing from the library shows as "Unknown
+  exercise" (treated as archived, only RPE editable); `RecordSession` publishes `recorded` only when
+  the id was not stored yet, so a retried save announces once. The `history → settings` edge (units)
+  was added during Phase 2 (§2).
+- **D8 — Shared stored-value decoders** moved from routines to
+  `shared/infrastructure/db/stored-decoding.ts` (third user: history rows and the journal).
+  Set-log decoding itself is still duplicated between the journal codec and the history row mapper
+  (review R3 / B4-3).
+- **D9 — Stryker** was skipped this sprint by the user (B3-2 / B3-3 stay open).
+- **Known gaps before the push** (review R1 / R2, B4-1 / B4-2): the session id is minted when the
+  record is built, not at `begin`, so a journal whose clear failed after a save can be saved twice;
+  `JournalStore.begin` replaces an unfinished journal, and only the Workout tab's resume prompt
+  guards against that.
+- **Pending trial:** notification lateness, Doze and the scheduling of the full 50-change window
+  (review R5) are checked by the S4-23 phone run; no result is recorded yet.
+
 ## Consequences
 
 - One record shape, one set-log validation, one prefill chain shared by the summary, history
@@ -223,4 +263,5 @@ added with their first outside consumer and removed with the last. `workout/inde
 - Lock-screen cues depend on Android delivering notifications on time; the S4-23 trial decides
   (ADR-002 §7). They are opt-in, so the default experience never prompts.
 - `workout` gains ports but no new module edge; `history` depends on `workout`, `exercises` and `settings`.
-- Open: exact notification lateness (S4-23); whether Doze defers them on the user's phone.
+- Open (pending trial, S4-23): exact notification lateness; whether Doze defers them on the
+  user's phone; whether the whole window is scheduled before Android suspends JS.

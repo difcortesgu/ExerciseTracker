@@ -136,6 +136,11 @@ in Sprint 4 and the move gets its own ADR:
 4. A required feature needs a native module that is not in Expo Go, or Expo Go drops support for
    the SDK we use.
 
+**Trial status (2026-12-23): pending trial.** Lock-screen cues are built (ADR-007, opt-in Settings
+toggle); the trial for trigger 1 runs in the Sprint 4 phone checklist (S4-23) and has not been run
+yet. Its result (delivered vs scheduled times, misses, Doze behaviour) is recorded here, and ADR-007
+becomes Accepted only if trigger 1 does not fire.
+
 The ports above (`NotificationScheduler`, `AudioCuePlayer`, …) mean a foreground-service adapter
 replaces the notification adapter at the composition root, and the domain and application layers do
 not change.
