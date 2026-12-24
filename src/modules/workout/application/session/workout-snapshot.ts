@@ -1,8 +1,8 @@
 import type { PhaseName, StepTiming } from '../../domain/engine-state';
 import type { PlayerCommandType } from '../../domain/player-commands';
 import type { StepPosition } from '../../domain/position';
-import type { CompletedSetLog, LoggedField, SetLog } from '../../domain/set-log';
-import type { PlayedStep, TimelineStep, WorkStep } from '../../domain/timeline';
+import type { CompletedSetLogEntry, SetLogEntry } from '../../domain/set-log-book';
+import type { PlayedStep, TimelineStep } from '../../domain/timeline';
 
 import type { WorkoutRecord } from './workout-record';
 
@@ -36,17 +36,8 @@ export interface WorkoutSnapshot {
   readonly notices: readonly WorkoutNotice[];
 }
 
-/** A set log with its step and the fields the sheet / summary asks for (in canonical units). */
-export interface SetLogEntry {
-  readonly stepIndex: number;
-  readonly step: WorkStep;
-  readonly fields: readonly LoggedField[];
-  readonly log: SetLog;
-}
-
-export interface CompletedSetLogEntry extends SetLogEntry {
-  readonly log: CompletedSetLog;
-}
+/** The book's entries (`domain/set-log-book.ts`), re-exported for the player and the summary. */
+export type { CompletedSetLogEntry, SetLogEntry };
 
 /** `voiceUnavailable`: no voice for the cue language; `soundUnavailable`: beeps could not load. */
 export type WorkoutNotice = 'voiceUnavailable' | 'soundUnavailable';

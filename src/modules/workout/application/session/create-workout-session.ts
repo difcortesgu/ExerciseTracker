@@ -9,19 +9,23 @@ import type { SetLogValues } from '../../domain/set-log';
 import type { Timeline } from '../../domain/timeline';
 import type { Transition } from '../../domain/timer-engine';
 
-import { createWorkoutEventBus } from '../cues/create-workout-event-bus';
-import type { SessionEvent, SessionLifecycleEvent } from './session-events';
 import {
   closeSheet,
   EMPTY_SET_LOG_BOOK,
-  recordEvents,
+  recordEvent,
   replaceSetLogValues,
+  type SetLogBook,
   type SetLogRules,
-} from './session-set-logs';
+} from '../../domain/set-log-book';
+import type { WorkoutEvent } from '../../domain/workout-events';
+import { createWorkoutEventBus } from '../cues/create-workout-event-bus';
+import { isStaleEvent } from '../cues/stale-events';
+import type { SessionEvent, SessionLifecycleEvent } from './session-events';
 import { buildSnapshot, recordOf, sameSnapshot, withSetLogs } from './session-snapshot';
 import type { WorkoutRecord } from './workout-record';
 import type { WorkoutSession, WorkoutSessionDependencies } from './workout-session';
 import type { WorkoutNotice, WorkoutSnapshot } from './workout-snapshot';
+import { STALE_CUE_THRESHOLD } from './workout-timing';
 
 /** What one session is started with (by `StartWorkout`). */
 export interface WorkoutSessionInput {
@@ -35,6 +39,19 @@ export interface WorkoutSessionInput {
    */
   readonly onDispose: (settled: Promise<void>) => void;
 }
+
+/** The events into the book; a stale completion (catch-up) opens no log sheet (S3-19). */
+const recordAll = (
+  book: SetLogBook,
+  events: readonly WorkoutEvent[],
+  rules: SetLogRules,
+  now: Instant,
+): SetLogBook =>
+  events.reduce(
+    (current, event) =>
+      recordEvent(current, event, rules, !isStaleEvent(event, { now }, STALE_CUE_THRESHOLD)),
+    book,
+  );
 
 const lifecycleEvent = (type: SessionLifecycleEvent['type'], at: Instant): SessionEvent =>
   Object.freeze({ type, at });
@@ -108,7 +125,7 @@ export function createWorkoutSession(
     after: readonly SessionEvent[] = [],
   ): void => {
     state = transition.state;
-    book = recordEvents(book, transition.events, rules, { now });
+    book = recordAll(book, transition.events, rules, now);
     if (record === null) record = recordOf(input.routine, state, registry, book);
     if (record !== null) stopTicking();
     publish([...transition.events, ...after], now);

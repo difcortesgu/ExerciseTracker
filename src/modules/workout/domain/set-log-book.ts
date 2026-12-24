@@ -1,5 +1,7 @@
+import { domainError, type DomainError } from '@shared/domain/domain-error';
 import { err, ok, type Result } from '@shared/domain/result';
 
+import { stepAt } from './engine-support';
 import {
   completedSetLog,
   EMPTY_SET_LOG_VALUES,
@@ -8,25 +10,22 @@ import {
   validateSetLogValues,
   type CompletedSetLog,
   type CompletedSetLogInput,
+  type InvalidSetLogError,
+  type LoggedField,
   type SetLog,
   type SetLogValues,
-} from '../../domain/set-log';
-import { stepAt } from '../../domain/engine-support';
-import { prefillSetLog, type PrefillStrategy } from '../../domain/set-log-prefill';
-import type { StepKindRegistry } from '../../domain/step-kind';
-import type { Timeline, TimelineStep, WorkStep } from '../../domain/timeline';
-import type { WorkoutEvent } from '../../domain/workout-events';
-
-import { isStaleEvent } from '../cues/stale-events';
-import type { DeliveryContext } from '../cues/workout-event-bus';
-import { unknownSetLog, type LogSetError } from '../workout-errors';
-import type { CompletedSetLogEntry, SetLogEntry } from './workout-snapshot';
-import { STALE_CUE_THRESHOLD } from './workout-timing';
+} from './set-log';
+import { prefillSetLog, type PrefillStrategy } from './set-log-prefill';
+import type { StepKindRegistry } from './step-kind';
+import type { Timeline, TimelineStep, WorkStep } from './timeline';
+import type { WorkoutEvent } from './workout-events';
 
 /**
- * The set logs of one session and the open log sheet (S3-10, S3-11, S3-19), as immutable values
+ * The set logs of one workout and the open log sheet (S3-10, S3-19, S4-03), as immutable values
  * the session swaps on every change. One log per timeline step: a step played again after Back
- * replaces its earlier log. Values come only from the domain (prefill chain, validation).
+ * replaces its earlier log (latest wins). Values come only from the prefill chain and validation.
+ * Whether a completion opens the sheet is the caller's `fresh` flag (no sheet for a set that ended
+ * unseen in a background catch-up or a replay): the staleness rule itself is the application's.
  */
 export interface SetLogBook {
   /** In completion order: what the prefill chain reads as "earlier logs". */
@@ -37,12 +36,32 @@ export interface SetLogBook {
   readonly sheet: number | null;
 }
 
+/** A set log with its step and the fields the sheet / summary asks for (in canonical units). */
+export interface SetLogEntry {
+  readonly stepIndex: number;
+  readonly step: WorkStep;
+  readonly fields: readonly LoggedField[];
+  readonly log: SetLog;
+}
+
+export interface CompletedSetLogEntry extends SetLogEntry {
+  readonly log: CompletedSetLog;
+}
+
 /** What turns engine events into set logs. */
 export interface SetLogRules {
   readonly timeline: Timeline;
   readonly registry: StepKindRegistry;
   readonly prefillChain: readonly PrefillStrategy[];
 }
+
+/** `replaceSetLogValues` for a step index that has no completed set log. */
+export type UnknownSetLogError = DomainError<'workout.unknownSetLog'>;
+
+export const unknownSetLog = (stepIndex: number): UnknownSetLogError =>
+  domainError('workout.unknownSetLog', `There is no completed set log for step ${stepIndex}.`, {
+    stepIndex,
+  });
 
 type StepCompleted = Extract<WorkoutEvent, { readonly type: 'StepCompleted' }>;
 
@@ -107,7 +126,7 @@ function recordCompletion(
   book: SetLogBook,
   event: StepCompleted,
   rules: SetLogRules,
-  context: DeliveryContext,
+  fresh: boolean,
 ): SetLogBook {
   const step = stepAt(rules.timeline, event.stepIndex);
   const work = workStepOf(step, rules.registry);
@@ -117,21 +136,24 @@ function recordCompletion(
   }
   const log = newLog(book, work, event, rules);
   const others = book.completionOrder.filter((entry) => entry.stepIndex !== event.stepIndex);
-  // No sheet for a set that ended unseen (background catch-up): no stack of sheets (S3-19).
-  const opensSheet =
-    log.status === 'completed' && !isStaleEvent(event, context, STALE_CUE_THRESHOLD);
+  // No sheet for a set that ended unseen: no stack of sheets (S3-19).
+  const opensSheet = log.status === 'completed' && fresh;
   return bookOf([...others, entryOf(work, log)], opensSheet ? event.stepIndex : book.sheet);
 }
 
-function recordEvent(
+/**
+ * Applies one engine event; `fresh` is whether the user saw it happen (it then may open the
+ * sheet). Events must be applied in the order the engine returned them.
+ */
+export function recordEvent(
   book: SetLogBook,
   event: WorkoutEvent,
   rules: SetLogRules,
-  context: DeliveryContext,
+  fresh: boolean,
 ): SetLogBook {
   switch (event.type) {
     case 'StepCompleted':
-      return recordCompletion(book, event, rules, context);
+      return recordCompletion(book, event, rules, fresh);
     case 'StepStarted':
       // The next set starting closes the sheet so it never covers that set's Done button.
       return workStepOf(event.step, rules.registry) === null ? book : closeSheet(book);
@@ -140,16 +162,6 @@ function recordEvent(
     default:
       return book;
   }
-}
-
-/** Applies a transition's events in order. */
-export function recordEvents(
-  book: SetLogBook,
-  events: readonly WorkoutEvent[],
-  rules: SetLogRules,
-  context: DeliveryContext,
-): SetLogBook {
-  return events.reduce((current, event) => recordEvent(current, event, rules, context), book);
 }
 
 export function closeSheet(book: SetLogBook): SetLogBook {
@@ -168,7 +180,7 @@ export function replaceSetLogValues(
   book: SetLogBook,
   stepIndex: number,
   values: SetLogValues,
-): Result<SetLogBook, LogSetError> {
+): Result<SetLogBook, InvalidSetLogError | UnknownSetLogError> {
   const entry = book.entries.filter(isCompletedEntry).find((each) => each.stepIndex === stepIndex);
   if (entry === undefined) return err(unknownSetLog(stepIndex));
   const validated = validateSetLogValues(values, entry.fields);
