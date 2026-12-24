@@ -6,29 +6,27 @@ import { ok } from '@shared/domain/result';
 import type { PlayerCommand } from '../../domain/player-commands';
 import type { SessionRecord, SessionRoutine } from '../../domain/session-record';
 import type { SetLogValues } from '../../domain/set-log';
-import type { Timeline } from '../../domain/timeline';
-import type { Transition } from '../../domain/timer-engine';
-
 import {
   closeSheet,
   EMPTY_SET_LOG_BOOK,
-  recordEvent,
   replaceSetLogValues,
-  type SetLogBook,
   type SetLogRules,
 } from '../../domain/set-log-book';
-import type { WorkoutEvent } from '../../domain/workout-events';
+import type { Timeline } from '../../domain/timeline';
+import type { Transition } from '../../domain/timer-engine';
 import { createWorkoutEventBus } from '../cues/create-workout-event-bus';
-import { isStaleEvent } from '../cues/stale-events';
+import type { ReplayedWorkout } from '../resume/replay-timed-journal';
+
 import type { BackgroundCuesStatus } from './background-cues';
-import type { SessionEvent, SessionLifecycleEvent } from './session-events';
+import type { SessionEvent } from './session-events';
+import { createSessionJournal } from './session-journal';
+import { createSessionSaver } from './session-saver';
 import { buildSnapshot, recordOf, sameSnapshot, withSetLogs } from './session-snapshot';
+import { lifecycleEvent, recordAll, releaseSounds } from './session-support';
 import type { WorkoutSession, WorkoutSessionDependencies } from './workout-session';
 import type { WorkoutNotice, WorkoutSnapshot } from './workout-snapshot';
-import { createSessionSaver } from './session-saver';
-import { STALE_CUE_THRESHOLD } from './workout-timing';
 
-/** What one session is started with (by `StartWorkout`). */
+/** What one session is started with (by `StartWorkout` or `ResumeWorkout`). */
 export interface WorkoutSessionInput {
   /** The routine as played (snapshot for the record). */
   readonly routine: SessionRoutine;
@@ -36,6 +34,8 @@ export interface WorkoutSessionInput {
   readonly notices: readonly WorkoutNotice[];
   /** Whether lock-screen notifications cue this workout (S4-13). */
   readonly backgroundCues: BackgroundCuesStatus;
+  /** `null`: a new workout (journal begun, `start` applied); else the replayed journal (S4-09). */
+  readonly restored: ReplayedWorkout | null;
   /**
    * Called once, synchronously, when the session is disposed (frees the one-workout slot, A2).
    * `settled` resolves (never rejects) once the `SessionDisposed` deliveries and the sound release
@@ -44,30 +44,15 @@ export interface WorkoutSessionInput {
   readonly onDispose: (settled: Promise<void>) => void;
 }
 
-/** The events into the book; a stale completion (catch-up) opens no log sheet (S3-19). */
-const recordAll = (
-  book: SetLogBook,
-  events: readonly WorkoutEvent[],
-  rules: SetLogRules,
-  now: Instant,
-): SetLogBook =>
-  events.reduce(
-    (current, event) =>
-      recordEvent(current, event, rules, !isStaleEvent(event, { now }, STALE_CUE_THRESHOLD)),
-    book,
-  );
-
-const lifecycleEvent = (type: SessionLifecycleEvent['type'], at: Instant): SessionEvent =>
-  Object.freeze({ type, at });
-
 /**
- * **Factory** of a started workout session (S3-11, S3-15, ADR-006 §T2): applies `start` at
- * `clock.now()`, starts the display ticker and watches the app state. The session is the
- * observable store of the player; every command and tick goes through the engine at
- * `clock.now()`, its events go to the session's event bus (**Observer**) and to the set-log book,
- * then a new snapshot is offered to listeners. Background: ticker stopped, `SessionBackgrounded`;
- * return: `advanceTo(now)` (catch-up events are stale, so no cue replays), then
- * `SessionForegrounded` and the ticker again while the workout still runs.
+ * **Factory** of a started workout session (S3-11, S3-15, S4-09, ADR-006 §T2): a new one applies
+ * `start` at `clock.now()`, a restored one continues from the replayed journal at `clock.now()`;
+ * both start the display ticker and watch the app state. Every command and tick goes through the
+ * engine at `clock.now()`, its events go to the session's event bus (**Observer**) and to the
+ * set-log book, then a new snapshot is offered to listeners. Accepted commands and logged sets are
+ * journaled before they return (**Command log**); the journal is removed once the record is saved.
+ * Background: ticker stopped, `SessionBackgrounded`; return: `advanceTo(now)` (catch-up events
+ * are stale, so no cue replays), then `SessionForegrounded` and the ticker while still running.
  */
 export function createWorkoutSession(
   dependencies: WorkoutSessionDependencies,
@@ -81,17 +66,24 @@ export function createWorkoutSession(
     prefillChain: dependencies.prefillChain,
   };
   const listeners = new Set<() => void>();
-  let state = engine.idle(input.timeline);
-  let book = EMPTY_SET_LOG_BOOK;
+  let state = input.restored?.state ?? engine.idle(input.timeline);
+  let book = input.restored?.book ?? EMPTY_SET_LOG_BOOK;
   let record: SessionRecord | null = null;
+  let notices = input.notices;
   let delivery: Promise<void> = Promise.resolve();
   let stopTicker: Unsubscribe | null = null;
   let disposed = false;
 
+  const journal = createSessionJournal(dependencies.journal, logger, () => {
+    if (notices.includes('progressNotSaved')) return;
+    notices = Object.freeze([...notices, 'progressNotSaved']);
+    refresh(clock.now());
+  });
   const saver = createSessionSaver({
     recorder: dependencies.sessionRecorder,
     logger,
     onChange: () => refresh(clock.now()),
+    onSaved: () => journal.clear(),
   });
 
   const snapshotAt = (now: Instant): WorkoutSnapshot =>
@@ -105,7 +97,7 @@ export function createWorkoutSession(
       record,
       save: saver.state(),
       backgroundCues: input.backgroundCues,
-      notices: input.notices,
+      notices,
     });
   let current = snapshotAt(clock.now());
 
@@ -119,12 +111,12 @@ export function createWorkoutSession(
       });
   };
 
-  const refresh = (now: Instant): void => {
+  function refresh(now: Instant): void {
     const next = snapshotAt(now);
     if (sameSnapshot(current, next)) return;
     current = next;
     [...listeners].forEach((listener) => listener());
-  };
+  }
 
   const stopTicking = (): void => {
     stopTicker?.();
@@ -138,15 +130,13 @@ export function createWorkoutSession(
   ): void => {
     state = transition.state;
     book = recordAll(book, transition.events, rules, now);
-    if (record === null) {
-      record = recordOf({
-        routine: input.routine,
-        state,
-        registry,
-        book,
-        newId: () => dependencies.idGenerator.next(),
-      });
-    }
+    record ??= recordOf({
+      routine: input.routine,
+      state,
+      registry,
+      book,
+      newId: () => dependencies.idGenerator.next(),
+    });
     publish([...transition.events, ...after], now);
     if (record !== null) {
       stopTicking();
@@ -165,17 +155,23 @@ export function createWorkoutSession(
     stopTicker = ticker.start(tick);
   };
 
-  const onAppState = (appState: AppLifecycleState): void => {
+  /** Catch-up to now (return from the background or a resume), then ticking while running. */
+  const continueAtNow = (): void => {
     const now = clock.now();
-    if (appState === 'background') {
-      stopTicking();
-      publish([lifecycleEvent('SessionBackgrounded', now)], now);
-      return;
-    }
     const transition = engine.advanceTo(state, now);
     const running = transition.state.phase.name !== 'finished';
     absorb(transition, now, running ? [lifecycleEvent('SessionForegrounded', now)] : []);
     if (running) startTicking();
+  };
+
+  const onAppState = (appState: AppLifecycleState): void => {
+    if (appState === 'active') {
+      continueAtNow();
+      return;
+    }
+    const now = clock.now();
+    stopTicking();
+    publish([lifecycleEvent('SessionBackgrounded', now)], now);
   };
 
   const session: WorkoutSession = {
@@ -191,6 +187,10 @@ export function createWorkoutSession(
       const now = clock.now();
       const applied = engine.apply(state, command, now);
       if (!applied.ok) return applied;
+      // The accepted command(s) the engine logged, journaled before dispatch returns.
+      applied.value.state.commandLog
+        .slice(state.commandLog.length)
+        .forEach((recorded) => journal.append({ type: 'command', command: recorded }));
       absorb(applied.value, now);
       return ok(current);
     },
@@ -198,6 +198,9 @@ export function createWorkoutSession(
       const replaced = replaceSetLogValues(book, stepIndex, values);
       if (!replaced.ok) return replaced;
       book = replaced.value;
+      book.entries
+        .filter((entry) => entry.stepIndex === stepIndex)
+        .forEach((entry) => journal.append({ type: 'setLog', log: entry.log }));
       if (record !== null) record = withSetLogs(record, book);
       refresh(clock.now());
       return ok(current);
@@ -216,26 +219,19 @@ export function createWorkoutSession(
       unsubscribeLifecycle();
       const now = clock.now();
       publish([lifecycleEvent('SessionDisposed', now)], now);
-      delivery = delivery
-        .then(() => dependencies.audioCuePlayer.release())
-        .then(
-          (released) => {
-            if (!released.ok) {
-              logger.warn('The workout sounds could not be released.', {
-                code: released.error.code,
-              });
-            }
-          },
-          (error: unknown) => {
-            logger.error('The workout sounds could not be released.', { cause: String(error) });
-          },
-        );
+      delivery = releaseSounds(delivery, dependencies.audioCuePlayer, logger);
       input.onDispose(delivery);
     },
   };
 
-  session.dispatch({ type: 'start' });
-  startTicking();
+  if (input.restored === null) {
+    const startedAt = clock.now();
+    journal.begin({ kind: 'timed', routine: input.routine, timeline: input.timeline, startedAt });
+    session.dispatch({ type: 'start' });
+    startTicking();
+  } else {
+    continueAtNow();
+  }
   const unsubscribeLifecycle = dependencies.appLifecycle.subscribe(onAppState);
   return Object.freeze(session);
 }

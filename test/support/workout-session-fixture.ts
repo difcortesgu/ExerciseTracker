@@ -14,9 +14,11 @@ import {
 import { BUILT_IN_STEP_KINDS, createStepKindRegistry } from '@modules/workout/domain/step-kind';
 import { createTimerEngine } from '@modules/workout/domain/timer-engine';
 import type { Timeline } from '@modules/workout/domain/timeline';
+import { replayTimedJournal } from '@modules/workout/application/resume/replay-timed-journal';
 import type { IdGenerator } from '@shared/application/id-generator';
 
 import { seconds } from '../builders/builder-support';
+import { unwrap } from './unwrap';
 import { aDemoRoutine } from '../builders/demo-routine';
 import {
   aRepsWorkStep,
@@ -31,6 +33,7 @@ import { ManualTicker } from '../fakes/manual-ticker';
 import { RecordingAudioCuePlayer } from '../fakes/recording-audio-cue-player';
 import { RecordingEventSubscriber } from '../fakes/recording-event-subscriber';
 import { RecordingLogger } from '../fakes/recording-logger';
+import { InMemoryJournalStore } from '../fakes/in-memory-journal-store';
 import { RecordingSessionRecorder } from '../fakes/recording-session-recorder';
 import { RecordingSpeechSynthesizer } from '../fakes/recording-speech-synthesizer';
 import { SequentialIdGenerator } from '../fakes/sequential-id-generator';
@@ -69,6 +72,8 @@ interface FixtureOptions {
   readonly backgroundCues?: BackgroundCuesStatus;
   readonly idGenerator?: IdGenerator;
   readonly sessionRecorder?: RecordingSessionRecorder;
+  /** The journal to write to (and to resume from with `resume()`). */
+  readonly journal?: InMemoryJournalStore;
   readonly cueSubscribers?: readonly WorkoutEventSubscriber[];
   readonly prefillChain?: readonly PrefillStrategy[];
   /** Replaces the recording `audio` as the session's sound output. */
@@ -89,6 +94,7 @@ export function aWorkoutSessionFixture(options: FixtureOptions = {}) {
   const speech = new RecordingSpeechSynthesizer();
   const cues = new RecordingEventSubscriber('Cues');
   const recorder = options.sessionRecorder ?? new RecordingSessionRecorder();
+  const journal = options.journal ?? new InMemoryJournalStore();
   const registry = createStepKindRegistry(BUILT_IN_STEP_KINDS);
   const dependencies: WorkoutSessionDependencies = {
     clock,
@@ -103,19 +109,38 @@ export function aWorkoutSessionFixture(options: FixtureOptions = {}) {
     logger,
     idGenerator: options.idGenerator ?? new SequentialIdGenerator('session'),
     sessionRecorder: recorder.record,
+    journal,
   };
   let disposals: readonly Promise<void>[] = [];
 
+  const onDispose = (settled: Promise<void>) => {
+    disposals = [...disposals, settled];
+  };
+  const routine = { id: aDemoRoutine().id, name: aDemoRoutine().name };
+
   const start = (): WorkoutSession =>
     createWorkoutSession(dependencies, {
-      routine: { id: aDemoRoutine().id, name: aDemoRoutine().name },
+      routine,
       timeline: options.timeline ?? aSessionTimeline(),
       notices: options.notices ?? [],
       backgroundCues: options.backgroundCues ?? 'off',
-      onDispose: (settled) => {
-        disposals = [...disposals, settled];
-      },
+      restored: null,
+      onDispose,
     });
+
+  /** A session restored from `journal` (a timed journal must be there) at the clock's instant. */
+  const resume = (): WorkoutSession => {
+    const stored = unwrap(journal.load());
+    if (stored?.header.kind !== 'timed') throw new Error('The fixture has no timed journal.');
+    return createWorkoutSession(dependencies, {
+      routine: stored.header.routine,
+      timeline: stored.header.timeline,
+      notices: options.notices ?? [],
+      backgroundCues: options.backgroundCues ?? 'off',
+      restored: unwrap(replayTimedJournal(dependencies, stored.header, stored.entries)),
+      onDispose,
+    });
+  };
 
   return {
     clock,
@@ -126,7 +151,9 @@ export function aWorkoutSessionFixture(options: FixtureOptions = {}) {
     speech,
     cues,
     recorder,
+    journal,
     dependencies,
+    resume,
     start,
     get disposals() {
       return disposals.length;

@@ -15,6 +15,7 @@ import { domainError } from '@shared/domain/domain-error';
 import { createKeepAwakeSubscriber } from './cues/keep-awake-subscriber';
 import { planToTimeline } from './plan-to-timeline';
 import { createStartWorkout } from './start-workout';
+import { createWorkoutSlot } from './workout-slot';
 
 const routine = aDemoRoutine();
 
@@ -38,6 +39,7 @@ function aStartWorkout(
     audioCuePlayer: audio,
     speechSynthesizer: speech,
     getWorkoutPlan: plans.getWorkoutPlan,
+    slot: createWorkoutSlot(),
   });
   return { fixture, plans, audio, speech, keepAwake, startWorkout };
 }

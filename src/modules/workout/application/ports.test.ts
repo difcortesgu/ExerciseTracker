@@ -16,6 +16,7 @@ import { StartWorkoutToken } from './start-workout';
 import { TickerToken } from './ports/ticker';
 import { WorkoutCueSubscribersToken } from './cues/workout-event-bus';
 import { PrefillChainToken, StepKindRegistryToken, TimerEngineToken } from './workout-services';
+import { WorkoutSlotToken } from './workout-slot';
 
 const TOKENS = [
   // Ports (implemented by infrastructure adapters, wired in src/core/di)
@@ -33,6 +34,7 @@ const TOKENS = [
   [TimerEngineToken, 'workout.TimerEngine'],
   [PrefillChainToken, 'workout.PrefillChain'],
   [WorkoutCueSubscribersToken, 'workout.CueSubscribers'],
+  [WorkoutSlotToken, 'workout.WorkoutSlot'],
   // Use cases (resolved by presentation)
   [StartWorkoutToken, 'workout.StartWorkout'],
   [StartQuickWorkoutToken, 'workout.StartQuickWorkout'],

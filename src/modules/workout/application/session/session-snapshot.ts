@@ -1,5 +1,5 @@
 import { toMilliseconds } from '@shared/domain/duration';
-import { parseSessionId } from '@shared/domain/ids';
+import { parseSessionId, type SessionId } from '@shared/domain/ids';
 import type { Instant } from '@shared/domain/instant';
 
 import type { EngineState, Phase, StepTiming } from '../../domain/engine-state';
@@ -105,12 +105,17 @@ export interface RecordSource {
 }
 
 /** The record of a finished workout, or `null` while it runs (S3-11, S4-06). */
+/** A new session id; an empty one from the `IdGenerator` is a programmer error. */
+export function newSessionId(next: string): SessionId {
+  const id = parseSessionId(next);
+  if (!id.ok) throw new Error('The id generator returned an empty session id.');
+  return id.value;
+}
+
 export function recordOf(source: RecordSource): SessionRecord | null {
   if (source.state.phase.name !== 'finished') return null;
-  const id = parseSessionId(source.newId());
-  if (!id.ok) throw new Error('The id generator returned an empty session id.');
   return buildSessionRecord({
-    id: id.value,
+    id: newSessionId(source.newId()),
     routine: source.routine,
     state: source.state,
     registry: source.registry,

@@ -1,8 +1,10 @@
 import { AudioCuePlayerToken } from '@modules/workout/application/ports/audio-cue-player';
 import { StartWorkoutToken } from '@modules/workout/application/start-workout';
+import { JournalStoreToken } from '@modules/workout/application/ports/journal-store';
 import { TickerToken } from '@modules/workout/application/ports/ticker';
 import { ExpoAudioCuePlayer } from '@modules/workout/infrastructure/expo-audio-cue-player';
 import { IntervalTicker } from '@modules/workout/infrastructure/interval-ticker';
+import { SqliteJournalStore } from '@modules/workout/infrastructure/sqlite-journal-store';
 import { AppLifecycleToken } from '@shared/application/app-lifecycle';
 import { ReactNativeAppLifecycle } from '@shared/infrastructure/app-state/react-native-app-lifecycle';
 
@@ -40,6 +42,7 @@ describe('createProductionContainer: workout (S3-14, S3-15, S3-21)', () => {
     );
 
     expect(container.resolve(StartWorkoutToken)).toEqual(expect.any(Function));
+    expect(container.resolve(JournalStoreToken)).toBeInstanceOf(SqliteJournalStore);
     testDatabase.close();
   });
 });

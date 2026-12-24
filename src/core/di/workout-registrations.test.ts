@@ -3,8 +3,15 @@ import { AudioCuePlayerToken } from '@modules/workout/application/ports/audio-cu
 import { HapticFeedbackToken } from '@modules/workout/application/ports/haptic-feedback';
 import { ScreenKeepAwakeToken } from '@modules/workout/application/ports/screen-keep-awake';
 import { SpeechSynthesizerToken } from '@modules/workout/application/ports/speech-synthesizer';
+import {
+  DiscardWorkoutToken,
+  FindResumableWorkoutToken,
+  ResumeWorkoutToken,
+  SaveInterruptedWorkoutToken,
+} from '@modules/workout/application/resume/resume-workout';
 import { StartWorkoutToken } from '@modules/workout/application/start-workout';
 import { SessionRecorderToken } from '@modules/workout/application/ports/session-recorder';
+import { JournalStoreToken } from '@modules/workout/application/ports/journal-store';
 import { TickerToken } from '@modules/workout/application/ports/ticker';
 import { WorkoutCueSubscribersToken } from '@modules/workout/application/cues/workout-event-bus';
 import {
@@ -29,6 +36,7 @@ import { FakeClock } from '@test/fakes/fake-clock';
 import { FakeGetWorkoutPlan } from '@test/fakes/fake-get-workout-plan';
 import { FakeScreenKeepAwake } from '@test/fakes/fake-screen-keep-awake';
 import { ManualTicker } from '@test/fakes/manual-ticker';
+import { InMemoryJournalStore } from '@test/fakes/in-memory-journal-store';
 import { RecordingSessionRecorder } from '@test/fakes/recording-session-recorder';
 import { SequentialIdGenerator } from '@test/fakes/sequential-id-generator';
 import { RecordingAudioCuePlayer } from '@test/fakes/recording-audio-cue-player';
@@ -77,7 +85,8 @@ function withFakeOutputs(container: Container) {
     .register(AudioCuePlayerToken, () => outputs.audio)
     .register(SpeechSynthesizerToken, () => outputs.speech)
     .register(HapticFeedbackToken, () => outputs.haptics)
-    .register(ScreenKeepAwakeToken, () => outputs.keepAwake);
+    .register(ScreenKeepAwakeToken, () => outputs.keepAwake)
+    .register(JournalStoreToken, () => new InMemoryJournalStore());
   return outputs;
 }
 
@@ -109,6 +118,26 @@ describe('registerWorkout (S3-21)', () => {
       'HapticCueSubscriber',
       'KeepAwakeSubscriber',
     ]);
+  });
+
+  it('offers the workout in progress for resuming, in the slot StartWorkout uses', async () => {
+    const container = createWorkoutContainer();
+    withFakeOutputs(container);
+    expect(await container.resolve(FindResumableWorkoutToken)()).toEqual({ ok: true, value: null });
+
+    const session = unwrap(await container.resolve(StartWorkoutToken)(aDemoRoutine().id));
+
+    expect(unwrap(await container.resolve(FindResumableWorkoutToken)())).toMatchObject({
+      kind: 'timed',
+    });
+    expect(await container.resolve(ResumeWorkoutToken)()).toMatchObject({
+      error: { code: 'workout.alreadyRunning' },
+    });
+    session.dispose();
+    unwrap(await container.resolve(DiscardWorkoutToken)());
+    expect(await container.resolve(SaveInterruptedWorkoutToken)()).toMatchObject({
+      error: { code: 'workout.noJournal' },
+    });
   });
 
   it('starts a workout whose cues reach every output', async () => {

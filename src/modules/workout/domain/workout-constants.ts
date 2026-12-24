@@ -21,3 +21,9 @@ export const MAX_LOGGED_REPS = 999;
 export const RPE_MIN = 1;
 export const RPE_MAX = 10;
 export const RPE_STEP = 0.5;
+
+/** A journal older than this is not resumed but offered for saving as ended early (Q6). */
+export const RESUME_LIMIT: Duration = durationConstant(12 * 60 * 60);
+
+/** Lock-screen notifications scheduled when the app goes to the background (Q8). */
+export const NOTIFICATION_WINDOW = 50;

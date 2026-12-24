@@ -6,12 +6,27 @@ import { HapticFeedbackToken } from '@modules/workout/application/ports/haptic-f
 import { createKeepAwakeSubscriber } from '@modules/workout/application/cues/keep-awake-subscriber';
 import { ScreenKeepAwakeToken } from '@modules/workout/application/ports/screen-keep-awake';
 import { SpeechSynthesizerToken } from '@modules/workout/application/ports/speech-synthesizer';
+import {
+  createDiscardWorkout,
+  createFindResumableWorkout,
+  createResumeWorkout,
+} from '@modules/workout/application/resume/resume-use-cases';
+import {
+  DiscardWorkoutToken,
+  FindResumableWorkoutToken,
+  ResumeWorkoutToken,
+  SaveInterruptedWorkoutToken,
+} from '@modules/workout/application/resume/resume-workout';
+import { createSaveInterruptedWorkout } from '@modules/workout/application/resume/save-interrupted-workout';
+import type { WorkoutSessionDependencies } from '@modules/workout/application/session/workout-session';
 import { createStartWorkout, StartWorkoutToken } from '@modules/workout/application/start-workout';
+import { createWorkoutSlot, WorkoutSlotToken } from '@modules/workout/application/workout-slot';
 import {
   withErrorIsolation,
   withStaleEventFilter,
 } from '@modules/workout/application/cues/subscriber-decorators';
 import { SessionRecorderToken } from '@modules/workout/application/ports/session-recorder';
+import { JournalStoreToken } from '@modules/workout/application/ports/journal-store';
 import { TickerToken } from '@modules/workout/application/ports/ticker';
 import { createVoiceCueSubscriber } from '@modules/workout/application/cues/voice-cue-subscriber';
 import { WorkoutCueSubscribersToken } from '@modules/workout/application/cues/workout-event-bus';
@@ -34,6 +49,8 @@ import { ExpoHapticFeedback } from '@modules/workout/infrastructure/expo-haptic-
 import { ExpoScreenKeepAwake } from '@modules/workout/infrastructure/expo-screen-keep-awake';
 import { ExpoSpeechSynthesizer } from '@modules/workout/infrastructure/expo-speech-synthesizer';
 import { IntervalTicker } from '@modules/workout/infrastructure/interval-ticker';
+import { SqliteJournalStore } from '@modules/workout/infrastructure/sqlite-journal-store';
+import { SqliteDatabaseToken } from '@shared/infrastructure/db/sqlite-database';
 import { AppLifecycleToken } from '@shared/application/app-lifecycle';
 import { ClockToken } from '@shared/application/clock';
 import { IdGeneratorToken } from '@shared/application/id-generator';
@@ -53,14 +70,18 @@ export function registerWorkout(container: Container): Container {
   return registerWorkoutUseCases(registerWorkoutServices(registerCueAdapters(container)));
 }
 
-/** Ports → Expo adapters (**Adapter**); tests override these tokens with fakes. */
+/** Ports → Expo and SQLite adapters (**Adapter**); tests override these tokens with fakes. */
 function registerCueAdapters(container: Container): Container {
   return container
     .register(AudioCuePlayerToken, () => new ExpoAudioCuePlayer(CUE_SOUND_ASSETS))
     .register(SpeechSynthesizerToken, () => new ExpoSpeechSynthesizer(CUE_VOICE_LANGUAGE))
     .register(HapticFeedbackToken, () => new ExpoHapticFeedback())
     .register(ScreenKeepAwakeToken, () => new ExpoScreenKeepAwake())
-    .register(TickerToken, () => new IntervalTicker(DISPLAY_TICK_INTERVAL));
+    .register(TickerToken, () => new IntervalTicker(DISPLAY_TICK_INTERVAL))
+    .register(
+      JournalStoreToken,
+      (resolver) => new SqliteJournalStore(resolver.resolve(SqliteDatabaseToken)),
+    );
 }
 
 /**
@@ -89,25 +110,50 @@ function registerWorkoutServices(container: Container): Container {
       createTimerEngine(resolver.resolve(StepKindRegistryToken)),
     )
     .register(PrefillChainToken, () => DEFAULT_PREFILL_CHAIN)
+    .register(WorkoutSlotToken, () => createWorkoutSlot())
     .register(WorkoutCueSubscribersToken, cueSubscribers);
 }
 
+/** Everything a session needs, shared by the use cases that create one. */
+function sessionDependencies(resolver: Resolver): WorkoutSessionDependencies {
+  return {
+    clock: resolver.resolve(ClockToken),
+    ticker: resolver.resolve(TickerToken),
+    appLifecycle: resolver.resolve(AppLifecycleToken),
+    engine: resolver.resolve(TimerEngineToken),
+    registry: resolver.resolve(StepKindRegistryToken),
+    prefillChain: resolver.resolve(PrefillChainToken),
+    cueSubscribers: resolver.resolve(WorkoutCueSubscribersToken),
+    audioCuePlayer: resolver.resolve(AudioCuePlayerToken),
+    speechSynthesizer: resolver.resolve(SpeechSynthesizerToken),
+    logger: resolver.resolve(LoggerToken),
+    idGenerator: resolver.resolve(IdGeneratorToken),
+    sessionRecorder: resolver.resolve(SessionRecorderToken),
+    journal: resolver.resolve(JournalStoreToken),
+  };
+}
+
+/** The use cases that take the one-workout slot share it (A2); resume and discard (S4-09). */
 function registerWorkoutUseCases(container: Container): Container {
-  return container.register(StartWorkoutToken, (resolver) =>
-    createStartWorkout({
-      clock: resolver.resolve(ClockToken),
-      ticker: resolver.resolve(TickerToken),
-      appLifecycle: resolver.resolve(AppLifecycleToken),
-      engine: resolver.resolve(TimerEngineToken),
-      registry: resolver.resolve(StepKindRegistryToken),
-      prefillChain: resolver.resolve(PrefillChainToken),
-      cueSubscribers: resolver.resolve(WorkoutCueSubscribersToken),
-      audioCuePlayer: resolver.resolve(AudioCuePlayerToken),
-      speechSynthesizer: resolver.resolve(SpeechSynthesizerToken),
-      logger: resolver.resolve(LoggerToken),
-      idGenerator: resolver.resolve(IdGeneratorToken),
-      sessionRecorder: resolver.resolve(SessionRecorderToken),
-      getWorkoutPlan: resolver.resolve(GetWorkoutPlanToken),
-    }),
-  );
+  const withSlot = (resolver: Resolver) => ({
+    ...sessionDependencies(resolver),
+    slot: resolver.resolve(WorkoutSlotToken),
+  });
+  return container
+    .register(StartWorkoutToken, (resolver) =>
+      createStartWorkout({
+        ...withSlot(resolver),
+        getWorkoutPlan: resolver.resolve(GetWorkoutPlanToken),
+      }),
+    )
+    .register(FindResumableWorkoutToken, (resolver) =>
+      createFindResumableWorkout(sessionDependencies(resolver)),
+    )
+    .register(ResumeWorkoutToken, (resolver) => createResumeWorkout(withSlot(resolver)))
+    .register(DiscardWorkoutToken, (resolver) =>
+      createDiscardWorkout(sessionDependencies(resolver)),
+    )
+    .register(SaveInterruptedWorkoutToken, (resolver) =>
+      createSaveInterruptedWorkout(sessionDependencies(resolver)),
+    );
 }

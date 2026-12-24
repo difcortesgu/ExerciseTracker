@@ -9,11 +9,13 @@ import { createGetWorkoutPlan } from '@modules/routines/application/get-workout-
 import { WorkoutPlayerScreen, WorkoutScreen } from '@modules/workout';
 import { registerHistory } from '@core/di/history-registrations';
 import { SessionRepositoryToken } from '@modules/history/application/session-repository';
+import { InMemoryJournalStore } from '@test/fakes/in-memory-journal-store';
 import { InMemorySessionRepository } from '@test/fakes/in-memory-session-repository';
 import { AudioCuePlayerToken } from '@modules/workout/application/ports/audio-cue-player';
 import { HapticFeedbackToken } from '@modules/workout/application/ports/haptic-feedback';
 import { ScreenKeepAwakeToken } from '@modules/workout/application/ports/screen-keep-awake';
 import { SpeechSynthesizerToken } from '@modules/workout/application/ports/speech-synthesizer';
+import { JournalStoreToken } from '@modules/workout/application/ports/journal-store';
 import { TickerToken } from '@modules/workout/application/ports/ticker';
 import { ClockToken } from '@shared/application/clock';
 import { AppLifecycleToken } from '@shared/application/app-lifecycle';
@@ -71,8 +73,10 @@ export async function workoutHarness() {
       }),
     );
   const sessions = new InMemorySessionRepository();
+  const journal = new InMemoryJournalStore();
   registerHistory(container).register(SessionRepositoryToken, () => sessions);
   registerWorkout(container)
+    .register(JournalStoreToken, () => journal)
     .register(TickerToken, () => ticker)
     .register(AppLifecycleToken, () => lifecycle)
     .register(AudioCuePlayerToken, () => audio)
@@ -99,6 +103,7 @@ export async function workoutHarness() {
     container,
     clock,
     sessions,
+    journal,
     ticker,
     lifecycle,
     audio,

@@ -48,6 +48,8 @@ export type { CompletedSetLogEntry, SetLogEntry };
 
 /**
  * `voiceUnavailable`: no voice for the cue language; `soundUnavailable`: beeps could not load;
- * `lockScreenCuesRanOut`: the scheduled notifications ended before the return (window, Q8).
+ * `lockScreenCuesRanOut`: the scheduled notifications ended before the return (window, Q8);
+ * `progressNotSaved`: the journal could not be written, so a killed app cannot resume (S4-09).
  */
-export type WorkoutNotice = 'voiceUnavailable' | 'soundUnavailable' | 'lockScreenCuesRanOut';
+export type WorkoutNotice =
+  'voiceUnavailable' | 'soundUnavailable' | 'lockScreenCuesRanOut' | 'progressNotSaved';
