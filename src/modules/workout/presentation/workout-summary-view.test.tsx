@@ -17,8 +17,9 @@ async function renderSummary(overrides: Partial<WorkoutSummaryViewProps> = {}) {
       { key: '5', title: 'Squats, set 1/3', detail: '12 reps · 60 kg · RPE 8', skipped: false },
       { key: '8', title: 'Squats, set 2/3', detail: 'Skipped', skipped: true },
     ],
-    note: 'Workouts are saved to your history from the next update',
-    onEditSet: jest.fn(),
+    save: { status: 'saved', text: 'Saved to your history' },
+    onRetry: jest.fn(),
+    onViewHistory: jest.fn(),
     onDone: jest.fn(),
     ...overrides,
   };
@@ -45,28 +46,37 @@ describe('WorkoutSummaryView', () => {
   it('lists every set with its values, skipped sets marked', async () => {
     await renderSummary();
 
-    expect(
-      screen.getByRole('button', { name: 'Squats, set 1/3: 12 reps · 60 kg · RPE 8' }),
-    ).toBeOnTheScreen();
-    expect(screen.getByRole('button', { name: 'Squats, set 2/3: Skipped' })).toBeOnTheScreen();
+    expect(screen.getByLabelText('Squats, set 1/3: 12 reps · 60 kg · RPE 8')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Squats, set 2/3: Skipped')).toBeOnTheScreen();
   });
 
-  it('opens a set for editing when it is tapped', async () => {
+  it('shows a saved workout with View in History and Done', async () => {
     const props = await renderSummary();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Pushups, set 1/3: 15 reps' }));
-
-    expect(props.onEditSet).toHaveBeenCalledWith('2');
-  });
-
-  it('shows the note about saving and a Done button', async () => {
-    const props = await renderSummary();
-
-    expect(
-      screen.getByText('Workouts are saved to your history from the next update'),
-    ).toBeOnTheScreen();
+    expect(screen.getByText('Saved to your history')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'View in History' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    expect(props.onViewHistory).toHaveBeenCalledTimes(1);
     expect(props.onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows saving without a way to open the history yet', async () => {
+    await renderSummary({ save: { status: 'saving', text: 'Saving to your history' } });
+
+    expect(screen.getByText('Saving to your history')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'View in History' })).not.toBeOnTheScreen();
+  });
+
+  it('offers Retry when saving failed, keeping the summary', async () => {
+    const props = await renderSummary({
+      save: { status: 'failed', text: 'This workout could not be saved.' },
+    });
+
+    expect(screen.getByText('This workout could not be saved.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'View in History' })).not.toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Retry' }));
+    expect(props.onRetry).toHaveBeenCalledTimes(1);
   });
 
   it('says so when no set was logged', async () => {

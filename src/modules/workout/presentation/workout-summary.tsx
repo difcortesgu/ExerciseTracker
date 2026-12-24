@@ -1,62 +1,55 @@
-import { useState, type ReactElement } from 'react';
+import type { ReactElement } from 'react';
 
 import type { UnitPreferences } from '@modules/settings';
-import type { Result } from '@shared/domain/result';
+import type { SessionId } from '@shared/domain/ids';
 
-import type { LogSetError } from '../application/workout-errors';
-import type {
-  CompletedSetLogEntry,
-  WorkoutSnapshot,
-} from '../application/session/workout-snapshot';
-import type { SetLogValues } from '../domain/set-log';
+import type { SessionSaveState } from '../application/session/session-save-state';
+import type { WorkoutSnapshot } from '../application/session/workout-snapshot';
 
-import { PlayerLogSheet } from './player-log-sheet';
 import { setDetail, setTitle, summaryTotals } from './player-texts';
-import { WorkoutSummaryView, type SummarySet } from './workout-summary-view';
+import { WorkoutSummaryView, type SummarySave, type SummarySet } from './workout-summary-view';
 
 const COMPLETED = 'Completed';
 const ENDED_EARLY = 'Ended early';
-const HISTORY_NOTE = 'Workouts are saved to your history from the next update';
+
+/** What to tell about the save; a workout without a save state yet reads as being saved. */
+function saveText(save: SessionSaveState | null): SummarySave {
+  switch (save?.status) {
+    case 'saved':
+      return { status: 'saved', text: 'Saved to your history' };
+    case 'failed':
+      return { status: 'failed', text: 'This workout could not be saved.' };
+    default:
+      return { status: 'saving', text: 'Saving to your history' };
+  }
+}
 
 export interface WorkoutSummaryProps {
   /** A finished snapshot: `record` is present. */
   readonly snapshot: WorkoutSnapshot;
   readonly units: UnitPreferences;
-  readonly onSave: (stepIndex: number, values: SetLogValues) => Result<unknown, LogSetError>;
+  /** `WorkoutSession.retrySave`. */
+  readonly onRetry: () => void;
+  /** Opens the saved session in the History (only offered once saved). */
+  readonly onViewHistory: (sessionId: SessionId) => void;
   readonly onDone: () => void;
 }
 
 /**
- * Summary of the finished workout (S3-20): totals and sets from the snapshot's record, a tap on a
- * logged set edits it with the same sheet and validation as during the workout. Skipped sets are
- * shown but have nothing to edit.
+ * Summary of the finished workout (S3-20, S4-20): totals and sets from the snapshot's record, how
+ * saving to the history went (Retry on failure) and, once saved, a link to the session in the
+ * History, where sets are corrected through `UpdateSetLog` (workout never imports history, so the
+ * saved record is edited there, not here).
  */
 export function WorkoutSummary({
   snapshot,
   units,
-  onSave,
+  onRetry,
+  onViewHistory,
   onDone,
 }: WorkoutSummaryProps): ReactElement | null {
-  const [editing, setEditing] = useState<number | null>(null);
-  const { record } = snapshot;
+  const { record, save } = snapshot;
   if (record === null) return null;
-
-  const editedEntry = snapshot.setLogs.find(
-    (entry): entry is CompletedSetLogEntry =>
-      entry.stepIndex === editing && entry.log.status === 'completed',
-  );
-  if (editedEntry !== undefined) {
-    return (
-      <PlayerLogSheet
-        key={editedEntry.stepIndex}
-        entry={editedEntry}
-        units={units}
-        onSave={onSave}
-        onSaved={() => setEditing(null)}
-        onClose={() => setEditing(null)}
-      />
-    );
-  }
 
   const sets: readonly SummarySet[] = snapshot.setLogs.map((entry) => ({
     key: String(entry.stepIndex),
@@ -64,10 +57,6 @@ export function WorkoutSummary({
     detail: setDetail(entry, units),
     skipped: entry.log.status === 'skipped',
   }));
-  const edit = (key: string) => {
-    const entry = snapshot.setLogs.find((candidate) => String(candidate.stepIndex) === key);
-    if (entry?.log.status === 'completed') setEditing(entry.stepIndex);
-  };
 
   return (
     <WorkoutSummaryView
@@ -75,8 +64,9 @@ export function WorkoutSummary({
       outcome={record.endReason === 'completed' ? COMPLETED : ENDED_EARLY}
       totals={summaryTotals(record.durations)}
       sets={sets}
-      note={HISTORY_NOTE}
-      onEditSet={edit}
+      save={saveText(save)}
+      onRetry={onRetry}
+      onViewHistory={() => (save?.status === 'saved' ? onViewHistory(save.sessionId) : undefined)}
       onDone={onDone}
     />
   );

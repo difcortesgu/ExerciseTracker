@@ -25,6 +25,8 @@ export interface WorkoutPlayer {
   readonly done: () => void;
   readonly endWorkout: () => void;
   readonly saveSet: (stepIndex: number, values: SetLogValues) => Result<unknown, LogSetError>;
+  /** Saves the finished workout again after a failure (S4-20). */
+  readonly retrySave: () => void;
   readonly closeLogSheet: () => void;
   /** Sets with values (skipped ones are not counted), for "End workout? Your n logged sets…". */
   readonly loggedSetCount: number;
@@ -55,6 +57,7 @@ export function useWorkoutPlayer(session: WorkoutSession): WorkoutPlayer {
     (stepIndex: number, values: SetLogValues) => session.logSet(stepIndex, values),
     [session],
   );
+  const retrySave = useCallback(() => session.retrySave(), [session]);
   const closeLogSheet = useCallback(() => session.closeLogSheet(), [session]);
 
   const allowed = (control: keyof EnabledControls) => snapshot.allowedCommands.has(control);
@@ -76,6 +79,7 @@ export function useWorkoutPlayer(session: WorkoutSession): WorkoutPlayer {
     done: send('done'),
     endWorkout: send('end'),
     saveSet,
+    retrySave,
     closeLogSheet,
     loggedSetCount: snapshot.setLogs.filter(({ log }) => log.status === 'completed').length,
     refusal,

@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, type ReactElement } from 'react';
 import { AccessibilityInfo, ScrollView } from 'react-native';
 
@@ -24,6 +24,7 @@ import { StepDisplay } from './step-display';
 import { useBackToWorkoutTab } from './use-back-to-workout-tab';
 import { useStartedWorkout } from './use-started-workout';
 import { useWorkoutPlayer, type WorkoutPlayer } from './use-workout-player';
+import { workoutRoutes } from './workout-routes';
 import { WorkoutSummary } from './workout-summary';
 
 const NOTICE_TEXTS: Readonly<Record<WorkoutNotice, string>> = {
@@ -93,6 +94,7 @@ function RunningPlayer({
 function StartedPlayer({ session }: { readonly session: WorkoutSession }): ReactElement {
   const player = useWorkoutPlayer(session);
   const leaveToTab = useBackToWorkoutTab();
+  const router = useRouter();
   const { snapshot } = player;
   const guard = useLeaveConfirmation({
     shouldConfirm: snapshot.record === null,
@@ -112,7 +114,10 @@ function StartedPlayer({ session }: { readonly session: WorkoutSession }): React
         <WorkoutSummary
           snapshot={snapshot}
           units={player.units}
-          onSave={player.saveSet}
+          onRetry={player.retrySave}
+          onViewHistory={(sessionId) =>
+            guard.leaveWith(() => router.replace(workoutRoutes.session(sessionId)))
+          }
           onDone={() => guard.leaveWith(leaveToTab)}
         />
       ) : null}

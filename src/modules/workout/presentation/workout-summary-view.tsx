@@ -1,5 +1,5 @@
 import type { ReactElement } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
 import { BodyText, Button, Heading, Subheading, useTheme } from '@shared/ui';
 
@@ -17,29 +17,38 @@ export interface SummarySet {
   readonly skipped: boolean;
 }
 
+/** How saving the workout to the history is going (S4-20) and what to tell about it. */
+export interface SummarySave {
+  readonly status: 'saving' | 'saved' | 'failed';
+  readonly text: string;
+}
+
 export interface WorkoutSummaryViewProps {
   readonly routineName: string;
   /** "Completed" or "Ended early". */
   readonly outcome: string;
   readonly totals: readonly SummaryTotal[];
   readonly sets: readonly SummarySet[];
-  /** "Workouts are saved to your history from the next update". */
-  readonly note: string;
-  readonly onEditSet: (key: string) => void;
+  readonly save: SummarySave;
+  /** Saves again after a failure. */
+  readonly onRetry: () => void;
+  /** Opens the saved session, where sets are corrected or deleted (`UpdateSetLog`). */
+  readonly onViewHistory: () => void;
   readonly onDone: () => void;
 }
 
-/** The summary rows (S3-20) with plain view props: totals, tappable set rows, note and Done. */
+/** The summary rows (S3-20) with plain view props: totals, set rows, how saving went (Retry, View in History) and Done. */
 export function WorkoutSummaryView({
   routineName,
   outcome,
   totals,
   sets,
-  note,
-  onEditSet,
+  save,
+  onRetry,
+  onViewHistory,
   onDone,
 }: WorkoutSummaryViewProps): ReactElement {
-  const { colors, spacing, shape, interaction, typography } = useTheme();
+  const { colors, spacing, shape, typography } = useTheme();
   return (
     <View style={{ flex: 1, gap: spacing.medium }}>
       <Heading>{routineName}</Heading>
@@ -59,14 +68,11 @@ export function WorkoutSummaryView({
         <Subheading>Sets</Subheading>
         {sets.length === 0 ? <BodyText>No sets were logged.</BodyText> : null}
         {sets.map((set) => (
-          <Pressable
+          <View
             key={set.key}
-            accessibilityRole="button"
+            accessible
             accessibilityLabel={`${set.title}: ${set.detail}`}
-            onPress={() => onEditSet(set.key)}
             style={{
-              minHeight: interaction.minTouchTargetSize,
-              justifyContent: 'center',
               padding: spacing.small,
               borderRadius: shape.cornerRadius,
               borderWidth: shape.borderWidth,
@@ -83,10 +89,16 @@ export function WorkoutSummaryView({
             >
               {set.detail}
             </Text>
-          </Pressable>
+          </View>
         ))}
-        <BodyText tone="textMuted">{note}</BodyText>
+        <BodyText tone="textMuted">{save.text}</BodyText>
+        {save.status === 'failed' ? (
+          <Button label="Retry" variant="secondary" onPress={onRetry} />
+        ) : null}
       </ScrollView>
+      {save.status === 'saved' ? (
+        <Button label="View in History" variant="secondary" onPress={onViewHistory} />
+      ) : null}
       <Button label="Done" onPress={onDone} />
     </View>
   );

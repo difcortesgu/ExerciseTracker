@@ -1,5 +1,5 @@
 import '@test/support/routine-animation-harness';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { act, cleanup, fireEvent, renderRouter, screen, within } from 'expo-router/testing-library';
 import { AccessibilityInfo, Text } from 'react-native';
 
@@ -14,7 +14,13 @@ import {
   aSkippedSetLog,
 } from '@test/builders/set-log.builder';
 import { aRepsWorkStep, aRound } from '@test/builders/timeline.builder';
-import { aWorkoutRecord, aWorkoutSnapshot } from '@test/builders/workout-snapshot.builder';
+import {
+  aSessionSaveFailure,
+  aWorkoutRecord,
+  aWorkoutSnapshot,
+} from '@test/builders/workout-snapshot.builder';
+import { parseSessionId } from '@shared/domain/ids';
+import { unwrap } from '@test/support/unwrap';
 import { FakeWorkoutSession } from '@test/fakes/fake-workout-session';
 import { withRoutineContainer } from '@test/support/routine-app-harness';
 
@@ -38,10 +44,19 @@ async function openPlayer(
     .register(StartWorkoutToken, () => startWorkout)
     .register(GetUnitPreferencesToken, () => () => Promise.resolve(ok(units)));
   await renderRouter(
-    { index: () => <Text>Workout tab</Text>, 'workout/[routineId]': WorkoutPlayerScreen },
+    {
+      index: () => <Text>Workout tab</Text>,
+      'workout/[routineId]': WorkoutPlayerScreen,
+      'history/[sessionId]': () => <SessionStandIn />,
+    },
     { initialUrl: '/', wrapper: withRoutineContainer(container) },
   );
   await act(() => router.push('/workout/demo'));
+}
+
+function SessionStandIn() {
+  const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
+  return <Text>{`Session ${sessionId}`}</Text>;
 }
 
 const press = async (name: string | RegExp) =>
@@ -64,7 +79,11 @@ describe('WorkoutPlayerScreen — loading and failures (S3-16, S3-17)', () => {
         () => () => Promise.resolve(ok({ weight: 'kg', distance: 'metric' } as const)),
       );
     await renderRouter(
-      { index: () => <Text>Workout tab</Text>, 'workout/[routineId]': WorkoutPlayerScreen },
+      {
+        index: () => <Text>Workout tab</Text>,
+        'workout/[routineId]': WorkoutPlayerScreen,
+        'history/[sessionId]': () => <SessionStandIn />,
+      },
       { initialUrl: '/workout/demo', wrapper: withRoutineContainer(container) },
     );
 
@@ -326,15 +345,8 @@ describe('WorkoutPlayerScreen — the summary (S3-20)', () => {
     expect(screen.getByText('Completed')).toBeOnTheScreen();
     expect(screen.getByLabelText('Total time 8 min')).toBeOnTheScreen();
     expect(screen.getByLabelText('Paused time 10 s')).toBeOnTheScreen();
-    expect(
-      screen.getByRole('button', { name: 'Bodyweight Squat, Round 1/3: 12 reps · RPE 8' }),
-    ).toBeOnTheScreen();
-    expect(
-      screen.getByRole('button', { name: 'Bodyweight Squat, Round 1/3: Skipped' }),
-    ).toBeOnTheScreen();
-    expect(
-      screen.getByText('Workouts are saved to your history from the next update'),
-    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('Bodyweight Squat, Round 1/3: 12 reps · RPE 8')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Bodyweight Squat, Round 1/3: Skipped')).toBeOnTheScreen();
   });
 
   it('says "Ended early" for an ended workout', async () => {
@@ -343,35 +355,39 @@ describe('WorkoutPlayerScreen — the summary (S3-20)', () => {
     expect(await screen.findByText('Ended early')).toBeOnTheScreen();
   });
 
-  it('edits a set with the same fields and stores it', async () => {
-    const session = new FakeWorkoutSession(finished('completed'));
-    await openPlayer(session);
-
-    await press('Bodyweight Squat, Round 1/3: 12 reps · RPE 8');
-    await fireEvent.changeText(await screen.findByLabelText('Reps'), '11');
-    await press('Save');
-
-    expect(session.loggedSets[0]).toMatchObject({ stepIndex: 3, values: { reps: 11, rpe: 8 } });
-    expect(screen.queryByLabelText('Log set')).not.toBeOnTheScreen();
-  });
-
-  it('closes the editor without storing on Close', async () => {
-    const session = new FakeWorkoutSession(finished('completed'));
-    await openPlayer(session);
-
-    await press('Bodyweight Squat, Round 1/3: 12 reps · RPE 8');
-    await press('Close');
-
-    expect(session.loggedSets).toEqual([]);
-    expect(screen.queryByLabelText('Log set')).not.toBeOnTheScreen();
-  });
-
-  it('does not open an editor for a skipped set', async () => {
+  it('says the workout is being saved, without a link to the history yet', async () => {
     await openPlayer(new FakeWorkoutSession(finished('completed')));
 
-    await press('Bodyweight Squat, Round 1/3: Skipped');
+    expect(await screen.findByText('Saving to your history')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'View in History' })).not.toBeOnTheScreen();
+  });
 
-    expect(screen.queryByLabelText('Log set')).not.toBeOnTheScreen();
+  it('shows the saved workout and opens it in the History', async () => {
+    const snapshot = aWorkoutSnapshot()
+      .finished()
+      .withSave({ status: 'saved', sessionId: unwrap(parseSessionId('saved-1')) })
+      .build();
+    await openPlayer(new FakeWorkoutSession(snapshot));
+
+    expect(await screen.findByText('Saved to your history')).toBeOnTheScreen();
+    await press('View in History');
+
+    expect(await screen.findByText('Session saved-1')).toBeOnTheScreen();
+  });
+
+  it('keeps the summary, says saving failed and retries on Retry', async () => {
+    const session = new FakeWorkoutSession(
+      aWorkoutSnapshot()
+        .finished()
+        .withSave({ status: 'failed', error: aSessionSaveFailure() })
+        .build(),
+    );
+    await openPlayer(session);
+
+    expect(await screen.findByText('This workout could not be saved.')).toBeOnTheScreen();
+    await press('Retry');
+
+    expect(session.saveRetries).toBe(1);
   });
 
   it('returns to the Workout tab on Done', async () => {
