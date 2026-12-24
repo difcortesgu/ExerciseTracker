@@ -32,7 +32,13 @@ export function PlayerLogSheet({
   onSaved,
   onClose,
 }: PlayerLogSheetProps): ReactElement {
-  const form = useSetLogForm({ entry, units, onSave, onSaved });
+  const form = useSetLogForm({
+    fields: entry.fields,
+    values: entry.log.status === 'completed' ? entry.log.values : null,
+    units,
+    onSave: (values) => onSave(entry.stepIndex, values),
+    onSaved,
+  });
   return (
     <>
       <SetLogSheet

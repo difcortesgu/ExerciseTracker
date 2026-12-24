@@ -58,7 +58,8 @@ stub files listed in `docs/sprints/sprint-4.md` "Interfaces"; this ADR records w
 
 - **New edges:** `history → workout` (record and set-log types, `validateSetLogValues` /
   `loggedFieldsOf` reused by `UpdateSetLog`: one validation, DoD 4) and `history → exercises`
-  (names and tracked metrics through `GetExerciseReferences`). `workout → history` is **not**
+  (names and tracked metrics through `GetExerciseReferences`), and `history → settings` (unit
+  preferences in the session detail; added 2026-12-23 during Phase 2). `workout → history` is **not**
   allowed (cycle).
 - Workout still has to save sessions and read the last one. It declares two consumer-side ports
   in `workout/application/ports/`: `SessionRecorder` and `LastSessionLookup` (function types,
@@ -221,5 +222,5 @@ added with their first outside consumer and removed with the last. `workout/inde
 - A killed workout costs nothing but the time to replay; a journal write is synchronous.
 - Lock-screen cues depend on Android delivering notifications on time; the S4-23 trial decides
   (ADR-002 §7). They are opt-in, so the default experience never prompts.
-- `workout` gains ports but no new module edge; `history` depends on `workout` and `exercises`.
+- `workout` gains ports but no new module edge; `history` depends on `workout`, `exercises` and `settings`.
 - Open: exact notification lateness (S4-23); whether Doze defers them on the user's phone.

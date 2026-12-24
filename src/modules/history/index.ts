@@ -9,3 +9,7 @@
  * - Phase 2 (Sprint 4): ui-dev adds the History screens in the presentation section (for the
  *   `app/` routes). Sprint 5: `SessionChanges` / `SessionChanged` for stats.
  */
+
+// Presentation: the History tab (S4-16) and the session detail (S4-17)
+export { HistoryScreen } from './presentation/history-screen';
+export { SessionDetailScreen } from './presentation/session-detail-screen';

@@ -6,7 +6,7 @@ import { lightTheme } from '@shared/ui';
 
 import { AppTabs } from './app-tabs';
 
-const TAB_NAMES = ['Workout', 'Routines', 'Exercises', 'Progress', 'Settings'] as const;
+const TAB_NAMES = ['Workout', 'History', 'Routines', 'Exercises', 'Progress', 'Settings'] as const;
 
 function placeholder(name: string) {
   return function PlaceholderRoute() {
@@ -19,6 +19,7 @@ async function renderTabs(): Promise<void> {
     {
       '(tabs)/_layout': AppTabs,
       '(tabs)/index': placeholder('Workout'),
+      '(tabs)/history': placeholder('History'),
       '(tabs)/routines': placeholder('Routines'),
       '(tabs)/exercises': placeholder('Exercises'),
       '(tabs)/progress': placeholder('Progress'),
@@ -29,7 +30,7 @@ async function renderTabs(): Promise<void> {
 }
 
 describe('AppTabs', () => {
-  it('shows exactly five tabs in the agreed order', async () => {
+  it('shows exactly six tabs in the agreed order', async () => {
     await renderTabs();
 
     const tabLabels = screen
