@@ -25,7 +25,7 @@ async function native(operation: 'schedule' | 'cancel', run: () => Promise<unkno
 /**
  * **Adapter** (S4-12, ADR-007 §5): `NotificationScheduler` on expo-notifications. Local
  * notifications with date triggers at the exact instants, on the high-importance channel with
- * sound and vibration; `cancelAll` cancels the pending ones and dismisses the delivered ones (the
+ * sound and vibration, scheduled in parallel once the channel exists; `cancelAll` cancels the pending ones and dismisses the delivered ones (the
  * app has no others). Local notifications work in Expo Go on Android (only remote push was
  * removed). Never throws.
  */
@@ -39,16 +39,22 @@ export class ExpoNotificationScheduler implements NotificationScheduler {
     const now = this.clock.now();
     return native('schedule', async () => {
       await this.channel.ensure();
-      for (const notification of notifications.filter(({ at }) => at > now)) {
-        await Notifications.scheduleNotificationAsync({
-          content: { title: notification.title, body: notification.body, sound: true },
-          trigger: {
-            type: Notifications.SchedulableTriggerInputTypes.DATE,
-            date: notification.at,
-            channelId: WORKOUT_CUES_CHANNEL_ID,
-          },
-        });
-      }
+      // All at once (R5): the triggers are absolute, so order does not matter, and a sequential
+      // loop may be cut short when Android suspends JS while the app goes to the background.
+      await Promise.all(
+        notifications
+          .filter(({ at }) => at > now)
+          .map((notification) =>
+            Notifications.scheduleNotificationAsync({
+              content: { title: notification.title, body: notification.body, sound: true },
+              trigger: {
+                type: Notifications.SchedulableTriggerInputTypes.DATE,
+                date: notification.at,
+                channelId: WORKOUT_CUES_CHANNEL_ID,
+              },
+            }),
+          ),
+      );
     });
   }
 

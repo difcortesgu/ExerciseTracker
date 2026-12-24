@@ -58,6 +58,8 @@ interface StandInState {
   delivered: number;
   permission: PermissionLike;
   dialogAnswer: 'granted' | 'denied';
+  /** While set, `scheduleNotificationAsync` resolves only once it settles (`holdSchedules`). */
+  scheduleGate: Promise<void> | null;
 }
 
 const state: StandInState = {
@@ -68,6 +70,7 @@ const state: StandInState = {
   delivered: 0,
   permission: permissionOf('undetermined', true),
   dialogAnswer: 'granted',
+  scheduleGate: null,
 };
 
 function call(method: Method): void {
@@ -86,6 +89,7 @@ export const expoNotifications = {
     state.delivered = 0;
     state.permission = permissionOf('undetermined', true);
     state.dialogAnswer = 'granted';
+    state.scheduleGate = null;
   },
   get calls(): readonly Method[] {
     return state.calls;
@@ -110,6 +114,20 @@ export const expoNotifications = {
   answerDialogWith(answer: 'granted' | 'denied'): void {
     state.dialogAnswer = answer;
   },
+  /**
+   * `scheduleNotificationAsync` calls are recorded at once but resolve only after the returned
+   * `release()`: shows whether an adapter waits for one call before issuing the next.
+   */
+  holdSchedules(): () => void {
+    let release = (): void => undefined;
+    state.scheduleGate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    return () => {
+      state.scheduleGate = null;
+      release();
+    };
+  },
   /** A notification was shown (dismissed by `dismissAllNotificationsAsync`). */
   deliver(): void {
     state.delivered += 1;
@@ -128,6 +146,7 @@ export async function setNotificationChannelAsync(
 export async function scheduleNotificationAsync(request: RequestLike): Promise<string> {
   call('scheduleNotificationAsync');
   state.requests.push(request);
+  await state.scheduleGate;
   return `request-${state.requests.length}`;
 }
 

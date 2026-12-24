@@ -3,6 +3,7 @@ import { unwrap } from '@test/support/unwrap';
 import { describeNotificationPermissionContract } from '@test/contracts/notification-permission.contract';
 import { describeNotificationSchedulerContract } from '@test/contracts/notification-scheduler.contract';
 import { FakeClock } from '@test/fakes/fake-clock';
+import { flushPromises } from '@test/support/flush-promises';
 import { RecordingLogger } from '@test/fakes/recording-logger';
 import { expoNotifications } from '@test/support/in-memory-expo-notifications';
 import { at } from '@test/support/workout-engine';
@@ -76,6 +77,32 @@ describe('ExpoNotificationScheduler (S4-12)', () => {
         trigger: { type: 'date', date: at(60), channelId: WORKOUT_CUES_CHANNEL_ID },
       },
     ]);
+  });
+
+  it('issues every schedule call at once after the one channel set-up, so none waits on another (R5)', async () => {
+    const release = expoNotifications.holdSchedules();
+    let settled = false;
+    const scheduling = anAdapterPair()
+      .scheduler.schedule([
+        notification,
+        { ...notification, at: at(90) },
+        { ...notification, at: at(120) },
+      ])
+      .then((result) => {
+        settled = true;
+        return result;
+      });
+    await flushPromises();
+
+    expect(expoNotifications.calls).toEqual([
+      'setNotificationChannelAsync',
+      'scheduleNotificationAsync',
+      'scheduleNotificationAsync',
+      'scheduleNotificationAsync',
+    ]);
+    expect(settled).toBe(false);
+    release();
+    expect(await scheduling).toEqual({ ok: true, value: undefined });
   });
 
   it('dismisses delivered notifications when cancelling', async () => {
