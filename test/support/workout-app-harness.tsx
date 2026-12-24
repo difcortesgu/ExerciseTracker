@@ -25,6 +25,7 @@ import { ScreenKeepAwakeToken } from '@modules/workout/application/ports/screen-
 import { SpeechSynthesizerToken } from '@modules/workout/application/ports/speech-synthesizer';
 import { JournalStoreToken } from '@modules/workout/application/ports/journal-store';
 import { TickerToken } from '@modules/workout/application/ports/ticker';
+import { SetLockScreenCuesToken } from '@modules/settings/application/set-lock-screen-cues';
 import { GetLockScreenCuesToken } from '@modules/settings';
 import { ClockToken } from '@shared/application/clock';
 import { NotificationSchedulerToken } from '@shared/application/notification-scheduler';
@@ -91,6 +92,7 @@ export async function workoutHarness() {
     .register(JournalStoreToken, () => journal)
     .register(NotificationSchedulerToken, () => notifications)
     .register(GetLockScreenCuesToken, () => lockScreenCues.getLockScreenCues)
+    .register(SetLockScreenCuesToken, () => lockScreenCues.setLockScreenCues)
     .register(TickerToken, () => ticker)
     .register(AppLifecycleToken, () => lifecycle)
     .register(AudioCuePlayerToken, () => audio)

@@ -25,7 +25,7 @@ import { setDetail, summarySave, summaryTotals } from './player-texts';
 import { QuickExerciseCard } from './quick-exercise-card';
 import { QuickSetSheet } from './quick-set-sheet';
 import { useBackToWorkoutTab } from './use-back-to-workout-tab';
-import { useQuickWorkoutPlayer, type QuickWorkoutPlayer } from './use-quick-workout-player';
+import { useQuickWorkoutPlayer, type QuickWorkoutView } from './use-quick-workout-player';
 import { workoutRoutes } from './workout-routes';
 import { WorkoutSummaryView, type SummarySet } from './workout-summary-view';
 
@@ -35,7 +35,7 @@ const EMPTY_HINT = 'Add an exercise to start logging sets.';
 const endMessage = (sets: number): string =>
   `Your ${countText(sets, 'logged set')} ${sets === 1 ? 'is' : 'are'} saved as an ended workout.`;
 
-function summarySets(entries: readonly QuickExerciseEntry[], player: QuickWorkoutPlayer) {
+function summarySets(entries: readonly QuickExerciseEntry[], player: QuickWorkoutView) {
   return entries.flatMap(({ exercise, sets }): readonly SummarySet[] =>
     sets.map((log) => ({
       key: String(log.origin.stepIndex),
@@ -46,7 +46,7 @@ function summarySets(entries: readonly QuickExerciseEntry[], player: QuickWorkou
   );
 }
 
-function SheetHost({ player }: { readonly player: QuickWorkoutPlayer }): ReactElement | null {
+function SheetHost({ player }: { readonly player: QuickWorkoutView }): ReactElement | null {
   const { sheet, sheetEntry } = player;
   if (sheet === null || sheetEntry === null) return null;
   const logged =
@@ -73,7 +73,7 @@ function RunningQuick({
   player,
   onEnd,
 }: {
-  readonly player: QuickWorkoutPlayer;
+  readonly player: QuickWorkoutView;
   readonly onEnd: () => void;
 }): ReactElement {
   const { spacing } = useTheme();

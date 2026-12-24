@@ -21,7 +21,7 @@ export type QuickSheet =
   | { readonly kind: 'new'; readonly exerciseId: ExerciseId }
   | { readonly kind: 'edit'; readonly exerciseId: ExerciseId; readonly stepIndex: number };
 
-export interface QuickWorkoutPlayer {
+export interface QuickWorkoutView {
   readonly snapshot: QuickWorkoutSnapshot;
   readonly units: UnitPreferences;
   readonly sheet: QuickSheet | null;
@@ -47,7 +47,7 @@ export interface QuickWorkoutPlayer {
  * tracked metrics through `GetExerciseReferences`, set values stored by the session (its
  * validation, no rule here).
  */
-export function useQuickWorkoutPlayer(session: QuickWorkoutSession): QuickWorkoutPlayer {
+export function useQuickWorkoutPlayer(session: QuickWorkoutSession): QuickWorkoutView {
   const subscribe = useCallback((listener: () => void) => session.subscribe(listener), [session]);
   const getSnapshot = useCallback(() => session.snapshot(), [session]);
   const snapshot = useSyncExternalStore(subscribe, getSnapshot);
