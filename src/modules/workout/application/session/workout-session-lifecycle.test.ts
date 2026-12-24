@@ -11,9 +11,9 @@ import {
 
 import { toSeconds } from '@shared/domain/duration';
 
-import { createKeepAwakeSubscriber } from './keep-awake-subscriber';
-import { withErrorIsolation, withStaleEventFilter } from './subscriber-decorators';
-import { createVoiceCueSubscriber } from './voice-cue-subscriber';
+import { createKeepAwakeSubscriber } from '../cues/keep-awake-subscriber';
+import { withErrorIsolation, withStaleEventFilter } from '../cues/subscriber-decorators';
+import { createVoiceCueSubscriber } from '../cues/voice-cue-subscriber';
 import type { WorkoutSnapshot } from './workout-snapshot';
 import { STALE_CUE_THRESHOLD } from './workout-timing';
 

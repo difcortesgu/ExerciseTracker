@@ -1,4 +1,4 @@
-import type { SessionEvent } from './session-events';
+import type { SessionEvent } from '../session/session-events';
 import type { DeliveryContext, WorkoutEventBus, WorkoutEventSubscriber } from './workout-event-bus';
 
 /**

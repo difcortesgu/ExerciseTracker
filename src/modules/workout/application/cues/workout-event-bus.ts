@@ -2,8 +2,8 @@ import { createToken } from '@shared/application/di/token';
 import type { Instant } from '@shared/domain/instant';
 import type { Result } from '@shared/domain/result';
 
-import type { SessionEvent } from './session-events';
-import type { CueOutputError } from './workout-errors';
+import type { SessionEvent } from '../session/session-events';
+import type { CueOutputError } from '../workout-errors';
 
 /**
  * **Observer** (S3-11, S3-12, ADR-002 §4, ADR-006 §T4): the session publishes every transition's

@@ -10,16 +10,16 @@ import {
   type CompletedSetLogInput,
   type SetLog,
   type SetLogValues,
-} from '../domain/set-log';
-import { stepAt } from '../domain/engine-support';
-import { prefillSetLog, type PrefillStrategy } from '../domain/set-log-prefill';
-import type { StepKindRegistry } from '../domain/step-kind';
-import type { Timeline, TimelineStep, WorkStep } from '../domain/timeline';
-import type { WorkoutEvent } from '../domain/workout-events';
+} from '../../domain/set-log';
+import { stepAt } from '../../domain/engine-support';
+import { prefillSetLog, type PrefillStrategy } from '../../domain/set-log-prefill';
+import type { StepKindRegistry } from '../../domain/step-kind';
+import type { Timeline, TimelineStep, WorkStep } from '../../domain/timeline';
+import type { WorkoutEvent } from '../../domain/workout-events';
 
-import { isStaleEvent } from './stale-events';
-import type { DeliveryContext } from './workout-event-bus';
-import { unknownSetLog, type LogSetError } from './workout-errors';
+import { isStaleEvent } from '../cues/stale-events';
+import type { DeliveryContext } from '../cues/workout-event-bus';
+import { unknownSetLog, type LogSetError } from '../workout-errors';
 import type { CompletedSetLogEntry, SetLogEntry } from './workout-snapshot';
 import { STALE_CUE_THRESHOLD } from './workout-timing';
 

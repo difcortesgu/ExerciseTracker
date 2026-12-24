@@ -3,7 +3,7 @@ import { aWorkoutSessionFixture, SESSION_STEPS } from '@test/support/workout-ses
 
 import { toSeconds } from '@shared/domain/duration';
 
-import { EMPTY_SET_LOG_VALUES } from '../domain/set-log';
+import { EMPTY_SET_LOG_VALUES } from '../../domain/set-log';
 
 import type { WorkoutSession } from './workout-session';
 

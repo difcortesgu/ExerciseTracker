@@ -1,6 +1,6 @@
 import { toSeconds, type Duration } from '@shared/domain/duration';
 
-import type { StepKind, TimelineStep } from '../domain/timeline';
+import type { StepKind, TimelineStep } from '../../domain/timeline';
 
 /**
  * The voice cue wording (S3-12, A6, ADR-006 §T3): the **only** place with cue texts. Step starts

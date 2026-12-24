@@ -2,10 +2,10 @@ import type { Logger } from '@shared/application/logger';
 import type { Duration } from '@shared/domain/duration';
 import { ok, type Result } from '@shared/domain/result';
 
-import type { SessionEvent } from './session-events';
+import type { SessionEvent } from '../session/session-events';
 import { isStaleEvent } from './stale-events';
 import type { DeliveryContext, WorkoutEventSubscriber } from './workout-event-bus';
-import type { CueOutputError } from './workout-errors';
+import type { CueOutputError } from '../workout-errors';
 
 const DELIVERED: Result<void, CueOutputError> = ok(undefined);
 

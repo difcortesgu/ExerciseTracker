@@ -1,7 +1,7 @@
 import type { Unsubscribe } from '@shared/application/subscription';
 import { toMilliseconds, type Duration } from '@shared/domain/duration';
 
-import type { Ticker } from '../application/ticker';
+import type { Ticker } from '../application/ports/ticker';
 
 /**
  * **Adapter**: the display `Ticker` over `setInterval` (S3-11, ADR-006 §T2). It only calls back;

@@ -1,4 +1,4 @@
-import type { SessionEvent } from '@modules/workout/application/session-events';
+import type { SessionEvent } from '@modules/workout/application/session/session-events';
 import type { FinishReason } from '@modules/workout/domain/engine-state';
 import type { TimelineStep } from '@modules/workout/domain/timeline';
 

@@ -10,7 +10,7 @@ import { aWorkoutSnapshot } from '@test/builders/workout-snapshot.builder';
 
 import { StartWorkoutToken, type StartWorkout } from '../application/start-workout';
 import type { StartWorkoutError } from '../application/workout-errors';
-import type { WorkoutSession } from '../application/workout-session';
+import type { WorkoutSession } from '../application/session/workout-session';
 
 import { useStartedWorkout } from './use-started-workout';
 

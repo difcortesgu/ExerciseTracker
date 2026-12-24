@@ -1,8 +1,8 @@
-import type { PhaseName, StepTiming } from '../domain/engine-state';
-import type { PlayerCommandType } from '../domain/player-commands';
-import type { StepPosition } from '../domain/position';
-import type { CompletedSetLog, LoggedField, SetLog } from '../domain/set-log';
-import type { PlayedStep, TimelineStep, WorkStep } from '../domain/timeline';
+import type { PhaseName, StepTiming } from '../../domain/engine-state';
+import type { PlayerCommandType } from '../../domain/player-commands';
+import type { StepPosition } from '../../domain/position';
+import type { CompletedSetLog, LoggedField, SetLog } from '../../domain/set-log';
+import type { PlayedStep, TimelineStep, WorkStep } from '../../domain/timeline';
 
 import type { WorkoutRecord } from './workout-record';
 

@@ -1,11 +1,11 @@
-import type { AudioCuePlayer } from '@modules/workout/application/audio-cue-player';
-import { createWorkoutSession } from '@modules/workout/application/create-workout-session';
-import type { WorkoutEventSubscriber } from '@modules/workout/application/workout-event-bus';
+import type { AudioCuePlayer } from '@modules/workout/application/ports/audio-cue-player';
+import { createWorkoutSession } from '@modules/workout/application/session/create-workout-session';
+import type { WorkoutEventSubscriber } from '@modules/workout/application/cues/workout-event-bus';
 import type {
   WorkoutSession,
   WorkoutSessionDependencies,
-} from '@modules/workout/application/workout-session';
-import type { WorkoutNotice } from '@modules/workout/application/workout-snapshot';
+} from '@modules/workout/application/session/workout-session';
+import type { WorkoutNotice } from '@modules/workout/application/session/workout-snapshot';
 import {
   DEFAULT_PREFILL_CHAIN,
   type PrefillStrategy,

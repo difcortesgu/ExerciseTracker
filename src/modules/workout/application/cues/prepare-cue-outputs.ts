@@ -1,8 +1,8 @@
 import type { Logger } from '@shared/application/logger';
 
-import type { AudioCuePlayer } from './audio-cue-player';
-import type { SpeechSynthesizer } from './speech-synthesizer';
-import type { WorkoutNotice } from './workout-snapshot';
+import type { AudioCuePlayer } from '../ports/audio-cue-player';
+import type { SpeechSynthesizer } from '../ports/speech-synthesizer';
+import type { WorkoutNotice } from '../session/workout-snapshot';
 
 /**
  * Readies the cue outputs before a workout starts (S3-13, S3-17): beeps preloaded (so the first

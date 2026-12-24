@@ -1,11 +1,11 @@
 import { GetWorkoutPlanToken } from '@modules/routines/application/get-workout-plan';
-import { AudioCuePlayerToken } from '@modules/workout/application/audio-cue-player';
-import { HapticFeedbackToken } from '@modules/workout/application/haptic-feedback';
-import { ScreenKeepAwakeToken } from '@modules/workout/application/screen-keep-awake';
-import { SpeechSynthesizerToken } from '@modules/workout/application/speech-synthesizer';
+import { AudioCuePlayerToken } from '@modules/workout/application/ports/audio-cue-player';
+import { HapticFeedbackToken } from '@modules/workout/application/ports/haptic-feedback';
+import { ScreenKeepAwakeToken } from '@modules/workout/application/ports/screen-keep-awake';
+import { SpeechSynthesizerToken } from '@modules/workout/application/ports/speech-synthesizer';
 import { StartWorkoutToken } from '@modules/workout/application/start-workout';
-import { TickerToken } from '@modules/workout/application/ticker';
-import { WorkoutCueSubscribersToken } from '@modules/workout/application/workout-event-bus';
+import { TickerToken } from '@modules/workout/application/ports/ticker';
+import { WorkoutCueSubscribersToken } from '@modules/workout/application/cues/workout-event-bus';
 import {
   PrefillChainToken,
   StepKindRegistryToken,

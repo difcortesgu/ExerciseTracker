@@ -1,7 +1,7 @@
 import { createToken } from '@shared/application/di/token';
 import type { Result } from '@shared/domain/result';
 
-import type { CueOutputError } from './workout-errors';
+import type { CueOutputError } from '../workout-errors';
 
 /** light: 3-2-1 tick; medium: step start; success: workout complete (A6). */
 export type HapticPattern = 'light' | 'medium' | 'success';

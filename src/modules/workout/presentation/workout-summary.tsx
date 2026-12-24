@@ -4,7 +4,7 @@ import type { UnitPreferences } from '@modules/settings';
 import type { Result } from '@shared/domain/result';
 
 import type { LogSetError } from '../application/workout-errors';
-import type { WorkoutSnapshot } from '../application/workout-snapshot';
+import type { WorkoutSnapshot } from '../application/session/workout-snapshot';
 import type { SetLogValues } from '../domain/set-log';
 
 import { PlayerLogSheet } from './player-log-sheet';

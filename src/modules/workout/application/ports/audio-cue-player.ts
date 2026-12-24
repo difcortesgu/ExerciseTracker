@@ -1,7 +1,7 @@
 import { createToken } from '@shared/application/di/token';
 import type { Result } from '@shared/domain/result';
 
-import type { CueOutputError } from './workout-errors';
+import type { CueOutputError } from '../workout-errors';
 
 export type CueSound = 'shortBeep' | 'longBeep';
 

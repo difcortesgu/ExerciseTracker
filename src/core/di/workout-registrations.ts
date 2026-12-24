@@ -1,19 +1,19 @@
 import { GetWorkoutPlanToken } from '@modules/routines/application/get-workout-plan';
-import { AudioCuePlayerToken } from '@modules/workout/application/audio-cue-player';
-import { createAudioCueSubscriber } from '@modules/workout/application/audio-cue-subscriber';
-import { createHapticCueSubscriber } from '@modules/workout/application/haptic-cue-subscriber';
-import { HapticFeedbackToken } from '@modules/workout/application/haptic-feedback';
-import { createKeepAwakeSubscriber } from '@modules/workout/application/keep-awake-subscriber';
-import { ScreenKeepAwakeToken } from '@modules/workout/application/screen-keep-awake';
-import { SpeechSynthesizerToken } from '@modules/workout/application/speech-synthesizer';
+import { AudioCuePlayerToken } from '@modules/workout/application/ports/audio-cue-player';
+import { createAudioCueSubscriber } from '@modules/workout/application/cues/audio-cue-subscriber';
+import { createHapticCueSubscriber } from '@modules/workout/application/cues/haptic-cue-subscriber';
+import { HapticFeedbackToken } from '@modules/workout/application/ports/haptic-feedback';
+import { createKeepAwakeSubscriber } from '@modules/workout/application/cues/keep-awake-subscriber';
+import { ScreenKeepAwakeToken } from '@modules/workout/application/ports/screen-keep-awake';
+import { SpeechSynthesizerToken } from '@modules/workout/application/ports/speech-synthesizer';
 import { createStartWorkout, StartWorkoutToken } from '@modules/workout/application/start-workout';
 import {
   withErrorIsolation,
   withStaleEventFilter,
-} from '@modules/workout/application/subscriber-decorators';
-import { TickerToken } from '@modules/workout/application/ticker';
-import { createVoiceCueSubscriber } from '@modules/workout/application/voice-cue-subscriber';
-import { WorkoutCueSubscribersToken } from '@modules/workout/application/workout-event-bus';
+} from '@modules/workout/application/cues/subscriber-decorators';
+import { TickerToken } from '@modules/workout/application/ports/ticker';
+import { createVoiceCueSubscriber } from '@modules/workout/application/cues/voice-cue-subscriber';
+import { WorkoutCueSubscribersToken } from '@modules/workout/application/cues/workout-event-bus';
 import {
   PrefillChainToken,
   StepKindRegistryToken,
@@ -22,7 +22,7 @@ import {
 import {
   DISPLAY_TICK_INTERVAL,
   STALE_CUE_THRESHOLD,
-} from '@modules/workout/application/workout-timing';
+} from '@modules/workout/application/session/workout-timing';
 import { DEFAULT_PREFILL_CHAIN } from '@modules/workout/domain/set-log-prefill';
 import { BUILT_IN_STEP_KINDS, createStepKindRegistry } from '@modules/workout/domain/step-kind';
 import { createTimerEngine } from '@modules/workout/domain/timer-engine';

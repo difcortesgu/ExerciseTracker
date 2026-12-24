@@ -1,4 +1,4 @@
-import type { SpeechSynthesizer } from '@modules/workout/application/speech-synthesizer';
+import type { SpeechSynthesizer } from '@modules/workout/application/ports/speech-synthesizer';
 
 import { defineContract } from '../contract-harness';
 

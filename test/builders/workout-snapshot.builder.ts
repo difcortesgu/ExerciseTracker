@@ -1,10 +1,10 @@
-import type { WorkoutRecord } from '@modules/workout/application/workout-record';
+import type { WorkoutRecord } from '@modules/workout/application/session/workout-record';
 import type {
   CompletedSetLogEntry,
   SetLogEntry,
   WorkoutNotice,
   WorkoutSnapshot,
-} from '@modules/workout/application/workout-snapshot';
+} from '@modules/workout/application/session/workout-snapshot';
 import type { FinishReason, PhaseName, StepTiming } from '@modules/workout/domain/engine-state';
 import type { PlayerCommandType } from '@modules/workout/domain/player-commands';
 import type { StepPosition } from '@modules/workout/domain/position';

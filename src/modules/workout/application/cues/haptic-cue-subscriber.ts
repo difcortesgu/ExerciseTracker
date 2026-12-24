@@ -1,9 +1,9 @@
 import { ok, type Result } from '@shared/domain/result';
 
-import type { HapticFeedback } from './haptic-feedback';
-import type { SessionEvent } from './session-events';
+import type { HapticFeedback } from '../ports/haptic-feedback';
+import type { SessionEvent } from '../session/session-events';
 import type { WorkoutEventSubscriber } from './workout-event-bus';
-import type { CueOutputError } from './workout-errors';
+import type { CueOutputError } from '../workout-errors';
 
 /**
  * **Observer** subscriber for vibration (S3-12, A6): light per 3-2-1 tick, medium at every step

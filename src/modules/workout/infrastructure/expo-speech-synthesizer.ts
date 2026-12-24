@@ -2,7 +2,7 @@ import * as Speech from 'expo-speech';
 
 import type { Result } from '@shared/domain/result';
 
-import type { SpeechSynthesizer } from '../application/speech-synthesizer';
+import type { SpeechSynthesizer } from '../application/ports/speech-synthesizer';
 import type { CueOutputError } from '../application/workout-errors';
 
 import { nativeCueCall } from './native-cue-call';

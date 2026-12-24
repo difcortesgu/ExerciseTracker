@@ -12,7 +12,7 @@ import { aWorkoutSessionFixture } from '@test/support/workout-session-fixture';
 
 import { domainError } from '@shared/domain/domain-error';
 
-import { createKeepAwakeSubscriber } from './keep-awake-subscriber';
+import { createKeepAwakeSubscriber } from './cues/keep-awake-subscriber';
 import { planToTimeline } from './plan-to-timeline';
 import { createStartWorkout } from './start-workout';
 

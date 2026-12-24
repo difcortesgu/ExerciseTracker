@@ -1,4 +1,4 @@
-import type { WorkoutSession } from '@modules/workout/application/workout-session';
+import type { WorkoutSession } from '@modules/workout/application/session/workout-session';
 
 import { defineContract } from '../contract-harness';
 

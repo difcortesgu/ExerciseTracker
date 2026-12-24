@@ -1,4 +1,4 @@
-import type { AudioCuePlayer, CueSound } from '@modules/workout/application/audio-cue-player';
+import type { AudioCuePlayer, CueSound } from '@modules/workout/application/ports/audio-cue-player';
 
 import { defineContract } from '../contract-harness';
 

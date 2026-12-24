@@ -10,7 +10,7 @@ import type { StepPosition } from '../domain/position';
 import type { SetLogValues } from '../domain/set-log';
 import type { PlayedStep, RoundPosition, SetPosition, TimelineStep } from '../domain/timeline';
 import type { WorkoutTotals } from '../domain/workout-totals';
-import type { SetLogEntry, WorkoutSnapshot } from '../application/workout-snapshot';
+import type { SetLogEntry, WorkoutSnapshot } from '../application/session/workout-snapshot';
 
 import type { StepDisplayProps } from './step-display';
 import type { SummaryTotal } from './workout-summary-view';

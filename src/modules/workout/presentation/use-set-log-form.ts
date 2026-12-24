@@ -6,7 +6,7 @@ import type { Result } from '@shared/domain/result';
 import { createWeight, weightIn } from '@shared/domain/weight';
 
 import type { LogSetError } from '../application/workout-errors';
-import type { SetLogEntry } from '../application/workout-snapshot';
+import type { SetLogEntry } from '../application/session/workout-snapshot';
 import type { LoggedField, SetLogIssue, SetLogValues } from '../domain/set-log';
 import { MAX_LOGGED_REPS, RPE_MAX, RPE_MIN } from '../domain/workout-constants';
 

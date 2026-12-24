@@ -1,10 +1,10 @@
 import { ok, type Result } from '@shared/domain/result';
 
 import { CUE_TEXTS, stepStartedText } from './cue-texts';
-import type { SessionEvent } from './session-events';
-import type { SpeechSynthesizer } from './speech-synthesizer';
+import type { SessionEvent } from '../session/session-events';
+import type { SpeechSynthesizer } from '../ports/speech-synthesizer';
 import type { WorkoutEventSubscriber } from './workout-event-bus';
-import type { CueOutputError } from './workout-errors';
+import type { CueOutputError } from '../workout-errors';
 
 /**
  * **Observer** subscriber for spoken cues (S3-12, A6): the step-start text, "Paused", "Go" and

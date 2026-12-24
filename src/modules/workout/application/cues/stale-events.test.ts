@@ -1,7 +1,7 @@
 import { at } from '@test/support/workout-engine';
 
 import { isStaleEvent } from './stale-events';
-import { STALE_CUE_THRESHOLD } from './workout-timing';
+import { STALE_CUE_THRESHOLD } from '../session/workout-timing';
 
 describe('isStaleEvent', () => {
   it('is stale only when older than the threshold at delivery', () => {

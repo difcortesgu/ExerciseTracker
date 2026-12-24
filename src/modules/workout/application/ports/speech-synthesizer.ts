@@ -1,7 +1,7 @@
 import { createToken } from '@shared/application/di/token';
 import type { Result } from '@shared/domain/result';
 
-import type { CueOutputError } from './workout-errors';
+import type { CueOutputError } from '../workout-errors';
 
 /**
  * Port: speaks the voice cues (S3-12, S3-13) in the cue language (Q12, `en-US`, given to the

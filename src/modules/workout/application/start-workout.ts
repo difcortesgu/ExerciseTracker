@@ -3,10 +3,10 @@ import { createToken } from '@shared/application/di/token';
 import type { RoutineId } from '@shared/domain/ids';
 import { err, ok, type Result } from '@shared/domain/result';
 
-import { createWorkoutSession } from './create-workout-session';
+import { createWorkoutSession } from './session/create-workout-session';
 import { planToTimeline } from './plan-to-timeline';
-import { prepareCueOutputs } from './prepare-cue-outputs';
-import type { WorkoutSessionDependencies, WorkoutSession } from './workout-session';
+import { prepareCueOutputs } from './cues/prepare-cue-outputs';
+import type { WorkoutSessionDependencies, WorkoutSession } from './session/workout-session';
 import { workoutAlreadyRunning, type StartWorkoutError } from './workout-errors';
 
 /**

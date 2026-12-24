@@ -1,6 +1,6 @@
 import type { LogSetError } from '@modules/workout/application/workout-errors';
-import type { WorkoutSession } from '@modules/workout/application/workout-session';
-import type { WorkoutSnapshot } from '@modules/workout/application/workout-snapshot';
+import type { WorkoutSession } from '@modules/workout/application/session/workout-session';
+import type { WorkoutSnapshot } from '@modules/workout/application/session/workout-snapshot';
 import type {
   CommandNotAllowedError,
   PlayerCommand,

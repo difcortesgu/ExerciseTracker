@@ -1,7 +1,7 @@
 import type {
   CompletedSetLogEntry,
   SetLogEntry,
-} from '@modules/workout/application/workout-snapshot';
+} from '@modules/workout/application/session/workout-snapshot';
 import {
   completedSetLog,
   EMPTY_SET_LOG_VALUES,

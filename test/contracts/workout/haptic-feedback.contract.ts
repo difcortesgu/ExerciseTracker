@@ -1,4 +1,7 @@
-import type { HapticFeedback, HapticPattern } from '@modules/workout/application/haptic-feedback';
+import type {
+  HapticFeedback,
+  HapticPattern,
+} from '@modules/workout/application/ports/haptic-feedback';
 
 import { defineContract } from '../contract-harness';
 

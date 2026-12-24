@@ -1,6 +1,6 @@
-import { AudioCuePlayerToken } from '@modules/workout/application/audio-cue-player';
+import { AudioCuePlayerToken } from '@modules/workout/application/ports/audio-cue-player';
 import { StartWorkoutToken } from '@modules/workout/application/start-workout';
-import { TickerToken } from '@modules/workout/application/ticker';
+import { TickerToken } from '@modules/workout/application/ports/ticker';
 import { ExpoAudioCuePlayer } from '@modules/workout/infrastructure/expo-audio-cue-player';
 import { IntervalTicker } from '@modules/workout/infrastructure/interval-ticker';
 import { AppLifecycleToken } from '@shared/application/app-lifecycle';

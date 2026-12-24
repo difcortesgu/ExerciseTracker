@@ -5,7 +5,7 @@ import type { Result } from '@shared/domain/result';
 import { BodyText } from '@shared/ui';
 
 import type { LogSetError } from '../application/workout-errors';
-import type { SetLogEntry } from '../application/workout-snapshot';
+import type { SetLogEntry } from '../application/session/workout-snapshot';
 import type { SetLogValues } from '../domain/set-log';
 
 import { setSubtitle } from './player-texts';

@@ -20,7 +20,7 @@ import { withRoutineContainer } from '@test/support/routine-app-harness';
 
 import { StartWorkoutToken, type StartWorkout } from '../application/start-workout';
 import type { StartWorkoutError } from '../application/workout-errors';
-import type { WorkoutSession } from '../application/workout-session';
+import type { WorkoutSession } from '../application/session/workout-session';
 
 import { WorkoutPlayerScreen } from './player-screen';
 

@@ -2,13 +2,13 @@ import type { Routine } from '@modules/routines';
 import { toMilliseconds } from '@shared/domain/duration';
 import type { Instant } from '@shared/domain/instant';
 
-import type { EngineState, Phase, StepTiming } from '../domain/engine-state';
-import { stepAt } from '../domain/engine-support';
-import { positionOf } from '../domain/position';
-import type { StepKindRegistry } from '../domain/step-kind';
-import type { TimerEngine } from '../domain/timer-engine';
-import type { PlayedStep, Timeline, TimelineStep } from '../domain/timeline';
-import { workoutTotals } from '../domain/workout-totals';
+import type { EngineState, Phase, StepTiming } from '../../domain/engine-state';
+import { stepAt } from '../../domain/engine-support';
+import { positionOf } from '../../domain/position';
+import type { StepKindRegistry } from '../../domain/step-kind';
+import type { TimerEngine } from '../../domain/timer-engine';
+import type { PlayedStep, Timeline, TimelineStep } from '../../domain/timeline';
+import { workoutTotals } from '../../domain/workout-totals';
 
 import { sheetEntryOf, type SetLogBook } from './session-set-logs';
 import type { WorkoutRecord } from './workout-record';

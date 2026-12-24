@@ -4,12 +4,12 @@ import type { Unsubscribe } from '@shared/application/subscription';
 import type { Instant } from '@shared/domain/instant';
 import { ok } from '@shared/domain/result';
 
-import type { PlayerCommand } from '../domain/player-commands';
-import type { SetLogValues } from '../domain/set-log';
-import type { Timeline } from '../domain/timeline';
-import type { Transition } from '../domain/timer-engine';
+import type { PlayerCommand } from '../../domain/player-commands';
+import type { SetLogValues } from '../../domain/set-log';
+import type { Timeline } from '../../domain/timeline';
+import type { Transition } from '../../domain/timer-engine';
 
-import { createWorkoutEventBus } from './create-workout-event-bus';
+import { createWorkoutEventBus } from '../cues/create-workout-event-bus';
 import type { SessionEvent, SessionLifecycleEvent } from './session-events';
 import {
   closeSheet,

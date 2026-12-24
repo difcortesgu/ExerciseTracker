@@ -9,7 +9,7 @@ import type { JournalCorruptError, JournalStorageError } from '../ports/journal-
 import type { QuickWorkoutSession } from '../quick/quick-workout-session';
 import type { SessionSaveFailedError } from '../session/session-save-state';
 import type { WorkoutAlreadyRunningError } from '../workout-errors';
-import type { WorkoutSession } from '../workout-session';
+import type { WorkoutSession } from '../session/workout-session';
 
 /**
  * Resume after the process was killed (S4-09, S4-19, Q6, ADR-007 §3). At app start presentation

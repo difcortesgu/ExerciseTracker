@@ -1,6 +1,6 @@
 import type { Instant } from '@shared/domain/instant';
 
-import type { WorkoutEvent } from '../domain/workout-events';
+import type { WorkoutEvent } from '../../domain/workout-events';
 
 /**
  * Events published on the session's event bus (ADR-006 §T4): the engine's domain events plus the

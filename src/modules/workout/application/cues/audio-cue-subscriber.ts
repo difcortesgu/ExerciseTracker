@@ -1,9 +1,9 @@
 import { ok, type Result } from '@shared/domain/result';
 
-import type { AudioCuePlayer } from './audio-cue-player';
-import type { SessionEvent } from './session-events';
+import type { AudioCuePlayer } from '../ports/audio-cue-player';
+import type { SessionEvent } from '../session/session-events';
 import type { WorkoutEventSubscriber } from './workout-event-bus';
-import type { CueOutputError } from './workout-errors';
+import type { CueOutputError } from '../workout-errors';
 
 /**
  * **Observer** subscriber for beeps (S3-12, A6): a short beep per 3-2-1 tick, a long beep at every

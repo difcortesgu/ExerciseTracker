@@ -1,4 +1,4 @@
-import type { SpeechSynthesizer } from '@modules/workout/application/speech-synthesizer';
+import type { SpeechSynthesizer } from '@modules/workout/application/ports/speech-synthesizer';
 import type { CueOutputError } from '@modules/workout/application/workout-errors';
 import type { Result } from '@shared/domain/result';
 

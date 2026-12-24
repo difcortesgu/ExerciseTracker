@@ -2,7 +2,7 @@ import { RecordingEventSubscriber, type Delivery } from '@test/fakes/recording-e
 import { at } from '@test/support/workout-engine';
 
 import { createWorkoutEventBus } from './create-workout-event-bus';
-import type { SessionEvent } from './session-events';
+import type { SessionEvent } from '../session/session-events';
 
 const events: readonly SessionEvent[] = [
   { type: 'WorkoutStarted', at: at(0) },

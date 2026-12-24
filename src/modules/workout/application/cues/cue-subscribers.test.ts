@@ -17,7 +17,7 @@ import { at } from '@test/support/workout-engine';
 import { createAudioCueSubscriber } from './audio-cue-subscriber';
 import { createHapticCueSubscriber } from './haptic-cue-subscriber';
 import { createKeepAwakeSubscriber } from './keep-awake-subscriber';
-import type { SessionEvent } from './session-events';
+import type { SessionEvent } from '../session/session-events';
 import { createVoiceCueSubscriber } from './voice-cue-subscriber';
 import type { WorkoutEventSubscriber } from './workout-event-bus';
 

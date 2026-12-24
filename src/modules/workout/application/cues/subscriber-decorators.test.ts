@@ -4,9 +4,9 @@ import { RecordingLogger } from '@test/fakes/recording-logger';
 import { at } from '@test/support/workout-engine';
 
 import { createWorkoutEventBus } from './create-workout-event-bus';
-import type { SessionEvent } from './session-events';
+import type { SessionEvent } from '../session/session-events';
 import { withErrorIsolation, withStaleEventFilter } from './subscriber-decorators';
-import { STALE_CUE_THRESHOLD } from './workout-timing';
+import { STALE_CUE_THRESHOLD } from '../session/workout-timing';
 
 const paused: SessionEvent = { type: 'WorkoutPaused', at: at(10), stepIndex: 2 };
 const OK = { ok: true, value: undefined };

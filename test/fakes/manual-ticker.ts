@@ -1,4 +1,4 @@
-import type { Ticker } from '@modules/workout/application/ticker';
+import type { Ticker } from '@modules/workout/application/ports/ticker';
 import type { Unsubscribe } from '@shared/application/subscription';
 
 type OnTick = () => void;

@@ -5,8 +5,8 @@ import {
   aTimelineExercise,
 } from '@test/builders/timeline.builder';
 
-import type { CountdownStep } from '../domain/timeline';
-import { PRE_START_COUNTDOWN } from '../domain/workout-constants';
+import type { CountdownStep } from '../../domain/timeline';
+import { PRE_START_COUNTDOWN } from '../../domain/workout-constants';
 
 import { CUE_TEXTS, stepStartedText } from './cue-texts';
 

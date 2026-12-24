@@ -1,7 +1,7 @@
 import { createToken } from '@shared/application/di/token';
 import type { Result } from '@shared/domain/result';
 
-import type { CueOutputError } from './workout-errors';
+import type { CueOutputError } from '../workout-errors';
 
 /**
  * Port: keeps the screen on during a workout, also while paused (S3-12, S3-14, A3). Adapter:

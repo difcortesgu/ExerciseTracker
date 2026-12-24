@@ -4,17 +4,17 @@ import type { Logger } from '@shared/application/logger';
 import type { Unsubscribe } from '@shared/application/subscription';
 import type { Result } from '@shared/domain/result';
 
-import type { CommandNotAllowedError, PlayerCommand } from '../domain/player-commands';
-import type { SetLogValues } from '../domain/set-log';
-import type { PrefillStrategy } from '../domain/set-log-prefill';
-import type { StepKindRegistry } from '../domain/step-kind';
-import type { TimerEngine } from '../domain/timer-engine';
+import type { CommandNotAllowedError, PlayerCommand } from '../../domain/player-commands';
+import type { SetLogValues } from '../../domain/set-log';
+import type { PrefillStrategy } from '../../domain/set-log-prefill';
+import type { StepKindRegistry } from '../../domain/step-kind';
+import type { TimerEngine } from '../../domain/timer-engine';
 
-import type { AudioCuePlayer } from './audio-cue-player';
-import type { SpeechSynthesizer } from './speech-synthesizer';
-import type { Ticker } from './ticker';
-import type { WorkoutEventSubscriber } from './workout-event-bus';
-import type { LogSetError } from './workout-errors';
+import type { AudioCuePlayer } from '../ports/audio-cue-player';
+import type { SpeechSynthesizer } from '../ports/speech-synthesizer';
+import type { Ticker } from '../ports/ticker';
+import type { WorkoutEventSubscriber } from '../cues/workout-event-bus';
+import type { LogSetError } from '../workout-errors';
 import type { WorkoutSnapshot } from './workout-snapshot';
 
 /**

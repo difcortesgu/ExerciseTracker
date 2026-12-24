@@ -14,8 +14,8 @@ import {
   useTheme,
 } from '@shared/ui';
 
-import type { WorkoutSession } from '../application/workout-session';
-import type { WorkoutNotice } from '../application/workout-snapshot';
+import type { WorkoutSession } from '../application/session/workout-session';
+import type { WorkoutNotice } from '../application/session/workout-snapshot';
 
 import { PlayerControls } from './player-controls';
 import { PlayerLogSheet } from './player-log-sheet';

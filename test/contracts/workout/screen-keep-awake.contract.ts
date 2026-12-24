@@ -1,4 +1,4 @@
-import type { ScreenKeepAwake } from '@modules/workout/application/screen-keep-awake';
+import type { ScreenKeepAwake } from '@modules/workout/application/ports/screen-keep-awake';
 
 import { defineContract } from '../contract-harness';
 

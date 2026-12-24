@@ -1,9 +1,9 @@
 import { ok, type Result } from '@shared/domain/result';
 
-import type { ScreenKeepAwake } from './screen-keep-awake';
-import type { SessionEvent } from './session-events';
+import type { ScreenKeepAwake } from '../ports/screen-keep-awake';
+import type { SessionEvent } from '../session/session-events';
 import type { WorkoutEventSubscriber } from './workout-event-bus';
-import type { CueOutputError } from './workout-errors';
+import type { CueOutputError } from '../workout-errors';
 
 /**
  * **Observer** subscriber that keeps the screen on (S3-12, S3-15, A3): on from `WorkoutStarted`

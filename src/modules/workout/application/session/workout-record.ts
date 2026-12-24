@@ -1,10 +1,10 @@
 import type { Routine } from '@modules/routines';
 import type { Instant } from '@shared/domain/instant';
 
-import type { FinishReason } from '../domain/engine-state';
-import type { CommandLog } from '../domain/player-commands';
-import type { SetLog } from '../domain/set-log';
-import type { WorkoutTotals } from '../domain/workout-totals';
+import type { FinishReason } from '../../domain/engine-state';
+import type { CommandLog } from '../../domain/player-commands';
+import type { SetLog } from '../../domain/set-log';
+import type { WorkoutTotals } from '../../domain/workout-totals';
 
 /**
  * A finished workout (S3-11, S3-20): what the summary shows, kept in memory only this sprint (Q3).
