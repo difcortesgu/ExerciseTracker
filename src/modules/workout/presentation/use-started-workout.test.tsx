@@ -9,7 +9,7 @@ import { FakeWorkoutSession } from '@test/fakes/fake-workout-session';
 import { aWorkoutSnapshot } from '@test/builders/workout-snapshot.builder';
 
 import { StartWorkoutToken, type StartWorkout } from '../application/start-workout';
-import type { StartWorkoutError } from '../application/workout-errors';
+import { unfinishedWorkout, type StartWorkoutError } from '../application/workout-errors';
 import type { WorkoutSession } from '../application/session/workout-session';
 
 import { useStartedWorkout } from './use-started-workout';
@@ -82,6 +82,7 @@ describe('useStartedWorkout — starts the routine of the player route (S3-16, S
     [domainError('routines.notFound', 'gone'), 'Routine not found'],
     [domainError('routines.notReady', 'draft'), "This routine can't be started: it has problems"],
     [domainError('workout.alreadyRunning', 'busy'), 'Another workout is already running.'],
+    [domainError('workout.journalStorage', 'io'), 'The workout could not be checked. Try again.'],
     [
       domainError('routines.storageFailed', 'busy'),
       'This workout could not be started. Try again.',
@@ -92,6 +93,14 @@ describe('useStartedWorkout — starts the routine of the player route (S3-16, S
     });
 
     await waitFor(() => expect(result.current).toEqual({ status: 'failed', message }));
+  });
+
+  it('hands over to the resume prompt when an unfinished workout blocks the start (B4-2)', async () => {
+    const { result } = await renderHook(() => useStartedWorkout(ROUTINE_ID), {
+      wrapper: wrapperWith(starting(err(unfinishedWorkout()))),
+    });
+
+    await waitFor(() => expect(result.current).toEqual({ status: 'unfinished' }));
   });
 
   it('says "Routine not found" for an invalid id, without starting anything', async () => {

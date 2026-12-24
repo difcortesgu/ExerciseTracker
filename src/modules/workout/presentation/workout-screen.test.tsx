@@ -8,6 +8,7 @@ import { domainError } from '@shared/domain/domain-error';
 import { err, ok } from '@shared/domain/result';
 import { aRoutineListItem } from '@test/builders/routine-dtos.builder';
 import { aResumableWorkout, FakeResumeWorkout } from '@test/fakes/fake-resume-workout';
+import { FakeStartWorkout } from '@test/fakes/fake-start-workout';
 import { withRoutineContainer } from '@test/support/routine-app-harness';
 
 import {
@@ -16,6 +17,11 @@ import {
   SaveInterruptedWorkoutToken,
 } from '../application/resume/resume-workout';
 
+import { StartQuickWorkoutToken } from '../application/quick/start-quick-workout';
+import { StartWorkoutToken } from '../application/start-workout';
+
+import { WorkoutPlayerScreen } from './player-screen';
+import { QuickWorkoutScreen } from './quick-workout-screen';
 import { WorkoutScreen } from './workout-screen';
 
 const demo = aRoutineListItem().withId('demo').named('Demo circuit').build();
@@ -64,6 +70,54 @@ describe('WorkoutScreen — quick workout and resume (S4-18, S4-19)', () => {
     await fireEvent.press(screen.getByRole('button', { name: 'Resume' }));
 
     expect(await screen.findByText('Resumed workout')).toBeOnTheScreen();
+  });
+});
+
+describe('WorkoutScreen — a start refused by an unfinished workout (B4-2)', () => {
+  /** The journal appears after the tab was read (nothing to resume yet), so a start is refused. */
+  async function renderRefusedStart() {
+    const starts = new FakeStartWorkout().withUnfinishedWorkout();
+    const resume = new FakeResumeWorkout(aResumableWorkout());
+    let reads = 0;
+    const container = createContainer()
+      .register(ListRoutinesToken, () => listing(demo))
+      .register(FindResumableWorkoutToken, () => () => {
+        reads += 1;
+        return reads === 1 ? Promise.resolve(ok(null)) : resume.findResumableWorkout();
+      })
+      .register(DiscardWorkoutToken, () => resume.discardWorkout)
+      .register(SaveInterruptedWorkoutToken, () => resume.saveInterruptedWorkout)
+      .register(StartWorkoutToken, () => starts.startWorkout)
+      .register(StartQuickWorkoutToken, () => starts.startQuickWorkout);
+    await renderRouter(
+      {
+        index: WorkoutScreen,
+        'workout/[routineId]': WorkoutPlayerScreen,
+        'workout/quick': QuickWorkoutScreen,
+      },
+      { initialUrl: '/', wrapper: withRoutineContainer(container) },
+    );
+    return starts;
+  }
+
+  it('sends a refused quick start back to the tab, which offers to resume', async () => {
+    const starts = await renderRefusedStart();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Quick workout' }));
+
+    expect(await screen.findByRole('header', { name: 'Resume workout?' })).toBeOnTheScreen();
+    expect(screen.queryByText('Could not start the workout')).not.toBeOnTheScreen();
+    expect(starts.starts).toEqual(['quick']);
+  });
+
+  it('sends a refused routine start back to the tab, which offers to resume', async () => {
+    await renderRefusedStart();
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Demo circuit, about 8 min' }));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Start' }));
+
+    expect(await screen.findByRole('header', { name: 'Resume workout?' })).toBeOnTheScreen();
+    expect(screen.queryByText('Could not start the workout')).not.toBeOnTheScreen();
   });
 });
 

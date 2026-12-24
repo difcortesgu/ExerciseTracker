@@ -1,4 +1,4 @@
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, type ReactElement } from 'react';
 import { AccessibilityInfo, ScrollView, View } from 'react-native';
 
@@ -156,6 +156,9 @@ export function WorkoutPlayerScreen(): ReactElement {
           <LoadingState label="Starting workout" />
         </Screen>
       );
+    case 'unfinished':
+      // B4-2: the Workout tab re-reads the journal on focus and shows "Resume workout?".
+      return <Redirect href={workoutRoutes.tab()} />;
     case 'failed':
       return (
         <Screen>

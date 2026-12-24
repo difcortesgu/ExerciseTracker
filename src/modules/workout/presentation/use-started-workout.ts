@@ -7,29 +7,32 @@ import { StartWorkoutToken } from '../application/start-workout';
 import type { StartWorkoutError } from '../application/workout-errors';
 import type { WorkoutSession } from '../application/session/workout-session';
 
+import { startRefusal, type StartRefusal } from './start-refusal';
+
 export type StartedWorkout =
   | { readonly status: 'starting' }
-  | { readonly status: 'failed'; readonly message: string }
+  | StartRefusal
   | { readonly status: 'started'; readonly session: WorkoutSession };
 
 const STARTING: StartedWorkout = Object.freeze({ status: 'starting' });
 const NOT_FOUND_MESSAGE = 'Routine not found';
 const NOT_FOUND: StartedWorkout = Object.freeze({ status: 'failed', message: NOT_FOUND_MESSAGE });
 const NOT_READY = "This routine can't be started: it has problems";
-const ALREADY_RUNNING = 'Another workout is already running.';
 const START_FAILED = 'This workout could not be started. Try again.';
 
 /** One readable sentence per failure; technical details stay in the log. */
-function startFailureMessage(error: StartWorkoutError): string {
+function startFailure(error: StartWorkoutError): StartedWorkout {
   switch (error.code) {
     case 'routines.notFound':
-      return NOT_FOUND_MESSAGE;
+      return NOT_FOUND;
     case 'routines.notReady':
-      return NOT_READY;
+      return { status: 'failed', message: NOT_READY };
     case 'workout.alreadyRunning':
-      return ALREADY_RUNNING;
+    case 'workout.unfinishedWorkout':
+    case 'workout.journalStorage':
+      return startRefusal(error);
     default:
-      return START_FAILED;
+      return { status: 'failed', message: START_FAILED };
   }
 }
 
@@ -51,7 +54,7 @@ export function useStartedWorkout(rawRoutineId: string | undefined): StartedWork
     let started: WorkoutSession | null = null;
     void startWorkout(routineId).then((result) => {
       if (!result.ok) {
-        if (isCurrent) setOutcome({ status: 'failed', message: startFailureMessage(result.error) });
+        if (isCurrent) setOutcome(startFailure(result.error));
         return;
       }
       if (!isCurrent) {

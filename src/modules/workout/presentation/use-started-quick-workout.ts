@@ -5,13 +5,14 @@ import { useDependency } from '@core/presentation';
 import type { QuickWorkoutSession } from '../application/quick/quick-workout-session';
 import { StartQuickWorkoutToken } from '../application/quick/start-quick-workout';
 
+import { startRefusal, type StartRefusal } from './start-refusal';
+
 export type StartedQuickWorkout =
   | { readonly status: 'starting' }
-  | { readonly status: 'failed'; readonly message: string }
+  | StartRefusal
   | { readonly status: 'started'; readonly session: QuickWorkoutSession };
 
 const STARTING: StartedQuickWorkout = Object.freeze({ status: 'starting' });
-const ALREADY_RUNNING = 'Another workout is already running.';
 
 /**
  * View model (MVVM) of the quick workout route (S4-18): starts it through `StartQuickWorkout` and
@@ -26,7 +27,7 @@ export function useStartedQuickWorkout(): StartedQuickWorkout {
     let started: QuickWorkoutSession | null = null;
     void startQuickWorkout().then((result) => {
       if (!result.ok) {
-        if (isCurrent) setOutcome({ status: 'failed', message: ALREADY_RUNNING });
+        if (isCurrent) setOutcome(startRefusal(result.error));
         return;
       }
       if (!isCurrent) {
