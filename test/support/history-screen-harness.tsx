@@ -1,4 +1,4 @@
-import { Slot } from 'expo-router';
+import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import type { ReactElement, ReactNode } from 'react';
 import { Text } from 'react-native';
@@ -46,7 +46,7 @@ export async function renderHistoryRoutes(
 ) {
   return renderRouter(
     {
-      _layout: () => <Slot />,
+      _layout: () => <Stack screenOptions={{ headerShown: false }} />,
       index: () => <Text>Workout tab</Text>,
       ...routes,
     },

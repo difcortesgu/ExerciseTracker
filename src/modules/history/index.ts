@@ -12,3 +12,4 @@
 
 // Presentation: the History tab (S4-16) and the session detail (S4-17)
 export { HistoryScreen } from './presentation/history-screen';
+export { SessionDetailScreen } from './presentation/session-detail-screen';
