@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, type ReactElement } from 'react';
-import { AccessibilityInfo, ScrollView } from 'react-native';
+import { AccessibilityInfo, ScrollView, View } from 'react-native';
 
 import {
   BodyText,
@@ -54,11 +54,22 @@ function RunningPlayer({
   readonly onEnd: () => void;
 }): ReactElement {
   const { spacing } = useTheme();
+  const router = useRouter();
   const { snapshot, units } = player;
   const display = playerDisplay(snapshot, units);
   return (
     <>
       <Button label="End workout" variant="secondary" onPress={onEnd} />
+      {snapshot.backgroundCues === 'off' ? (
+        <View style={{ gap: spacing.small }}>
+          <BodyText tone="textMuted">Lock-screen cues are off</BodyText>
+          <Button
+            label="Open Settings"
+            variant="secondary"
+            onPress={() => router.push(workoutRoutes.settings())}
+          />
+        </View>
+      ) : null}
       {snapshot.notices.map((notice) => (
         <BodyText key={notice} tone="textMuted">
           {NOTICE_TEXTS[notice]}

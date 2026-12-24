@@ -48,6 +48,7 @@ async function openPlayer(
       index: () => <Text>Workout tab</Text>,
       'workout/[routineId]': WorkoutPlayerScreen,
       'history/[sessionId]': () => <SessionStandIn />,
+      '(tabs)/settings': () => <Text>Settings tab</Text>,
     },
     { initialUrl: '/', wrapper: withRoutineContainer(container) },
   );
@@ -160,6 +161,34 @@ describe('WorkoutPlayerScreen — the running player (S3-17, S3-18)', () => {
     await press('Resume');
 
     expect(session.dispatched).toEqual([{ type: 'resume' }]);
+  });
+
+  it('says lock-screen cues are off and links to Settings, without asking for any permission', async () => {
+    await openPlayer(new FakeWorkoutSession(running().withBackgroundCues('off').build()));
+
+    expect(await screen.findByText('Lock-screen cues are off')).toBeOnTheScreen();
+    await press('Open Settings');
+
+    expect(await screen.findByText('Settings tab')).toBeOnTheScreen();
+  });
+
+  it('shows no note about lock-screen cues when they are on', async () => {
+    await openPlayer(new FakeWorkoutSession(running().withBackgroundCues('on').build()));
+
+    await screen.findByRole('button', { name: 'End workout' });
+    expect(screen.queryByText('Lock-screen cues are off')).not.toBeOnTheScreen();
+  });
+
+  it('tells when the lock-screen cues ran out during a long workout', async () => {
+    await openPlayer(
+      new FakeWorkoutSession(
+        running().withBackgroundCues('on').withNotices('lockScreenCuesRanOut').build(),
+      ),
+    );
+
+    expect(
+      await screen.findByText('Lock-screen cues ran out during this long workout'),
+    ).toBeOnTheScreen();
   });
 
   it('shows a one-line hint when cues are unavailable, and keeps running', async () => {

@@ -13,6 +13,8 @@ export const workoutRoutes = Object.freeze({
     pathname: '/history/[sessionId]',
     params: { sessionId },
   }),
+  /** The Settings tab, where Lock-screen cues are turned on (S4-19). */
+  settings: (): Href => '/settings',
   routines: (): Href => '/routines',
   tab: (): Href => '/',
 });
