@@ -10,6 +10,7 @@ import { unwrap } from '@test/support/unwrap';
 import { at } from '@test/support/workout-engine';
 
 import type { StepOutcome } from './engine-state';
+import { EMPTY_LAST_SESSION } from './last-session-logs';
 import { EMPTY_SET_LOG_VALUES } from './set-log';
 import {
   closeSheet,
@@ -36,6 +37,7 @@ const rules: SetLogRules = {
   timeline,
   registry: createStepKindRegistry(BUILT_IN_STEP_KINDS),
   prefillChain: DEFAULT_PREFILL_CHAIN,
+  lastSession: EMPTY_LAST_SESSION,
 };
 
 const completed = (

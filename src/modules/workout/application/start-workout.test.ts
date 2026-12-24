@@ -6,11 +6,15 @@ import { FakeGetWorkoutPlan } from '@test/fakes/fake-get-workout-plan';
 import { FakeScreenKeepAwake } from '@test/fakes/fake-screen-keep-awake';
 import { RecordingAudioCuePlayer } from '@test/fakes/recording-audio-cue-player';
 import { RecordingSpeechSynthesizer } from '@test/fakes/recording-speech-synthesizer';
+import { StubLastSessionLookup } from '@test/fakes/stub-last-session-lookup';
+import { aCompletedSetLog } from '@test/builders/set-log.builder';
 import { flushPromises } from '@test/support/flush-promises';
 import { unwrap } from '@test/support/unwrap';
 import { aWorkoutSessionFixture } from '@test/support/workout-session-fixture';
 
 import { domainError } from '@shared/domain/domain-error';
+
+import { DEFAULT_PREFILL_CHAIN, LastSessionPrefill } from '../domain/set-log-prefill';
 
 import { createKeepAwakeSubscriber } from './cues/keep-awake-subscriber';
 import { planToTimeline } from './plan-to-timeline';
@@ -25,6 +29,7 @@ function aStartWorkout(
     readonly audio?: RecordingAudioCuePlayer;
     readonly speech?: RecordingSpeechSynthesizer;
     readonly keepAwake?: FakeScreenKeepAwake;
+    readonly lastSession?: StubLastSessionLookup;
   } = {},
 ) {
   const keepAwake = options.keepAwake ?? new FakeScreenKeepAwake();
@@ -34,14 +39,17 @@ function aStartWorkout(
   const plans = options.plans ?? new FakeGetWorkoutPlan([aWorkoutPlan().build()]);
   const audio = options.audio ?? new RecordingAudioCuePlayer();
   const speech = options.speech ?? new RecordingSpeechSynthesizer();
+  const lastSession = options.lastSession ?? new StubLastSessionLookup();
   const startWorkout = createStartWorkout({
     ...fixture.dependencies,
     audioCuePlayer: audio,
     speechSynthesizer: speech,
     getWorkoutPlan: plans.getWorkoutPlan,
     slot: createWorkoutSlot(),
+    lastSessionLookup: lastSession.lookup,
+    prefillChain: [...DEFAULT_PREFILL_CHAIN, LastSessionPrefill],
   });
-  return { fixture, plans, audio, speech, keepAwake, startWorkout };
+  return { fixture, plans, audio, speech, keepAwake, lastSession, startWorkout };
 }
 
 describe('StartWorkout (S3-11, S3-16)', () => {
@@ -162,5 +170,50 @@ describe('StartWorkout (S3-11, S3-16)', () => {
       'The workout sounds could not be prepared.',
       'The voice cue availability could not be checked.',
     ]);
+  });
+
+  describe('last-session prefill (S4-10, Q7)', () => {
+    const timeline = planToTimeline(aWorkoutPlan().build());
+    const firstWork = timeline.steps.find((step) => 'exercise' in step);
+    if (firstWork === undefined || !('exercise' in firstWork)) throw new Error('A work step.');
+
+    it('looks up the last session of the routine and its exercises once, before starting', async () => {
+      const { startWorkout, lastSession } = aStartWorkout();
+
+      unwrap(await startWorkout(routine.id));
+
+      const exerciseIds = [
+        ...new Set(
+          timeline.steps.flatMap((step) => ('exercise' in step ? [step.exercise.id] : [])),
+        ),
+      ];
+      expect(lastSession.queries).toEqual([{ routineId: routine.id, exerciseIds }]);
+    });
+
+    it('prefills a set from the same step of the last session', async () => {
+      const last = aCompletedSetLog({ step: firstWork, values: { reps: 33 } });
+      const lookup = new StubLastSessionLookup().answering({
+        sameRoutine: [last],
+        sameExercise: [],
+      });
+      const { startWorkout, fixture } = aStartWorkout({ lastSession: lookup });
+      const session = unwrap(await startWorkout(routine.id));
+
+      fixture.tickAfter(100);
+
+      expect(session.snapshot().setLogs[0]?.log).toMatchObject({ values: { reps: 33 } });
+    });
+
+    it('starts without last-session prefill when the lookup fails, and logs it', async () => {
+      const lookup = new StubLastSessionLookup().failingWith(domainError('history.storage', 'x'));
+      const { startWorkout, fixture } = aStartWorkout({ lastSession: lookup });
+
+      expect((await startWorkout(routine.id)).ok).toBe(true);
+      expect(fixture.logger.entriesAt('warn')).toEqual([
+        expect.objectContaining({
+          message: 'The last session could not be read; sets are not prefilled from it.',
+        }),
+      ]);
+    });
   });
 });

@@ -7,6 +7,7 @@ import {
 } from '@test/contracts/workout/journal-store.contract';
 import { InMemoryJournalStore } from '@test/fakes/in-memory-journal-store';
 import { RecordingSessionRecorder } from '@test/fakes/recording-session-recorder';
+import { StubLastSessionLookup } from '@test/fakes/stub-last-session-lookup';
 import { flushPromises } from '@test/support/flush-promises';
 import { unwrap } from '@test/support/unwrap';
 import { at } from '@test/support/workout-engine';
@@ -34,7 +35,11 @@ function aKilledWorkout(runSeconds = 3) {
   const recorder = new RecordingSessionRecorder();
   const fixture = aWorkoutSessionFixture({ journal: original.journal, sessionRecorder: recorder });
   const slot = createWorkoutSlot();
-  const deps = { ...fixture.dependencies, slot };
+  const deps = {
+    ...fixture.dependencies,
+    slot,
+    lastSessionLookup: new StubLastSessionLookup().lookup,
+  };
   return {
     fixture,
     recorder,
@@ -150,7 +155,11 @@ describe('a quick workout journal before S4-15', () => {
     const journal = new InMemoryJournalStore();
     journal.begin(aQuickJournalHeader());
     const fixture = aWorkoutSessionFixture({ journal });
-    const deps = { ...fixture.dependencies, slot: createWorkoutSlot() };
+    const deps = {
+      ...fixture.dependencies,
+      slot: createWorkoutSlot(),
+      lastSessionLookup: new StubLastSessionLookup().lookup,
+    };
 
     expect(await createResumeWorkout(deps)()).toMatchObject({
       error: { code: 'workout.journalCorrupt' },

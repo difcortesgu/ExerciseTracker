@@ -1,12 +1,19 @@
 import { aCompletedSetLog, aSkippedSetLog } from '@test/builders/set-log.builder';
-import { aRepsWorkStep, aTimedWorkStep, aTimelineExercise } from '@test/builders/timeline.builder';
+import {
+  aRepsWorkStep,
+  aRound,
+  aTimedWorkStep,
+  aTimelineExercise,
+} from '@test/builders/timeline.builder';
 import { unwrap } from '@test/support/unwrap';
 
 import { createWeight } from '@shared/domain/weight';
 
+import { EMPTY_LAST_SESSION, type LastSessionLogs } from './last-session-logs';
 import { EMPTY_SET_LOG_VALUES, loggedFieldsOf, type SetLog } from './set-log';
 import {
   DEFAULT_PREFILL_CHAIN,
+  LastSessionPrefill,
   PreviousSetPrefill,
   prefillSetLog,
   TargetPrefill,
@@ -15,10 +22,15 @@ import {
 } from './set-log-prefill';
 import type { WorkStep } from './timeline';
 
-const contextFor = (step: WorkStep, earlierLogs: readonly SetLog[] = []): PrefillContext => ({
+const contextFor = (
+  step: WorkStep,
+  earlierLogs: readonly SetLog[] = [],
+  lastSession: LastSessionLogs = EMPTY_LAST_SESSION,
+): PrefillContext => ({
   step,
   fields: loggedFieldsOf(step.exercise.trackedMetrics),
   earlierLogs,
+  lastSession,
 });
 
 const squatsTracking = aTimelineExercise('bodyweight-squat', 'Bodyweight Squat', [
@@ -123,5 +135,83 @@ describe('prefillSetLog (Chain of Responsibility)', () => {
       'TargetPrefill',
       'PreviousSetPrefill',
     ]);
+  });
+});
+
+describe('LastSessionPrefill (S4-10, Q7)', () => {
+  const step = aRepsWorkStep({
+    exercise: squatsTracking,
+    exerciseStepId: 'squats-step',
+    set: { number: 2, of: 3 },
+    rounds: [aRound('circuit', 2, 3)],
+  });
+  const logOf = (
+    options: { exerciseStepId?: string; setNumber?: number; round?: number; reps?: number } = {},
+  ) =>
+    aCompletedSetLog({
+      step: aRepsWorkStep({
+        exercise: squatsTracking,
+        exerciseStepId: options.exerciseStepId ?? 'squats-step',
+        set: { number: options.setNumber ?? 2, of: 3 },
+        rounds: [aRound('circuit', options.round ?? 2, 3)],
+      }),
+      values: { reps: options.reps ?? 9, weight: fifty, rpe: 8 },
+    });
+  const fill = (lastSession: LastSessionLogs, values = EMPTY_SET_LOG_VALUES) =>
+    LastSessionPrefill.fill(values, contextFor(step, [], lastSession));
+
+  it('fills empty fields from the same step of the last session of the routine, never RPE', () => {
+    const lastSession = {
+      sameRoutine: [logOf({ round: 1, reps: 5 }), logOf({ reps: 9 })],
+      sameExercise: [],
+    };
+
+    expect(fill(lastSession)).toEqual({ ...EMPTY_SET_LOG_VALUES, reps: 9, weight: fifty });
+  });
+
+  it('keeps fields an earlier link already filled', () => {
+    const lastSession = { sameRoutine: [logOf()], sameExercise: [] };
+
+    expect(fill(lastSession, { ...EMPTY_SET_LOG_VALUES, reps: 12 })).toMatchObject({
+      reps: 12,
+      weight: fifty,
+    });
+  });
+
+  it('falls back to the same exercise and set number of any session', () => {
+    const lastSession = {
+      sameRoutine: [logOf({ exerciseStepId: 'other-step' })],
+      sameExercise: [
+        logOf({ exerciseStepId: 'elsewhere', round: 1, setNumber: 3, reps: 4 }),
+        logOf({ exerciseStepId: 'elsewhere', round: 1, reps: 7 }),
+      ],
+    };
+
+    expect(fill(lastSession)).toMatchObject({ reps: 7 });
+  });
+
+  it('takes nothing from a skipped log', () => {
+    const skipped = aSkippedSetLog({ step });
+    const lastSession = { sameRoutine: [skipped], sameExercise: [skipped] };
+
+    expect(fill(lastSession)).toEqual(EMPTY_SET_LOG_VALUES);
+  });
+
+  it('changes nothing without a last session (Sprint 3 behaviour)', () => {
+    const chain = [...DEFAULT_PREFILL_CHAIN, LastSessionPrefill];
+    const context = contextFor(aRepsWorkStep({ target: { reps: 12 } }));
+
+    expect(prefillSetLog(chain, context)).toEqual(prefillSetLog(DEFAULT_PREFILL_CHAIN, context));
+  });
+
+  it('comes after the target and previous-set links in the chain (Q7)', () => {
+    const lastSession = { sameRoutine: [logOf({ reps: 9 })], sameExercise: [] };
+    const targeted = { ...step, target: { reps: 12 } };
+    const chain = [...DEFAULT_PREFILL_CHAIN, LastSessionPrefill];
+
+    expect(prefillSetLog(chain, contextFor(targeted, [], lastSession))).toMatchObject({
+      reps: 12,
+      weight: fifty,
+    });
   });
 });

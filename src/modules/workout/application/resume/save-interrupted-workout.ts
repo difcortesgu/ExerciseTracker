@@ -3,6 +3,7 @@ import type { Logger } from '@shared/application/logger';
 import type { SessionId } from '@shared/domain/ids';
 import { err, ok, type Result } from '@shared/domain/result';
 
+import { EMPTY_LAST_SESSION } from '../../domain/last-session-logs';
 import { buildSessionRecord, type SessionRecord } from '../../domain/session-record';
 import { recordEvent } from '../../domain/set-log-book';
 import type { PrefillStrategy } from '../../domain/set-log-prefill';
@@ -46,6 +47,7 @@ function endedRecord(
     timeline: header.timeline,
     registry: deps.registry,
     prefillChain: deps.prefillChain,
+    lastSession: EMPTY_LAST_SESSION,
   };
   const book = [...advanced.events, ...(ended.value === advanced ? [] : ended.value.events)].reduce(
     (current, event) => recordEvent(current, event, rules, false),
@@ -77,7 +79,12 @@ export function createSaveInterruptedWorkout(
     if (header.kind === 'quick') {
       return err(journalCorrupt('quick workouts are saved from S4-15 on'));
     }
-    const replayed = replayTimedJournal(deps, header, entries);
+    // Every created log was journaled, so the replay needs no last-session prefill source.
+    const replayed = replayTimedJournal(
+      { ...deps, lastSession: EMPTY_LAST_SESSION },
+      header,
+      entries,
+    );
     if (!replayed.ok) return replayed;
     const record = endedRecord(deps, header, replayed.value, lastJournaledInstant(loaded.value));
     if (!record.ok) return record;

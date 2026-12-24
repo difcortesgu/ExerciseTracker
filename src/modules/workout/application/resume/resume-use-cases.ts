@@ -12,6 +12,8 @@ import type { Journal, JournalEntry, JournalStore } from '../ports/journal-store
 import { journalCorrupt } from '../ports/journal-store';
 import { prepareCueOutputs } from '../cues/prepare-cue-outputs';
 import { createWorkoutSession } from '../session/create-workout-session';
+import { loadLastSession } from '../session/load-last-session';
+import type { LastSessionLookup } from '../ports/last-session-lookup';
 import type { WorkoutSessionDependencies } from '../session/workout-session';
 import type { WorkoutSlot } from '../workout-slot';
 
@@ -85,6 +87,7 @@ export function createFindResumableWorkout(
 
 export interface ResumeWorkoutDependencies extends WorkoutSessionDependencies {
   readonly slot: WorkoutSlot;
+  readonly lastSessionLookup: LastSessionLookup;
 }
 
 /** Use case (S4-09): replays a fresh journal into a running session, in the one-workout slot. */
@@ -99,7 +102,13 @@ export function createResumeWorkout(deps: ResumeWorkoutDependencies): ResumeWork
       if (header.kind === 'quick') {
         return err(journalCorrupt('quick workouts are resumed from S4-15 on'));
       }
-      const replayed = replayTimedJournal(deps, header, entries);
+      const lastSession = await loadLastSession(
+        deps.lastSessionLookup,
+        deps.logger,
+        header.routine.id,
+        header.timeline,
+      );
+      const replayed = replayTimedJournal({ ...deps, lastSession }, header, entries);
       if (!replayed.ok) return replayed;
       await previousDisposal;
       const notices = await prepareCueOutputs(
@@ -112,6 +121,7 @@ export function createResumeWorkout(deps: ResumeWorkoutDependencies): ResumeWork
         timeline: header.timeline,
         notices,
         backgroundCues: 'off',
+        lastSession,
         restored: replayed.value,
         onDispose,
       });

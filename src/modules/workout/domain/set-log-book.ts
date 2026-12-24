@@ -2,6 +2,7 @@ import { domainError, type DomainError } from '@shared/domain/domain-error';
 import { err, ok, type Result } from '@shared/domain/result';
 
 import { stepAt } from './engine-support';
+import type { LastSessionLogs } from './last-session-logs';
 import {
   completedSetLog,
   EMPTY_SET_LOG_VALUES,
@@ -53,6 +54,8 @@ export interface SetLogRules {
   readonly timeline: Timeline;
   readonly registry: StepKindRegistry;
   readonly prefillChain: readonly PrefillStrategy[];
+  /** Read by `LastSessionPrefill` (S4-10); `EMPTY_LAST_SESSION` without history. */
+  readonly lastSession: LastSessionLogs;
 }
 
 /** `replaceSetLogValues` for a step index that has no completed set log. */
@@ -104,6 +107,7 @@ function newLog(book: SetLogBook, step: WorkStep, event: StepCompleted, rules: S
     step,
     fields: loggedFieldsOf(step.exercise.trackedMetrics),
     earlierLogs: book.completionOrder.map((entry) => entry.log),
+    lastSession: rules.lastSession,
   });
   const duration = event.activeDuration;
   return completedLogOf({ stepIndex, step, values, duration, restTaken: null, completedAt });

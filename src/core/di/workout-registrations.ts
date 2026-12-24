@@ -26,6 +26,7 @@ import {
   withStaleEventFilter,
 } from '@modules/workout/application/cues/subscriber-decorators';
 import { SessionRecorderToken } from '@modules/workout/application/ports/session-recorder';
+import { LastSessionLookupToken } from '@modules/workout/application/ports/last-session-lookup';
 import { JournalStoreToken } from '@modules/workout/application/ports/journal-store';
 import { TickerToken } from '@modules/workout/application/ports/ticker';
 import { createVoiceCueSubscriber } from '@modules/workout/application/cues/voice-cue-subscriber';
@@ -39,7 +40,7 @@ import {
   DISPLAY_TICK_INTERVAL,
   STALE_CUE_THRESHOLD,
 } from '@modules/workout/application/session/workout-timing';
-import { DEFAULT_PREFILL_CHAIN } from '@modules/workout/domain/set-log-prefill';
+import { DEFAULT_PREFILL_CHAIN, LastSessionPrefill } from '@modules/workout/domain/set-log-prefill';
 import { BUILT_IN_STEP_KINDS, createStepKindRegistry } from '@modules/workout/domain/step-kind';
 import { createTimerEngine } from '@modules/workout/domain/timer-engine';
 import { CUE_SOUND_ASSETS } from '@modules/workout/infrastructure/cue-sound-assets';
@@ -104,14 +105,17 @@ function cueSubscribers(resolver: Resolver) {
 }
 
 function registerWorkoutServices(container: Container): Container {
-  return container
-    .register(StepKindRegistryToken, () => createStepKindRegistry(BUILT_IN_STEP_KINDS))
-    .register(TimerEngineToken, (resolver) =>
-      createTimerEngine(resolver.resolve(StepKindRegistryToken)),
-    )
-    .register(PrefillChainToken, () => DEFAULT_PREFILL_CHAIN)
-    .register(WorkoutSlotToken, () => createWorkoutSlot())
-    .register(WorkoutCueSubscribersToken, cueSubscribers);
+  return (
+    container
+      .register(StepKindRegistryToken, () => createStepKindRegistry(BUILT_IN_STEP_KINDS))
+      .register(TimerEngineToken, (resolver) =>
+        createTimerEngine(resolver.resolve(StepKindRegistryToken)),
+      )
+      // Link 3 appended (S4-10, ADR-007 §4); the Sprint 3 links are unchanged.
+      .register(PrefillChainToken, () => [...DEFAULT_PREFILL_CHAIN, LastSessionPrefill])
+      .register(WorkoutSlotToken, () => createWorkoutSlot())
+      .register(WorkoutCueSubscribersToken, cueSubscribers)
+  );
 }
 
 /** Everything a session needs, shared by the use cases that create one. */
@@ -138,6 +142,7 @@ function registerWorkoutUseCases(container: Container): Container {
   const withSlot = (resolver: Resolver) => ({
     ...sessionDependencies(resolver),
     slot: resolver.resolve(WorkoutSlotToken),
+    lastSessionLookup: resolver.resolve(LastSessionLookupToken),
   });
   return container
     .register(StartWorkoutToken, (resolver) =>

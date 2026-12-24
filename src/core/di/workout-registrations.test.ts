@@ -11,6 +11,7 @@ import {
 } from '@modules/workout/application/resume/resume-workout';
 import { StartWorkoutToken } from '@modules/workout/application/start-workout';
 import { SessionRecorderToken } from '@modules/workout/application/ports/session-recorder';
+import { LastSessionLookupToken } from '@modules/workout/application/ports/last-session-lookup';
 import { JournalStoreToken } from '@modules/workout/application/ports/journal-store';
 import { TickerToken } from '@modules/workout/application/ports/ticker';
 import { WorkoutCueSubscribersToken } from '@modules/workout/application/cues/workout-event-bus';
@@ -19,7 +20,7 @@ import {
   StepKindRegistryToken,
   TimerEngineToken,
 } from '@modules/workout/application/workout-services';
-import { DEFAULT_PREFILL_CHAIN } from '@modules/workout/domain/set-log-prefill';
+import { DEFAULT_PREFILL_CHAIN, LastSessionPrefill } from '@modules/workout/domain/set-log-prefill';
 import { ExpoAudioCuePlayer } from '@modules/workout/infrastructure/expo-audio-cue-player';
 import { ExpoHapticFeedback } from '@modules/workout/infrastructure/expo-haptic-feedback';
 import { ExpoScreenKeepAwake } from '@modules/workout/infrastructure/expo-screen-keep-awake';
@@ -37,6 +38,7 @@ import { FakeGetWorkoutPlan } from '@test/fakes/fake-get-workout-plan';
 import { FakeScreenKeepAwake } from '@test/fakes/fake-screen-keep-awake';
 import { ManualTicker } from '@test/fakes/manual-ticker';
 import { InMemoryJournalStore } from '@test/fakes/in-memory-journal-store';
+import { StubLastSessionLookup } from '@test/fakes/stub-last-session-lookup';
 import { RecordingSessionRecorder } from '@test/fakes/recording-session-recorder';
 import { SequentialIdGenerator } from '@test/fakes/sequential-id-generator';
 import { RecordingAudioCuePlayer } from '@test/fakes/recording-audio-cue-player';
@@ -86,7 +88,8 @@ function withFakeOutputs(container: Container) {
     .register(SpeechSynthesizerToken, () => outputs.speech)
     .register(HapticFeedbackToken, () => outputs.haptics)
     .register(ScreenKeepAwakeToken, () => outputs.keepAwake)
-    .register(JournalStoreToken, () => new InMemoryJournalStore());
+    .register(JournalStoreToken, () => new InMemoryJournalStore())
+    .register(LastSessionLookupToken, () => new StubLastSessionLookup().lookup);
   return outputs;
 }
 
@@ -106,7 +109,10 @@ describe('registerWorkout (S3-21)', () => {
 
     expect(container.resolve(StepKindRegistryToken).strategyFor('rest').runningPhase).toBe('rest');
     expect(container.resolve(TimerEngineToken)).toBe(container.resolve(TimerEngineToken));
-    expect(container.resolve(PrefillChainToken)).toBe(DEFAULT_PREFILL_CHAIN);
+    expect(container.resolve(PrefillChainToken)).toEqual([
+      ...DEFAULT_PREFILL_CHAIN,
+      LastSessionPrefill,
+    ]);
   });
 
   it('registers the four cue subscribers in order', () => {

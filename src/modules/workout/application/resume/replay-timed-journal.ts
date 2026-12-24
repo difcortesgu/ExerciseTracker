@@ -1,6 +1,7 @@
 import { err, ok, type Result } from '@shared/domain/result';
 
 import type { EngineState } from '../../domain/engine-state';
+import type { LastSessionLogs } from '../../domain/last-session-logs';
 import {
   EMPTY_SET_LOG_BOOK,
   recordEvent,
@@ -27,6 +28,8 @@ export interface ReplayServices {
   readonly engine: TimerEngine;
   readonly registry: StepKindRegistry;
   readonly prefillChain: readonly PrefillStrategy[];
+  /** Prefill source for logs the replay creates; journaled values win over it anyway. */
+  readonly lastSession: LastSessionLogs;
 }
 
 interface Replay {
@@ -50,6 +53,7 @@ export function replayTimedJournal(
     timeline: header.timeline,
     registry: services.registry,
     prefillChain: services.prefillChain,
+    lastSession: services.lastSession,
   };
   const step = (replay: Replay, entry: JournalEntry): Result<Replay, JournalCorruptError> => {
     if (entry.type === 'command') {

@@ -3,6 +3,7 @@ import type { Unsubscribe } from '@shared/application/subscription';
 import type { Instant } from '@shared/domain/instant';
 import { ok } from '@shared/domain/result';
 
+import type { LastSessionLogs } from '../../domain/last-session-logs';
 import type { PlayerCommand } from '../../domain/player-commands';
 import type { SessionRecord, SessionRoutine } from '../../domain/session-record';
 import type { SetLogValues } from '../../domain/set-log';
@@ -10,6 +11,7 @@ import {
   closeSheet,
   EMPTY_SET_LOG_BOOK,
   replaceSetLogValues,
+  type SetLogBook,
   type SetLogRules,
 } from '../../domain/set-log-book';
 import type { Timeline } from '../../domain/timeline';
@@ -34,6 +36,8 @@ export interface WorkoutSessionInput {
   readonly notices: readonly WorkoutNotice[];
   /** Whether lock-screen notifications cue this workout (S4-13). */
   readonly backgroundCues: BackgroundCuesStatus;
+  /** The saved logs the prefill chain may read (S4-10). */
+  readonly lastSession: LastSessionLogs;
   /** `null`: a new workout (journal begun, `start` applied); else the replayed journal (S4-09). */
   readonly restored: ReplayedWorkout | null;
   /**
@@ -64,6 +68,7 @@ export function createWorkoutSession(
     timeline: input.timeline,
     registry,
     prefillChain: dependencies.prefillChain,
+    lastSession: input.lastSession,
   };
   const listeners = new Set<() => void>();
   let state = input.restored?.state ?? engine.idle(input.timeline);
@@ -129,7 +134,7 @@ export function createWorkoutSession(
     after: readonly SessionEvent[] = [],
   ): void => {
     state = transition.state;
-    book = recordAll(book, transition.events, rules, now);
+    changeBook(recordAll(book, transition.events, rules, now));
     record ??= recordOf({
       routine: input.routine,
       state,
@@ -143,6 +148,14 @@ export function createWorkoutSession(
       saver.save(record);
     }
     refresh(now);
+  };
+
+  /** Every log the change created or replaced is journaled (replay needs no prefill source). */
+  const changeBook = (next: SetLogBook): void => {
+    next.entries
+      .filter((entry) => !book.entries.includes(entry))
+      .forEach((entry) => journal.append({ type: 'setLog', log: entry.log }));
+    book = next;
   };
 
   const tick = (): void => {
@@ -197,10 +210,7 @@ export function createWorkoutSession(
     logSet(stepIndex: number, values: SetLogValues) {
       const replaced = replaceSetLogValues(book, stepIndex, values);
       if (!replaced.ok) return replaced;
-      book = replaced.value;
-      book.entries
-        .filter((entry) => entry.stepIndex === stepIndex)
-        .forEach((entry) => journal.append({ type: 'setLog', log: entry.log }));
+      changeBook(replaced.value);
       if (record !== null) record = withSetLogs(record, book);
       refresh(clock.now());
       return ok(current);

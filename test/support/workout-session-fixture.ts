@@ -13,6 +13,7 @@ import {
 } from '@modules/workout/domain/set-log-prefill';
 import { BUILT_IN_STEP_KINDS, createStepKindRegistry } from '@modules/workout/domain/step-kind';
 import { createTimerEngine } from '@modules/workout/domain/timer-engine';
+import { EMPTY_LAST_SESSION } from '@modules/workout/domain/last-session-logs';
 import type { Timeline } from '@modules/workout/domain/timeline';
 import { replayTimedJournal } from '@modules/workout/application/resume/replay-timed-journal';
 import type { IdGenerator } from '@shared/application/id-generator';
@@ -124,6 +125,7 @@ export function aWorkoutSessionFixture(options: FixtureOptions = {}) {
       timeline: options.timeline ?? aSessionTimeline(),
       notices: options.notices ?? [],
       backgroundCues: options.backgroundCues ?? 'off',
+      lastSession: EMPTY_LAST_SESSION,
       restored: null,
       onDispose,
     });
@@ -137,7 +139,14 @@ export function aWorkoutSessionFixture(options: FixtureOptions = {}) {
       timeline: stored.header.timeline,
       notices: options.notices ?? [],
       backgroundCues: options.backgroundCues ?? 'off',
-      restored: unwrap(replayTimedJournal(dependencies, stored.header, stored.entries)),
+      lastSession: EMPTY_LAST_SESSION,
+      restored: unwrap(
+        replayTimedJournal(
+          { ...dependencies, lastSession: EMPTY_LAST_SESSION },
+          stored.header,
+          stored.entries,
+        ),
+      ),
       onDispose,
     });
   };

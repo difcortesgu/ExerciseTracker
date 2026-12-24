@@ -43,6 +43,17 @@ describe('journaling the workout in progress (S4-09, ADR-007 §3)', () => {
     ]);
   });
 
+  it('appends each set log the book creates, so a replay never depends on the prefill sources', () => {
+    const fixture = aWorkoutSessionFixture();
+    fixture.start();
+
+    fixture.tickAfter(46);
+
+    expect(fixture.journal.entries.filter(({ type }) => type === 'setLog')).toEqual([
+      { type: 'setLog', log: expect.objectContaining({ status: 'completed' }) },
+    ]);
+  });
+
   it('appends a logged set with its values', () => {
     const fixture = aWorkoutSessionFixture();
     const session = fixture.start();

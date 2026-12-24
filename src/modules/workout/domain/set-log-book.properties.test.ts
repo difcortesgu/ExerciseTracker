@@ -4,6 +4,7 @@ import { aCommandScript } from '@test/builders/engine-script.arbitrary';
 import { aWorkoutTimeline } from '@test/builders/timeline.arbitrary';
 import { anEngine, runScript } from '@test/support/workout-engine';
 
+import { EMPTY_LAST_SESSION } from './last-session-logs';
 import { EMPTY_SET_LOG_BOOK, recordEvent, type SetLogBook } from './set-log-book';
 import { DEFAULT_PREFILL_CHAIN } from './set-log-prefill';
 import { BUILT_IN_STEP_KINDS, createStepKindRegistry } from './step-kind';
@@ -16,7 +17,17 @@ const engine = anEngine();
 const bookAfter = (timeline: Timeline, events: readonly WorkoutEvent[]): SetLogBook =>
   events.reduce(
     (book, event) =>
-      recordEvent(book, event, { timeline, registry, prefillChain: DEFAULT_PREFILL_CHAIN }, true),
+      recordEvent(
+        book,
+        event,
+        {
+          timeline,
+          registry,
+          prefillChain: DEFAULT_PREFILL_CHAIN,
+          lastSession: EMPTY_LAST_SESSION,
+        },
+        true,
+      ),
     EMPTY_SET_LOG_BOOK,
   );
 

@@ -8,6 +8,7 @@ import { aTimedJournalHeader } from '@test/contracts/workout/journal-store.contr
 import { unwrap } from '@test/support/unwrap';
 import { afterScript, anEngine, at, runScript } from '@test/support/workout-engine';
 
+import { EMPTY_LAST_SESSION } from '../../domain/last-session-logs';
 import { EMPTY_SET_LOG_BOOK, recordEvent, type SetLogRules } from '../../domain/set-log-book';
 import { DEFAULT_PREFILL_CHAIN } from '../../domain/set-log-prefill';
 import { BUILT_IN_STEP_KINDS, createStepKindRegistry } from '../../domain/step-kind';
@@ -18,11 +19,17 @@ import { replayTimedJournal } from './replay-timed-journal';
 
 const registry = createStepKindRegistry(BUILT_IN_STEP_KINDS);
 const engine = anEngine();
-const services = { engine, registry, prefillChain: DEFAULT_PREFILL_CHAIN };
+const services = {
+  engine,
+  registry,
+  prefillChain: DEFAULT_PREFILL_CHAIN,
+  lastSession: EMPTY_LAST_SESSION,
+};
 const rulesOf = (timeline: Timeline): SetLogRules => ({
   timeline,
   registry,
   prefillChain: DEFAULT_PREFILL_CHAIN,
+  lastSession: EMPTY_LAST_SESSION,
 });
 
 describe('replayTimedJournal (S4-09, ADR-006 §1)', () => {

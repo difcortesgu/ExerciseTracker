@@ -7,6 +7,8 @@ import { createWorkoutSession } from './session/create-workout-session';
 import { planToTimeline } from './plan-to-timeline';
 import { prepareCueOutputs } from './cues/prepare-cue-outputs';
 import type { WorkoutSessionDependencies, WorkoutSession } from './session/workout-session';
+import type { LastSessionLookup } from './ports/last-session-lookup';
+import { loadLastSession } from './session/load-last-session';
 import type { StartWorkoutError } from './workout-errors';
 import type { WorkoutSlot } from './workout-slot';
 
@@ -30,6 +32,8 @@ export interface StartWorkoutDependencies extends WorkoutSessionDependencies {
   readonly getWorkoutPlan: GetWorkoutPlan;
   /** The one-workout slot shared with `StartQuickWorkout` and `ResumeWorkout` (A2). */
   readonly slot: WorkoutSlot;
+  /** The saved logs for `LastSessionPrefill` (S4-10; history's `FindLastSessionLogs`). */
+  readonly lastSessionLookup: LastSessionLookup;
 }
 
 /**
@@ -42,6 +46,13 @@ export function createStartWorkout(deps: StartWorkoutDependencies): StartWorkout
     deps.slot.take(async ({ previousDisposal, onDispose }) => {
       const plan = await deps.getWorkoutPlan(routineId);
       if (!plan.ok) return plan;
+      const timeline = planToTimeline(plan.value);
+      const lastSession = await loadLastSession(
+        deps.lastSessionLookup,
+        deps.logger,
+        routineId,
+        timeline,
+      );
       await previousDisposal;
       const notices = await prepareCueOutputs(
         deps.audioCuePlayer,
@@ -51,7 +62,8 @@ export function createStartWorkout(deps: StartWorkoutDependencies): StartWorkout
       return ok(
         createWorkoutSession(deps, {
           routine: { id: plan.value.routine.id, name: plan.value.routine.name },
-          timeline: planToTimeline(plan.value),
+          timeline,
+          lastSession,
           notices,
           backgroundCues: 'off',
           restored: null,
