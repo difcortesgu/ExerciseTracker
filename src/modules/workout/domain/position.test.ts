@@ -6,7 +6,7 @@ import {
   aTimeline,
 } from '@test/builders/timeline.builder';
 
-import { positionOf } from './position';
+import { isPlayedStep, nextPlayedStep, positionOf } from './position';
 import { BUILT_IN_STEP_KINDS, createStepKindRegistry } from './step-kind';
 
 const registry = createStepKindRegistry(BUILT_IN_STEP_KINDS);
@@ -46,5 +46,28 @@ describe('positionOf (S3-08)', () => {
     const rounds = [aRound('outer', 2, 2), aRound('inner', 1, 3)];
 
     expect(positionOf(aTimeline(aRepsWorkStep({ rounds })), 1, registry)?.rounds).toEqual(rounds);
+  });
+});
+
+describe('played steps (S4-04)', () => {
+  it('counts every step but the lead-in countdown as played', () => {
+    expect(demo.steps.map((step) => isPlayedStep(step, registry))).toEqual([
+      false,
+      ...Array.from({ length: 11 }, () => true),
+    ]);
+  });
+
+  it('finds the next played step after an index', () => {
+    const squats = aRepsWorkStep();
+    const timeline = aTimeline(aRestTimelineStep(), squats);
+
+    expect(nextPlayedStep(timeline, 0, registry)).toBe(timeline.steps[1]);
+    expect(nextPlayedStep(timeline, 1, registry)).toBe(squats);
+  });
+
+  it('has no next played step after the last one', () => {
+    const timeline = aTimeline(aRepsWorkStep());
+
+    expect(nextPlayedStep(timeline, 1, registry)).toBeNull();
   });
 });

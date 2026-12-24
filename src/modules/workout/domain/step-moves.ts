@@ -17,6 +17,7 @@ import {
   type ActiveRun,
 } from './engine-support';
 import type { CommandHandler, PhaseContext } from './phase-states';
+import { isPlayedStep } from './position';
 import type { StepKindRegistry } from './step-kind';
 import type { Transition } from './timer-engine';
 import { stepAfter, type EngineStep, type Timeline } from './timeline';
@@ -131,7 +132,7 @@ function previousPlayedStep<S extends EngineStep>(
 ): number {
   const previous = timeline.steps
     .slice(0, index)
-    .findLastIndex((step) => registry.strategyFor(step.kind).isPlayedStep);
+    .findLastIndex((step) => isPlayedStep(step, registry));
   return previous < 0 ? index : previous;
 }
 

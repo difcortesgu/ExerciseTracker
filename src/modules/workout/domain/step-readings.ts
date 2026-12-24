@@ -3,6 +3,7 @@ import type { Instant } from '@shared/domain/instant';
 
 import type { EngineState, StepTiming } from './engine-state';
 import { activeRunOf, activeTime, millisecondsOf, stepAt } from './engine-support';
+import { isPlayedStep } from './position';
 import type { StepKindRegistry } from './step-kind';
 import type { EngineStep } from './timeline';
 
@@ -38,7 +39,7 @@ export function progressAt<S extends EngineStep>(
   now: Instant,
   registry: StepKindRegistry,
 ): number {
-  const isPlayed = (step: S) => registry.strategyFor(step.kind).isPlayedStep;
+  const isPlayed = (step: S) => isPlayedStep(step, registry);
   const playedCount = state.timeline.steps.filter(isPlayed).length;
   if (state.phase.name === 'finished') return 1;
   const active = activeRunOf(state.phase, now);

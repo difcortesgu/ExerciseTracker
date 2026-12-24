@@ -4,11 +4,10 @@ import type { Instant } from '@shared/domain/instant';
 
 import type { EngineState, Phase, StepTiming } from '../../domain/engine-state';
 import { stepAt } from '../../domain/engine-support';
-import { positionOf } from '../../domain/position';
+import { nextPlayedStep, positionOf } from '../../domain/position';
 import { sheetEntryOf, type SetLogBook } from '../../domain/set-log-book';
 import type { StepKindRegistry } from '../../domain/step-kind';
 import type { TimerEngine } from '../../domain/timer-engine';
-import type { PlayedStep, Timeline, TimelineStep } from '../../domain/timeline';
 import { workoutTotals } from '../../domain/workout-totals';
 
 import type { WorkoutRecord } from './workout-record';
@@ -32,16 +31,6 @@ export interface SnapshotSource {
 
 const currentIndexOf = (phase: Phase): number | null =>
   'run' in phase ? phase.run.stepIndex : null;
-
-function nextPlayedStep(
-  timeline: Timeline,
-  index: number,
-  registry: StepKindRegistry,
-): PlayedStep | null {
-  const isPlayed = (step: TimelineStep): step is PlayedStep =>
-    registry.strategyFor(step.kind).isPlayedStep && 'rounds' in step;
-  return timeline.steps.slice(index + 1).find(isPlayed) ?? null;
-}
 
 export function buildSnapshot(source: SnapshotSource): WorkoutSnapshot {
   const { state, now, engine, registry, book } = source;
