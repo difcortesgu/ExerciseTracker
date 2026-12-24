@@ -1,5 +1,5 @@
 import '@test/support/routine-animation-harness';
-import { renderRouter, screen, fireEvent } from 'expo-router/testing-library';
+import { act, renderRouter, screen, fireEvent } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 
 import { createContainer } from '@core/di/container';
@@ -67,6 +67,22 @@ describe('ResumedWorkoutScreen (S4-19)', () => {
     await screen.findByRole('button', { name: 'Add exercise' });
 
     await screen.unmount();
+
+    expect(fixture.disposals).toBe(1);
+  });
+
+  it('releases a workout that was rebuilt after the screen was left', async () => {
+    const fixture = aQuickWorkoutFixture();
+    let finishResume: () => void = () => undefined;
+    await renderResumed(
+      () =>
+        new Promise((resolve) => {
+          finishResume = () => resolve(ok({ kind: 'quick', session: fixture.start() }));
+        }),
+    );
+
+    await screen.unmount();
+    await act(async () => finishResume());
 
     expect(fixture.disposals).toBe(1);
   });

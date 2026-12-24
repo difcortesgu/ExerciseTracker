@@ -53,7 +53,7 @@ export function WorkoutSummary({
       sets={sets}
       save={summarySave(save)}
       onRetry={onRetry}
-      onViewHistory={() => (save?.status === 'saved' ? onViewHistory(save.sessionId) : undefined)}
+      onViewHistory={onViewHistory}
       onDone={onDone}
     />
   );

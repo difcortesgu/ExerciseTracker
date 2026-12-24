@@ -62,7 +62,7 @@ function SheetHost({ player }: { readonly player: QuickWorkoutView }): ReactElem
       subtitle={`Set ${setNumber}`}
       values={values}
       units={player.units}
-      onSave={player.saveSheet}
+      onSave={(newValues) => player.saveSheet(sheet, newValues)}
       onClose={player.closeSheet}
     />
   );
@@ -159,10 +159,8 @@ export function QuickWorkoutPlayer({
           sets={summarySets(snapshot.exercises, player)}
           save={summarySave(save)}
           onRetry={player.retrySave}
-          onViewHistory={() =>
-            save?.status === 'saved'
-              ? guard.leaveWith(() => router.replace(workoutRoutes.session(save.sessionId)))
-              : undefined
+          onViewHistory={(sessionId) =>
+            guard.leaveWith(() => router.replace(workoutRoutes.session(sessionId)))
           }
           onDone={() => guard.leaveWith(leaveToTab)}
         />

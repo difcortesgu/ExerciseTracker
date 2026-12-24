@@ -1,6 +1,11 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
+import { parseSessionId } from '@shared/domain/ids';
+import { unwrap } from '@test/support/unwrap';
+
 import { WorkoutSummaryView, type WorkoutSummaryViewProps } from './workout-summary-view';
+
+const sessionId = unwrap(parseSessionId('saved-1'));
 
 async function renderSummary(overrides: Partial<WorkoutSummaryViewProps> = {}) {
   const props: WorkoutSummaryViewProps = {
@@ -17,7 +22,7 @@ async function renderSummary(overrides: Partial<WorkoutSummaryViewProps> = {}) {
       { key: '5', title: 'Squats, set 1/3', detail: '12 reps · 60 kg · RPE 8', skipped: false },
       { key: '8', title: 'Squats, set 2/3', detail: 'Skipped', skipped: true },
     ],
-    save: { status: 'saved', text: 'Saved to your history' },
+    save: { status: 'saved', text: 'Saved to your history', sessionId },
     onRetry: jest.fn(),
     onViewHistory: jest.fn(),
     onDone: jest.fn(),
@@ -57,7 +62,7 @@ describe('WorkoutSummaryView', () => {
     expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'View in History' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Done' }));
-    expect(props.onViewHistory).toHaveBeenCalledTimes(1);
+    expect(props.onViewHistory).toHaveBeenCalledWith(sessionId);
     expect(props.onDone).toHaveBeenCalledTimes(1);
   });
 

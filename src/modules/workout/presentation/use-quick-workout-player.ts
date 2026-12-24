@@ -29,7 +29,7 @@ export interface QuickWorkoutView {
   readonly openEdit: (exerciseId: ExerciseId, stepIndex: number) => void;
   readonly closeSheet: () => void;
   /** Stores the sheet's values: a new set or the correction of a logged one. */
-  readonly saveSheet: (values: SetLogValues) => SetLogSaveOutcome;
+  readonly saveSheet: (sheet: QuickSheet, values: SetLogValues) => SetLogSaveOutcome;
   /** `QuickWorkoutSession.addExercise` for a library pick; sets `addFailure` if it cannot. */
   readonly addExercise: (item: ExerciseListItem) => Promise<void>;
   readonly addFailure: string | null;
@@ -57,13 +57,11 @@ export function useQuickWorkoutPlayer(session: QuickWorkoutSession): QuickWorkou
   const [addFailure, setAddFailure] = useState<string | null>(null);
 
   const saveSheet = useCallback(
-    (values: SetLogValues): SetLogSaveOutcome => {
-      if (sheet === null) return { ok: true, value: undefined };
-      return sheet.kind === 'new'
-        ? session.logSet(sheet.exerciseId, values)
-        : session.editSet(sheet.stepIndex, values);
-    },
-    [session, sheet],
+    (target: QuickSheet, values: SetLogValues): SetLogSaveOutcome =>
+      target.kind === 'new'
+        ? session.logSet(target.exerciseId, values)
+        : session.editSet(target.stepIndex, values),
+    [session],
   );
 
   const addExercise = useCallback(

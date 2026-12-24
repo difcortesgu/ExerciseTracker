@@ -186,6 +186,7 @@ describe('summarySave (S4-20)', () => {
     expect(summarySave({ status: 'saved', sessionId })).toEqual({
       status: 'saved',
       text: 'Saved to your history',
+      sessionId,
     });
     expect(summarySave({ status: 'failed', error: aSessionSaveFailure() })).toEqual({
       status: 'failed',

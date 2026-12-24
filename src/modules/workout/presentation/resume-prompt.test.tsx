@@ -2,6 +2,8 @@ import { fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-li
 import { Text } from 'react-native';
 
 import { createContainer } from '@core/di/container';
+import { domainError } from '@shared/domain/domain-error';
+import { err } from '@shared/domain/result';
 import { aResumableWorkout, FakeResumeWorkout } from '@test/fakes/fake-resume-workout';
 import { withRoutineContainer } from '@test/support/routine-app-harness';
 
@@ -9,15 +11,28 @@ import {
   DiscardWorkoutToken,
   FindResumableWorkoutToken,
   SaveInterruptedWorkoutToken,
+  type DiscardWorkout,
+  type FindResumableWorkout,
+  type SaveInterruptedWorkout,
 } from '../application/resume/resume-workout';
 
 import { ResumePrompt } from './resume-prompt';
 
-async function renderPrompt(resume: FakeResumeWorkout) {
+async function renderPrompt(
+  resume: FakeResumeWorkout,
+  overrides: {
+    readonly find?: FindResumableWorkout;
+    readonly discard?: DiscardWorkout;
+    readonly saveInterrupted?: SaveInterruptedWorkout;
+  } = {},
+) {
   const container = createContainer()
-    .register(FindResumableWorkoutToken, () => resume.findResumableWorkout)
-    .register(DiscardWorkoutToken, () => resume.discardWorkout)
-    .register(SaveInterruptedWorkoutToken, () => resume.saveInterruptedWorkout);
+    .register(FindResumableWorkoutToken, () => overrides.find ?? resume.findResumableWorkout)
+    .register(DiscardWorkoutToken, () => overrides.discard ?? resume.discardWorkout)
+    .register(
+      SaveInterruptedWorkoutToken,
+      () => overrides.saveInterrupted ?? resume.saveInterruptedWorkout,
+    );
   return renderRouter(
     {
       index: ResumePrompt,
@@ -106,5 +121,67 @@ describe('ResumePrompt (S4-19)', () => {
 
     await waitFor(() => expect(resume.discards).toBe(1));
     expect(screen.queryByRole('header', { name: 'Workout cannot be read' })).not.toBeOnTheScreen();
+  });
+
+  it('stays until the user decides: Android back does not dismiss it', async () => {
+    await renderPrompt(new FakeResumeWorkout(aResumableWorkout()));
+    await screen.findByRole('header', { name: 'Resume workout?' });
+
+    await fireEvent(screen.getByTestId('dialog'), 'requestClose');
+
+    expect(screen.getByRole('header', { name: 'Resume workout?' })).toBeOnTheScreen();
+  });
+
+  it('goes back from the discard question with Android back', async () => {
+    await renderPrompt(new FakeResumeWorkout(aResumableWorkout()));
+    await press('Discard');
+    await screen.findByRole('header', { name: 'Discard this workout?' });
+
+    await fireEvent(screen.getByRole('header', { name: 'Discard this workout?' }), 'requestClose');
+
+    expect(await screen.findByRole('header', { name: 'Resume workout?' })).toBeOnTheScreen();
+  });
+
+  it('lets the user discard an old workout instead of saving it', async () => {
+    const resume = new FakeResumeWorkout(aResumableWorkout({ stale: true }));
+    await renderPrompt(resume);
+
+    await press('Discard');
+    await press('Discard workout');
+
+    await waitFor(() => expect(resume.discards).toBe(1));
+  });
+
+  it('keeps asking when the workout could not be discarded', async () => {
+    const resume = new FakeResumeWorkout(aResumableWorkout());
+    await renderPrompt(resume, {
+      discard: () => Promise.resolve(err(domainError('workout.journalStorage', 'disk full'))),
+    });
+
+    await press('Discard');
+    await press('Discard workout');
+
+    expect(await screen.findByRole('header', { name: 'Resume workout?' })).toBeOnTheScreen();
+  });
+
+  it('keeps asking when an old workout could not be saved', async () => {
+    const resume = new FakeResumeWorkout(aResumableWorkout({ stale: true }));
+    await renderPrompt(resume, {
+      saveInterrupted: () =>
+        Promise.resolve(err(domainError('workout.noJournal', 'There is no journal.'))),
+    });
+
+    await press('Save as ended early');
+
+    expect(await screen.findByRole('header', { name: 'Unfinished workout' })).toBeOnTheScreen();
+  });
+
+  it('shows nothing when the journal cannot be read for a storage reason', async () => {
+    const resume = new FakeResumeWorkout(aResumableWorkout());
+    await renderPrompt(resume, {
+      find: () => Promise.resolve(err(domainError('workout.journalStorage', 'disk full'))),
+    });
+
+    await waitFor(() => expect(screen.queryByRole('header')).not.toBeOnTheScreen());
   });
 });

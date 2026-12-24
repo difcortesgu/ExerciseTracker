@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
+import type { SessionId } from '@shared/domain/ids';
 import { BodyText, Button, Heading, Subheading, useTheme } from '@shared/ui';
 
 export interface SummaryTotal {
@@ -18,10 +19,9 @@ export interface SummarySet {
 }
 
 /** How saving the workout to the history is going (S4-20) and what to tell about it. */
-export interface SummarySave {
-  readonly status: 'saving' | 'saved' | 'failed';
-  readonly text: string;
-}
+export type SummarySave =
+  | { readonly status: 'saving' | 'failed'; readonly text: string }
+  | { readonly status: 'saved'; readonly text: string; readonly sessionId: SessionId };
 
 export interface WorkoutSummaryViewProps {
   readonly routineName: string;
@@ -33,7 +33,7 @@ export interface WorkoutSummaryViewProps {
   /** Saves again after a failure. */
   readonly onRetry: () => void;
   /** Opens the saved session, where sets are corrected or deleted (`UpdateSetLog`). */
-  readonly onViewHistory: () => void;
+  readonly onViewHistory: (sessionId: SessionId) => void;
   readonly onDone: () => void;
 }
 
@@ -97,7 +97,11 @@ export function WorkoutSummaryView({
         ) : null}
       </ScrollView>
       {save.status === 'saved' ? (
-        <Button label="View in History" variant="secondary" onPress={onViewHistory} />
+        <Button
+          label="View in History"
+          variant="secondary"
+          onPress={() => onViewHistory(save.sessionId)}
+        />
       ) : null}
       <Button label="Done" onPress={onDone} />
     </View>

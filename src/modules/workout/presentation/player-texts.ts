@@ -227,7 +227,7 @@ export function announcementText(snapshot: WorkoutSnapshot, units: UnitPreferenc
 export function summarySave(save: SessionSaveState | null): SummarySave {
   switch (save?.status) {
     case 'saved':
-      return { status: 'saved', text: 'Saved to your history' };
+      return { status: 'saved', text: 'Saved to your history', sessionId: save.sessionId };
     case 'failed':
       return { status: 'failed', text: 'This workout could not be saved.' };
     default:
