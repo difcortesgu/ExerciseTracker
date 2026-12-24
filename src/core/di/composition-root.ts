@@ -33,6 +33,8 @@ import { DatabaseMigratorToken } from '@shared/application/database-migrator';
 import { IdGeneratorToken } from '@shared/application/id-generator';
 import { InstalledAppInfoToken } from '@shared/application/installed-app-info';
 import { LoggerToken } from '@shared/application/logger';
+import { NotificationPermissionToken } from '@shared/application/notification-permission';
+import { NotificationSchedulerToken } from '@shared/application/notification-scheduler';
 import { createExpoInstalledAppInfo } from '@shared/infrastructure/app-info/expo-installed-app-info';
 import { ReactNativeAppLifecycle } from '@shared/infrastructure/app-state/react-native-app-lifecycle';
 import { APP_MIGRATIONS } from '@shared/infrastructure/db/app-migrations';
@@ -41,6 +43,9 @@ import { SqliteDatabaseToken } from '@shared/infrastructure/db/sqlite-database';
 import { SqliteDatabaseMigrator } from '@shared/infrastructure/db/sqlite-database-migrator';
 import { CryptoIdGenerator } from '@shared/infrastructure/ids/crypto-id-generator';
 import { ConsoleLogger } from '@shared/infrastructure/logging/console-logger';
+import { ExpoNotificationChannel } from '@shared/infrastructure/notifications/expo-notification-channel';
+import { ExpoNotificationPermission } from '@shared/infrastructure/notifications/expo-notification-permission';
+import { ExpoNotificationScheduler } from '@shared/infrastructure/notifications/expo-notification-scheduler';
 import { SystemClock } from '@shared/infrastructure/time/system-clock';
 
 import { createContainer, type Container } from './container';
@@ -68,10 +73,27 @@ export function createProductionContainer(): Container {
   );
 }
 
+/**
+ * Lock-screen notifications (S4-12, ADR-007 §5): both expo-notifications adapters share one channel
+ * object, so it is created once (before the first notification and before the permission dialog).
+ */
+function registerNotifications(container: Container): Container {
+  const channel = new ExpoNotificationChannel();
+  return container
+    .register(
+      NotificationSchedulerToken,
+      (resolver) => new ExpoNotificationScheduler(resolver.resolve(ClockToken), channel),
+    )
+    .register(
+      NotificationPermissionToken,
+      (resolver) => new ExpoNotificationPermission(channel, resolver.resolve(LoggerToken)),
+    );
+}
+
 /** Shared kernel adapters, startup, and the self-update module (Sprint 0 / 0.5). */
 function registerCoreAndUpdates(container: Container): Container {
   return (
-    container
+    registerNotifications(container)
       .register(ClockToken, () => new SystemClock())
       .register(IdGeneratorToken, () => new CryptoIdGenerator())
       .register(LoggerToken, () => new ConsoleLogger())
