@@ -25,6 +25,7 @@ import type { SessionEvent, SessionLifecycleEvent } from './session-events';
 import { buildSnapshot, recordOf, sameSnapshot, withSetLogs } from './session-snapshot';
 import type { WorkoutSession, WorkoutSessionDependencies } from './workout-session';
 import type { WorkoutNotice, WorkoutSnapshot } from './workout-snapshot';
+import { createSessionSaver } from './session-saver';
 import { STALE_CUE_THRESHOLD } from './workout-timing';
 
 /** What one session is started with (by `StartWorkout`). */
@@ -87,6 +88,12 @@ export function createWorkoutSession(
   let stopTicker: Unsubscribe | null = null;
   let disposed = false;
 
+  const saver = createSessionSaver({
+    recorder: dependencies.sessionRecorder,
+    logger,
+    onChange: () => refresh(clock.now()),
+  });
+
   const snapshotAt = (now: Instant): WorkoutSnapshot =>
     buildSnapshot({
       routineName: input.routine.name,
@@ -96,7 +103,7 @@ export function createWorkoutSession(
       registry,
       book,
       record,
-      save: null,
+      save: saver.state(),
       backgroundCues: input.backgroundCues,
       notices: input.notices,
     });
@@ -140,8 +147,11 @@ export function createWorkoutSession(
         newId: () => dependencies.idGenerator.next(),
       });
     }
-    if (record !== null) stopTicking();
     publish([...transition.events, ...after], now);
+    if (record !== null) {
+      stopTicking();
+      saver.save(record);
+    }
     refresh(now);
   };
 
@@ -197,7 +207,7 @@ export function createWorkoutSession(
       refresh(clock.now());
     },
     retrySave() {
-      // Saving arrives with S4-08; until then no save can have failed.
+      saver.retry();
     },
     dispose() {
       if (disposed) return;

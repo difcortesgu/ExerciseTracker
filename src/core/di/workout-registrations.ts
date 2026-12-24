@@ -11,6 +11,7 @@ import {
   withErrorIsolation,
   withStaleEventFilter,
 } from '@modules/workout/application/cues/subscriber-decorators';
+import { SessionRecorderToken } from '@modules/workout/application/ports/session-recorder';
 import { TickerToken } from '@modules/workout/application/ports/ticker';
 import { createVoiceCueSubscriber } from '@modules/workout/application/cues/voice-cue-subscriber';
 import { WorkoutCueSubscribersToken } from '@modules/workout/application/cues/workout-event-bus';
@@ -44,7 +45,8 @@ import type { Container, Resolver } from './container';
  * Workout module wiring (Sprint 3, S3-21, ADR-006), part of the composition root: the four Expo
  * cue adapters and the interval ticker behind their ports, the domain services, the decorated cue
  * subscribers and `StartWorkout` (the only workout token presentation resolves). Expects
- * `ClockToken`, `IdGeneratorToken`, `LoggerToken`, `AppLifecycleToken` and the routines `GetWorkoutPlanToken` from the
+ * `ClockToken`, `IdGeneratorToken`, `LoggerToken`, `AppLifecycleToken`, the routines `GetWorkoutPlanToken` and `SessionRecorderToken` (bound by
+ * `registerHistory`) from the
  * caller. Lazy singletons: no native module is touched before a workout starts.
  */
 export function registerWorkout(container: Container): Container {
@@ -104,6 +106,7 @@ function registerWorkoutUseCases(container: Container): Container {
       speechSynthesizer: resolver.resolve(SpeechSynthesizerToken),
       logger: resolver.resolve(LoggerToken),
       idGenerator: resolver.resolve(IdGeneratorToken),
+      sessionRecorder: resolver.resolve(SessionRecorderToken),
       getWorkoutPlan: resolver.resolve(GetWorkoutPlanToken),
     }),
   );

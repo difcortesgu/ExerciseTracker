@@ -7,6 +7,9 @@ import { GetExerciseReferencesToken } from '@modules/exercises';
 import { GetWorkoutPlanToken } from '@modules/routines';
 import { createGetWorkoutPlan } from '@modules/routines/application/get-workout-plan';
 import { WorkoutPlayerScreen, WorkoutScreen } from '@modules/workout';
+import { registerHistory } from '@core/di/history-registrations';
+import { SessionRepositoryToken } from '@modules/history/application/session-repository';
+import { InMemorySessionRepository } from '@test/fakes/in-memory-session-repository';
 import { AudioCuePlayerToken } from '@modules/workout/application/ports/audio-cue-player';
 import { HapticFeedbackToken } from '@modules/workout/application/ports/haptic-feedback';
 import { ScreenKeepAwakeToken } from '@modules/workout/application/ports/screen-keep-awake';
@@ -67,6 +70,8 @@ export async function workoutHarness() {
         logger,
       }),
     );
+  const sessions = new InMemorySessionRepository();
+  registerHistory(container).register(SessionRepositoryToken, () => sessions);
   registerWorkout(container)
     .register(TickerToken, () => ticker)
     .register(AppLifecycleToken, () => lifecycle)
@@ -93,6 +98,7 @@ export async function workoutHarness() {
   return {
     container,
     clock,
+    sessions,
     ticker,
     lifecycle,
     audio,

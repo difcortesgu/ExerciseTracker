@@ -31,6 +31,7 @@ import { ManualTicker } from '../fakes/manual-ticker';
 import { RecordingAudioCuePlayer } from '../fakes/recording-audio-cue-player';
 import { RecordingEventSubscriber } from '../fakes/recording-event-subscriber';
 import { RecordingLogger } from '../fakes/recording-logger';
+import { RecordingSessionRecorder } from '../fakes/recording-session-recorder';
 import { RecordingSpeechSynthesizer } from '../fakes/recording-speech-synthesizer';
 import { SequentialIdGenerator } from '../fakes/sequential-id-generator';
 
@@ -67,6 +68,7 @@ interface FixtureOptions {
   readonly notices?: readonly WorkoutNotice[];
   readonly backgroundCues?: BackgroundCuesStatus;
   readonly idGenerator?: IdGenerator;
+  readonly sessionRecorder?: RecordingSessionRecorder;
   readonly cueSubscribers?: readonly WorkoutEventSubscriber[];
   readonly prefillChain?: readonly PrefillStrategy[];
   /** Replaces the recording `audio` as the session's sound output. */
@@ -86,6 +88,7 @@ export function aWorkoutSessionFixture(options: FixtureOptions = {}) {
   const audio = new RecordingAudioCuePlayer();
   const speech = new RecordingSpeechSynthesizer();
   const cues = new RecordingEventSubscriber('Cues');
+  const recorder = options.sessionRecorder ?? new RecordingSessionRecorder();
   const registry = createStepKindRegistry(BUILT_IN_STEP_KINDS);
   const dependencies: WorkoutSessionDependencies = {
     clock,
@@ -99,6 +102,7 @@ export function aWorkoutSessionFixture(options: FixtureOptions = {}) {
     speechSynthesizer: speech,
     logger,
     idGenerator: options.idGenerator ?? new SequentialIdGenerator('session'),
+    sessionRecorder: recorder.record,
   };
   let disposals: readonly Promise<void>[] = [];
 
@@ -121,6 +125,7 @@ export function aWorkoutSessionFixture(options: FixtureOptions = {}) {
     audio,
     speech,
     cues,
+    recorder,
     dependencies,
     start,
     get disposals() {

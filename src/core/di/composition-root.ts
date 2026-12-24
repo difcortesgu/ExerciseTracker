@@ -45,6 +45,7 @@ import { SystemClock } from '@shared/infrastructure/time/system-clock';
 
 import { createContainer, type Container } from './container';
 import { exercisesStartupTasks, registerExercises } from './exercises-registrations';
+import { registerHistory } from './history-registrations';
 import { registerRoutines } from './routines-registrations';
 import { registerSettings } from './settings-registrations';
 import { registerWorkout } from './workout-registrations';
@@ -59,8 +60,10 @@ export const DATABASE_FILE_NAME = 'exercise-tracker.db';
  */
 export function createProductionContainer(): Container {
   return registerWorkout(
-    registerRoutines(
-      registerSettings(registerExercises(registerCoreAndUpdates(createContainer()))),
+    registerHistory(
+      registerRoutines(
+        registerSettings(registerExercises(registerCoreAndUpdates(createContainer()))),
+      ),
     ),
   );
 }

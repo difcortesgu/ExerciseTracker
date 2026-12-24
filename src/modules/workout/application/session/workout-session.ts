@@ -12,6 +12,7 @@ import type { StepKindRegistry } from '../../domain/step-kind';
 import type { TimerEngine } from '../../domain/timer-engine';
 
 import type { AudioCuePlayer } from '../ports/audio-cue-player';
+import type { SessionRecorder } from '../ports/session-recorder';
 import type { SpeechSynthesizer } from '../ports/speech-synthesizer';
 import type { Ticker } from '../ports/ticker';
 import type { WorkoutEventSubscriber } from '../cues/workout-event-bus';
@@ -70,4 +71,6 @@ export interface WorkoutSessionDependencies {
   readonly logger: Logger;
   /** The id of the session record (S4-06). */
   readonly idGenerator: IdGenerator;
+  /** Saves the finished workout (S4-08; bound to history's `RecordSession`). */
+  readonly sessionRecorder: SessionRecorder;
 }

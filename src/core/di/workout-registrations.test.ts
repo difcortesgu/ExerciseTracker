@@ -4,6 +4,7 @@ import { HapticFeedbackToken } from '@modules/workout/application/ports/haptic-f
 import { ScreenKeepAwakeToken } from '@modules/workout/application/ports/screen-keep-awake';
 import { SpeechSynthesizerToken } from '@modules/workout/application/ports/speech-synthesizer';
 import { StartWorkoutToken } from '@modules/workout/application/start-workout';
+import { SessionRecorderToken } from '@modules/workout/application/ports/session-recorder';
 import { TickerToken } from '@modules/workout/application/ports/ticker';
 import { WorkoutCueSubscribersToken } from '@modules/workout/application/cues/workout-event-bus';
 import {
@@ -28,6 +29,7 @@ import { FakeClock } from '@test/fakes/fake-clock';
 import { FakeGetWorkoutPlan } from '@test/fakes/fake-get-workout-plan';
 import { FakeScreenKeepAwake } from '@test/fakes/fake-screen-keep-awake';
 import { ManualTicker } from '@test/fakes/manual-ticker';
+import { RecordingSessionRecorder } from '@test/fakes/recording-session-recorder';
 import { SequentialIdGenerator } from '@test/fakes/sequential-id-generator';
 import { RecordingAudioCuePlayer } from '@test/fakes/recording-audio-cue-player';
 import { RecordingHapticFeedback } from '@test/fakes/recording-haptic-feedback';
@@ -52,6 +54,7 @@ function createWorkoutContainer(logger = new RecordingLogger()): Container {
       .register(ClockToken, () => new FakeClock())
       .register(LoggerToken, () => logger)
       .register(IdGeneratorToken, () => new SequentialIdGenerator('session'))
+      .register(SessionRecorderToken, () => new RecordingSessionRecorder().record)
       .register(AppLifecycleToken, () => new FakeAppLifecycle())
       .register(
         GetWorkoutPlanToken,
