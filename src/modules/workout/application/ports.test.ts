@@ -1,5 +1,15 @@
 import { AudioCuePlayerToken } from './audio-cue-player';
 import { HapticFeedbackToken } from './haptic-feedback';
+import { JournalStoreToken } from './ports/journal-store';
+import { LastSessionLookupToken } from './ports/last-session-lookup';
+import { SessionRecorderToken } from './ports/session-recorder';
+import { StartQuickWorkoutToken } from './quick/start-quick-workout';
+import {
+  DiscardWorkoutToken,
+  FindResumableWorkoutToken,
+  ResumeWorkoutToken,
+  SaveInterruptedWorkoutToken,
+} from './resume/resume-workout';
 import { ScreenKeepAwakeToken } from './screen-keep-awake';
 import { SpeechSynthesizerToken } from './speech-synthesizer';
 import { StartWorkoutToken } from './start-workout';
@@ -14,6 +24,10 @@ const TOKENS = [
   [HapticFeedbackToken, 'workout.HapticFeedback'],
   [ScreenKeepAwakeToken, 'workout.ScreenKeepAwake'],
   [TickerToken, 'workout.Ticker'],
+  // Sprint 4 ports (ADR-007): the journal adapter, and two ports history implements (DIP)
+  [JournalStoreToken, 'workout.JournalStore'],
+  [SessionRecorderToken, 'workout.SessionRecorder'],
+  [LastSessionLookupToken, 'workout.LastSessionLookup'],
   // Domain services and the cue subscribers, built once by the composition root (ADR-006)
   [StepKindRegistryToken, 'workout.StepKindRegistry'],
   [TimerEngineToken, 'workout.TimerEngine'],
@@ -21,6 +35,11 @@ const TOKENS = [
   [WorkoutCueSubscribersToken, 'workout.CueSubscribers'],
   // Use cases (resolved by presentation)
   [StartWorkoutToken, 'workout.StartWorkout'],
+  [StartQuickWorkoutToken, 'workout.StartQuickWorkout'],
+  [FindResumableWorkoutToken, 'workout.FindResumableWorkout'],
+  [ResumeWorkoutToken, 'workout.ResumeWorkout'],
+  [DiscardWorkoutToken, 'workout.DiscardWorkout'],
+  [SaveInterruptedWorkoutToken, 'workout.SaveInterruptedWorkout'],
 ] as const;
 
 describe('workout port, service and use-case tokens', () => {

@@ -1,6 +1,6 @@
 # Sprint 4 — Background, sessions & history
 
-**Status:** Planning
+**Status:** In progress (Phase 1 done 2026-12-23)
 **Source:** `PLAN.md` §3 (SetLog) and §5 "Sprint 4"; `BACKLOG.md` epic E4 and carry-overs B3-6, B3-8, B3-9, B3-11; ADR-002 §5-7 (background), ADR-006 §2, §7, §9 (command log, prefill chain, lifecycle).
 
 ## Sprint goal
@@ -177,7 +177,31 @@ The user can lock the phone during a workout and still get a notification and vi
 
 ## Interfaces
 
-Filled in by the architect in Phase 1 (S4-01): file list, ports (`SessionRepository`, `JournalStore`, `NotificationScheduler`, `NotificationPermission`), DTOs, error codes (`history.storage`, `history.notFound`, journal errors) and DI tokens. See the stubs in the source tree for exact signatures.
+Filled by the architect in Phase 1 (S4-01, 2026-12-23). Why: ADR-007. Exact signatures: the stub files below (types and DI tokens only; the factories are added test-first by the owner into the same file).
+
+**Shared kernel (created):** `shared/domain/ids.ts` (`SessionId`, `parseSessionId`), `shared/domain/notification-permission.ts` (`NotificationPermissionState`), `shared/application/notification-scheduler.ts` (`LocalNotification`, `NotificationScheduler`, `shared.notificationFailed`), `shared/application/notification-permission.ts` (`NotificationPermission`).
+
+**workout (created):** `domain/session-record.ts` (`SessionRecord`, `SessionRoutine`, `SessionDurations`; replaces `WorkoutRecord`), `domain/last-session-logs.ts` (`LastSessionLogs`), `application/ports/session-recorder.ts`, `ports/last-session-lookup.ts` (`LastSessionQuery`), `ports/journal-store.ts` (`Journal`, `JournalHeader`, `JournalEntry`, `workout.journalStorage`, `workout.journalCorrupt`), `application/session/background-cues.ts` (`BackgroundCuesStatus`), `session/session-save-state.ts` (`SessionSaveState`, `workout.sessionSaveFailed`), `application/quick/quick-workout-session.ts` (`QuickWorkoutSession`, `QuickWorkoutSnapshot`, `QuickExerciseEntry`, `workout.unknownQuickExercise`, `workout.quickWorkoutFinished`), `quick/start-quick-workout.ts`, `application/resume/resume-workout.ts` (`FindResumableWorkout`, `ResumeWorkout`, `DiscardWorkout`, `SaveInterruptedWorkout`, `ResumableWorkout`, `ResumedWorkout`, `workout.noJournal`, `workout.journalStale`).
+
+**settings (created):** `domain/lock-screen-cues.ts` (`LockScreenCuesState`), `application/lock-screen-cues-store.ts`, `get-lock-screen-cues.ts`, `set-lock-screen-cues.ts`.
+
+**history (created):** `application/session-repository.ts` (`SessionRepository`, `history.storage`, `history.notFound`), `history-dtos.ts` (`SessionSummary`, `SessionCursor`, `SessionPageRequest`, `SessionPage`, `SessionDetail`, `SessionExerciseGroup`), `session-changes.ts` (`SessionChanged`, `SessionChanges`), use cases `list-sessions.ts`, `get-session.ts`, `update-set-log.ts` (`history.setLogNotEditable`), `delete-set-log.ts`, `delete-session.ts`, `record-session.ts`, `find-last-session-logs.ts`.
+
+**DI tokens** (tested in each layer's `ports.test.ts`): `shared.NotificationScheduler`, `shared.NotificationPermission`; `workout.JournalStore`, `workout.SessionRecorder` (bound to `history.RecordSession`), `workout.LastSessionLookup` (bound to `history.FindLastSessionLogs`), `workout.StartQuickWorkout`, `workout.FindResumableWorkout`, `workout.ResumeWorkout`, `workout.DiscardWorkout`, `workout.SaveInterruptedWorkout`; `settings.LockScreenCuesStore`, `settings.GetLockScreenCues`, `settings.SetLockScreenCues`; `history.SessionRepository`, `history.SessionChanges`, `history.ListSessions`, `history.GetSession`, `history.UpdateSetLog`, `history.DeleteSetLog`, `history.DeleteSession`, `history.RecordSession`, `history.FindLastSessionLogs`.
+
+**Still to add by core-dev (named here, written test-first):** `workout/domain/upcoming-phase-changes.ts`, `workout/application/background/plan-notifications.ts` + `notification-texts.ts`, `RESUME_LIMIT` (12 h) and `NOTIFICATION_WINDOW` (50) in `workout-constants.ts`, `LastSessionPrefill` in `set-log-prefill.ts` (+ `PrefillContext.lastSession`), `buildSessionRecord`, `HISTORY_PAGE_SIZE`; snapshot fields `backgroundCues`, `save`, `record: SessionRecord | null`, notice `lockScreenCuesRanOut`, `WorkoutSession.retrySave()`.
+
+**Contract suites (named; core-dev writes them with the adapter and the fake):** `test/contracts/history/session-repository.contract.ts` (`SqliteSessionRepository`, `InMemorySessionRepository`), `test/contracts/workout/journal-store.contract.ts` (`SqliteJournalStore`, `InMemoryJournalStore`), `test/contracts/notification-scheduler.contract.ts` (`ExpoNotificationScheduler`, `FakeNotificationScheduler`), `test/contracts/notification-permission.contract.ts` (`ExpoNotificationPermission`, `FakeNotificationPermission`), `test/contracts/settings/lock-screen-cues-store.contract.ts` (`SqliteLockScreenCuesStore`, `InMemoryLockScreenCuesStore`). Builder created: `test/builders/session-record.builder.ts` (`aSessionRecord`, `aQuickSessionRecord`, `aSessionSummary`).
+
+**Module edges:** `history → workout, exercises` (new); `workout → settings` now also for `GetLockScreenCues`; `workout → history` forbidden (cycle; DIP ports instead). Public APIs export only what another module, `app/` or `test/support` consumes (S4-05, ADR-007 §8).
+
+### Work split (Phase 2, non-overlapping)
+
+- **core-dev owns:** every `domain`, `application`, `infrastructure` file of workout, history, settings and shared; `src/core/di/**`; `*.schema.ts` and migrations; `test/contracts/**`; port fakes (`test/fakes/in-memory-session-repository.ts`, `in-memory-journal-store.ts`, `in-memory-lock-screen-cues-store.ts`, `fake-notification-scheduler.ts`, `fake-notification-permission.ts`); `test/builders/**` and the existing `test/fakes/fake-workout-session.ts` (snapshot changes); `package.json` (expo-notifications).
+- **ui-dev owns:** `src/modules/*/presentation/**`, `app/**` (new: `app/(tabs)/history.tsx`, `app/history/[sessionId].tsx`, `app/workout/quick.tsx`, `app/workout/resume.tsx`), `src/core/presentation/app-tabs.tsx` (History tab), use-case fakes for screen tests (new files `test/fakes/fake-history-use-cases.ts`, `fake-lock-screen-cues.ts`, `fake-quick-workout-session.ts`, `fake-resume-workout.ts`), `test/support/workout-app-harness.tsx`.
+- **Shared by section only:** `src/modules/{workout,history,settings}/index.ts` — core-dev edits the domain/application sections, ui-dev the presentation section (append-only).
+- **core-dev, in order:** S4-02 (move existing files into `application/session/`, `cues/`, `ports/`; new folders already exist) → S4-03 → S4-04 → **C1:** S4-06 + snapshot fields/`retrySave` + builder/fake updates → S4-07 → S4-14 → S4-08 → S4-09 → S4-10 → S4-13b (core) → S4-11 → S4-12 → S4-13 → **C2:** S4-15 → S4-21 (core).
+- **ui-dev, in order:** S4-16 → S4-17 (reuse `SetLogFields` / `useSetLogForm` through the workout presentation exports, generalised to `{ fields, values }`; no copy) → S4-13b section → after C1: S4-20, S4-19 → after C2: S4-18 → after S4-21: S4-22.
 
 ## Out of scope
 

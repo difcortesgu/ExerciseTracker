@@ -3,8 +3,14 @@ import * as fc from 'fast-check';
 import { unwrap } from '@test/support/unwrap';
 
 import { idFactory, type Id } from './id';
-import { parseExerciseId, parseRoutineId, type ExerciseId, type RoutineId } from './ids';
-import { isErr, isOk } from './result';
+import {
+  parseExerciseId,
+  parseRoutineId,
+  parseSessionId,
+  type ExerciseId,
+  type RoutineId,
+} from './ids';
+import { err, isErr, isOk } from './result';
 
 /** A module can declare its own id type without editing shared code (Open/Closed). */
 type SampleId = Id<'SampleId'>;
@@ -51,6 +57,13 @@ describe('shared ids', () => {
   it('creates exercise and routine ids through their factories', () => {
     expect(unwrap(parseExerciseId('exercise-1'))).toBe('exercise-1');
     expect(unwrap(parseRoutineId('routine-1'))).toBe('routine-1');
+  });
+
+  it('creates session ids (saved workouts, shared by workout and history, ADR-007)', () => {
+    expect(unwrap(parseSessionId('session-1'))).toBe('session-1');
+    expect(parseSessionId(' ')).toEqual(
+      err(expect.objectContaining({ code: 'shared.invalidId', details: { idType: 'SessionId' } })),
+    );
   });
 
   it('rejects an ExerciseId where a RoutineId is expected, at compile time', () => {

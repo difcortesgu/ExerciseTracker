@@ -20,6 +20,9 @@ export {
   type UnitPreferences,
 } from './domain/unit-preferences';
 
+// Domain: lock-screen cues (S4-13b, ADR-007 §5)
+export type { LockScreenCuesState } from './domain/lock-screen-cues';
+
 // Application: port and use cases (S2-14)
 export {
   UnitPreferencesStoreToken,
@@ -34,6 +37,8 @@ export {
   SetUnitPreferencesToken,
   type SetUnitPreferences,
 } from './application/set-unit-preferences';
+// Lock-screen cues (S4-13b): workout reads the effective state at start and on return (ADR-007 §5)
+export { GetLockScreenCuesToken, type GetLockScreenCues } from './application/get-lock-screen-cues';
 
 // Presentation (the units hook is for other modules' screens, S2-14)
 export { SettingsScreen } from './presentation/settings-screen';

@@ -22,7 +22,14 @@ const MODULE_DEPENDENCIES = Object.freeze({
   backup: [],
   body: [],
   exercises: [],
-  history: [],
+  // Sprint 4 (ADR-007 §2): history stores, lists and edits the sessions workout produces.
+  // - workout: the `SessionRecord` and set-log types, and the S3-10 set-log validation
+  //   (`validateSetLogValues`, `loggedFieldsOf`) reused by `UpdateSetLog` (one rule, DoD 4);
+  //   workout never imports history (that would close a cycle): it declares the ports
+  //   `SessionRecorder` / `LastSessionLookup` and the composition root binds them to history's
+  //   `RecordSession` / `FindLastSessionLogs` (Dependency Inversion);
+  // - exercises: names and tracked metrics of the logged exercises (`GetExerciseReferences`).
+  history: ['workout', 'exercises'],
   // Exercise references for readiness, step creation and names; the ExercisePicker (ADR-005 §5).
   // Unit preferences for target entry and display (ADR-005 §7).
   routines: ['exercises', 'settings'],
@@ -34,7 +41,8 @@ const MODULE_DEPENDENCIES = Object.freeze({
   // - routines: the workout plan use case and the step list types (ADR-005 §1-2);
   // - exercises: names (player, voice cues) and tracked metrics (which fields a set log asks for),
   //   read through `GetExerciseReferences` like routines does;
-  // - settings: unit preferences for weight/distance entry and display while logging (ADR-005 §7).
+  // - settings: unit preferences for weight/distance entry and display while logging (ADR-005 §7);
+  //   Sprint 4: the effective Lock-screen cues state (`GetLockScreenCues`, ADR-007 §5).
   workout: ['routines', 'exercises', 'settings'],
 });
 

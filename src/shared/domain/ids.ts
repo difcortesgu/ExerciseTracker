@@ -12,3 +12,7 @@ export const parseExerciseId = idFactory('ExerciseId');
 
 export type RoutineId = Id<'RoutineId'>;
 export const parseRoutineId = idFactory('RoutineId');
+
+/** A saved workout (ADR-007): created by `workout`, stored and edited by `history`, read by `stats`. */
+export type SessionId = Id<'SessionId'>;
+export const parseSessionId = idFactory('SessionId');

@@ -1,9 +1,11 @@
 /**
- * Public API of the `history` module. Other modules, `app/` routes and the composition root
- * may import this module only through this file (enforced by eslint-plugin-boundaries).
+ * Public API of the `history` module (Sprint 4, ADR-007). Other modules, `app/` routes and tests
+ * may import this module only through this file (enforced by eslint-plugin-boundaries); the
+ * composition root imports the files it wires directly.
  *
- * Rules (docs/ENGINEERING_STANDARDS.md §1.3, ADR-001):
+ * Rules (docs/ENGINEERING_STANDARDS.md §1.3, ADR-001, ADR-007 §8):
  * - Re-exports only (`export … from`); no logic here (enforced by lint).
- * - Export use cases, DTOs, port interfaces, DI tokens and presentation screens.
- * - Never export infrastructure adapters; they are wired in `src/core/di` only.
+ * - Only what another module or `app/` consumes; never infrastructure adapters.
+ * - Phase 2 (Sprint 4): ui-dev adds the History screens in the presentation section (for the
+ *   `app/` routes). Sprint 5: `SessionChanges` / `SessionChanged` for stats.
  */

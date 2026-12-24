@@ -74,6 +74,12 @@ describe('the project module dependency allowlist', () => {
     expect(MODULE_DEPENDENCIES.workout).toContain('routines');
   });
 
+  it('lets history consume workout and exercises, and never the reverse (ADR-007 §2)', () => {
+    expect(MODULE_DEPENDENCIES.history).toEqual(['workout', 'exercises']);
+    expect(MODULE_DEPENDENCIES.workout).not.toContain('history');
+    expect(MODULE_DEPENDENCIES.exercises).not.toContain('history');
+  });
+
   it('is what the real lint configuration enforces', () => {
     const config = createEslintConfig({ rootDir: REPOSITORY_ROOT });
     const enforced = config.flatMap((entry) => {
