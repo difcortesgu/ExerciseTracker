@@ -115,7 +115,7 @@ function encodeSetLog(log: SetLog): unknown {
   const common = {
     status: log.status,
     exerciseId: log.exerciseId,
-    origin: { kind: 'planned', ...log.origin },
+    origin: log.origin,
     completedAtMs: log.completedAt,
   };
   return log.status === 'skipped'
@@ -123,7 +123,7 @@ function encodeSetLog(log: SetLog): unknown {
     : {
         ...common,
         values: encodeValues(log.values),
-        durationMs: ms(log.duration),
+        durationMs: log.duration === null ? null : ms(log.duration),
         restTakenMs: log.restTaken === null ? null : ms(log.restTaken),
       };
 }
@@ -354,18 +354,24 @@ export function decodeJournalHeader(text: string, version: number): Decoded<Jour
 function decodeLogOrigin(raw: unknown): Decoded<SetLogOrigin> {
   const origin = decodeRecord(raw, 'set log origin');
   if (!origin.ok) return origin;
-  if (origin.value.kind !== 'planned')
-    return err(`origin kind "${String(origin.value.kind)}" is unknown`);
-  const step = decodeOrigin({ path: origin.value.blockPath, rounds: origin.value.rounds });
-  if (!step.ok) return step;
+  const kind = oneOf(['planned', 'adHoc'] as const, origin.value.kind, 'origin kind');
+  if (!kind.ok) return kind;
   const stepIndex = decodeFiniteNumber(origin.value.stepIndex, 'step index');
   if (!stepIndex.ok) return stepIndex;
-  const exerciseStepId = decodeText(origin.value.exerciseStepId, 'exercise step id');
-  if (!exerciseStepId.ok) return exerciseStepId;
   const setNumber = decodeFiniteNumber(origin.value.setNumber, 'set number');
   if (!setNumber.ok) return setNumber;
+  if (kind.value === 'adHoc') {
+    return ok(
+      Object.freeze({ kind: kind.value, stepIndex: stepIndex.value, setNumber: setNumber.value }),
+    );
+  }
+  const step = decodeOrigin({ path: origin.value.blockPath, rounds: origin.value.rounds });
+  if (!step.ok) return step;
+  const exerciseStepId = decodeText(origin.value.exerciseStepId, 'exercise step id');
+  if (!exerciseStepId.ok) return exerciseStepId;
   return ok(
     Object.freeze({
+      kind: kind.value,
       stepIndex: stepIndex.value,
       exerciseStepId: exerciseStepId.value,
       blockPath: step.value.path,
@@ -417,7 +423,11 @@ function decodeSetLog(raw: unknown): Decoded<SetLog> {
   if (status.value === 'skipped') return ok(Object.freeze({ status: 'skipped', ...head }));
   const values = decodeValues(log.value.values);
   if (!values.ok) return values;
-  const duration = durationOf(log.value.durationMs, 'set duration');
+  // Only a quick-workout set has no timer time (S4-15).
+  const duration =
+    origin.value.kind === 'adHoc'
+      ? nullable(log.value.durationMs, (value) => durationOf(value, 'set duration'))
+      : durationOf(log.value.durationMs, 'set duration');
   if (!duration.ok) return duration;
   const restTaken = nullable(log.value.restTakenMs, (value) => durationOf(value, 'rest taken'));
   if (!restTaken.ok) return restTaken;

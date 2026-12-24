@@ -6,7 +6,15 @@ import {
   type SetLog,
   type SetLogValues,
 } from './set-log';
-import type { RoundPosition, WorkStep } from './timeline';
+import type { ExerciseId } from '@shared/domain/ids';
+
+import type {
+  PlanNodeId,
+  RepsWorkStep,
+  RoundPosition,
+  TimelineExercise,
+  WorkStep,
+} from './timeline';
 
 /**
  * Prefill of a set log as a **Chain of Responsibility** of **Strategies** (S3-10, Q1/Q2,
@@ -65,13 +73,37 @@ export const TargetPrefill: PrefillStrategy = Object.freeze({
     fillEmpty(values, context, context.step.target),
 });
 
+/** The step id of a quick-workout set of `exerciseId` (S4-15): one "step" per exercise. */
+const adHocStepIdOf = (exerciseId: ExerciseId): PlanNodeId => `adHoc:${exerciseId}`;
+
+/**
+ * The next set `setNumber` of `exercise` in a quick workout (S4-15, Q2), as the step the prefill
+ * chain reads: rep-based, no target, its own step id per exercise.
+ */
+export function adHocWorkStep(exercise: TimelineExercise, setNumber: number): RepsWorkStep {
+  return Object.freeze({
+    kind: 'work-reps',
+    duration: null,
+    reps: null,
+    exercise,
+    exerciseStepId: adHocStepIdOf(exercise.id),
+    set: Object.freeze({ number: setNumber, of: setNumber }),
+    target: Object.freeze({}),
+    path: Object.freeze([]),
+    rounds: Object.freeze([]),
+  });
+}
+
+/** The step a log belongs to: its routine step, or its exercise's ad-hoc step. */
+const stepIdOf = (log: SetLog): PlanNodeId =>
+  log.origin.kind === 'planned' ? log.origin.exerciseStepId : adHocStepIdOf(log.exerciseId);
+
 /** Link 2 (**Strategy**): the latest completed log of the same exercise step in this workout. */
 export const PreviousSetPrefill: PrefillStrategy = Object.freeze({
   name: 'PreviousSetPrefill',
   fill: (values: SetLogValues, context: PrefillContext): SetLogValues => {
     const previous = context.earlierLogs.findLast(
-      (log) =>
-        log.status === 'completed' && log.origin.exerciseStepId === context.step.exerciseStepId,
+      (log) => log.status === 'completed' && stepIdOf(log) === context.step.exerciseStepId,
     );
     return previous?.status === 'completed' ? fillEmpty(values, context, previous.values) : values;
   },
@@ -86,6 +118,7 @@ const sameRounds = (first: readonly RoundPosition[], second: readonly RoundPosit
 
 /** The same step: exercise step, rounds and set number (the routine may have changed since). */
 const isSameStep = (log: CompletedSetLog, step: WorkStep): boolean =>
+  log.origin.kind === 'planned' &&
   log.origin.exerciseStepId === step.exerciseStepId &&
   log.origin.setNumber === step.set.number &&
   sameRounds(log.origin.rounds, step.rounds);

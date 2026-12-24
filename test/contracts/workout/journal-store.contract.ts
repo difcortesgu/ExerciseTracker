@@ -7,7 +7,7 @@ import type {
 } from '@modules/workout/application/ports/journal-store';
 import { parseRoutineId } from '@shared/domain/ids';
 
-import { aSkippedSetLog, aCompletedSetLog } from '../../builders/set-log.builder';
+import { aCompletedSetLog, anAdHocSetLog, aSkippedSetLog } from '../../builders/set-log.builder';
 import { aDemoTimeline, aTimelineExercise } from '../../builders/timeline.builder';
 import { unwrap } from '../../support/unwrap';
 import { at } from '../../support/workout-engine';
@@ -30,6 +30,7 @@ export const someJournalEntries = (): readonly JournalEntry[] => [
   { type: 'command', command: { command: { type: 'pause' }, at: at(12.5) } },
   { type: 'setLog', log: aCompletedSetLog({ stepIndex: 3, restTakenSeconds: 20 }) },
   { type: 'setLog', log: aSkippedSetLog({ stepIndex: 5 }) },
+  { type: 'setLog', log: anAdHocSetLog({ stepIndex: 6, setNumber: 2 }) },
   {
     type: 'exerciseAdded',
     exercise: aTimelineExercise('row', 'Row', ['weight', 'distance']),

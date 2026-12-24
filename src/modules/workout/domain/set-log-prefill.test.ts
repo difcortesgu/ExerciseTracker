@@ -1,4 +1,4 @@
-import { aCompletedSetLog, aSkippedSetLog } from '@test/builders/set-log.builder';
+import { aCompletedSetLog, anAdHocSetLog, aSkippedSetLog } from '@test/builders/set-log.builder';
 import {
   aRepsWorkStep,
   aRound,
@@ -10,6 +10,7 @@ import { unwrap } from '@test/support/unwrap';
 import { createWeight } from '@shared/domain/weight';
 
 import { EMPTY_LAST_SESSION, type LastSessionLogs } from './last-session-logs';
+import { adHocWorkStep } from './set-log-prefill';
 import { EMPTY_SET_LOG_VALUES, loggedFieldsOf, type SetLog } from './set-log';
 import {
   DEFAULT_PREFILL_CHAIN,
@@ -212,6 +213,61 @@ describe('LastSessionPrefill (S4-10, Q7)', () => {
     expect(prefillSetLog(chain, contextFor(targeted, [], lastSession))).toMatchObject({
       reps: 12,
       weight: fifty,
+    });
+  });
+});
+
+describe('prefill of a quick-workout set (S4-15)', () => {
+  const step = adHocWorkStep(squatsTracking, 2);
+
+  it('describes the next ad-hoc set as a rep-based step without target', () => {
+    expect(step).toMatchObject({
+      kind: 'work-reps',
+      reps: null,
+      exercise: squatsTracking,
+      set: { number: 2, of: 2 },
+      target: {},
+    });
+  });
+
+  it('takes the previous set of the same exercise in this quick workout', () => {
+    const earlier = [
+      anAdHocSetLog({ exercise: squatsTracking, values: { reps: 8, weight: forty } }),
+      anAdHocSetLog({
+        stepIndex: 1,
+        exercise: aTimelineExercise('row', 'Row'),
+        values: { reps: 3 },
+      }),
+    ];
+
+    expect(PreviousSetPrefill.fill(EMPTY_SET_LOG_VALUES, contextFor(step, earlier))).toEqual({
+      ...EMPTY_SET_LOG_VALUES,
+      reps: 8,
+      weight: forty,
+    });
+  });
+
+  it('never matches an ad-hoc log to a planned step, nor a planned log to an ad-hoc step', () => {
+    const planned = aRepsWorkStep({ exercise: squatsTracking });
+    const adHoc = anAdHocSetLog({ exercise: squatsTracking, values: { reps: 8 } });
+    const plannedLog = aCompletedSetLog({ step: planned, values: { reps: 5 } });
+
+    expect(PreviousSetPrefill.fill(EMPTY_SET_LOG_VALUES, contextFor(planned, [adHoc]))).toEqual(
+      EMPTY_SET_LOG_VALUES,
+    );
+    expect(PreviousSetPrefill.fill(EMPTY_SET_LOG_VALUES, contextFor(step, [plannedLog]))).toEqual(
+      EMPTY_SET_LOG_VALUES,
+    );
+  });
+
+  it('falls back to the same exercise and set number of the last session; ad-hoc logs never match a routine step', () => {
+    const last = anAdHocSetLog({ exercise: squatsTracking, setNumber: 2, values: { reps: 6 } });
+    const lastSession = { sameRoutine: [last], sameExercise: [last] };
+
+    expect(
+      LastSessionPrefill.fill(EMPTY_SET_LOG_VALUES, contextFor(step, [], lastSession)),
+    ).toMatchObject({
+      reps: 6,
     });
   });
 });

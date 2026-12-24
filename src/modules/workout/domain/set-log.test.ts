@@ -11,6 +11,7 @@ import {
 import { unwrap, unwrapErr } from '@test/support/unwrap';
 
 import {
+  adHocSetLog,
   completedSetLog,
   EMPTY_SET_LOG_VALUES,
   loggedFieldsOf,
@@ -129,6 +130,7 @@ describe('completedSetLog (S3-10)', () => {
       status: 'completed',
       exerciseId: step.exercise.id,
       origin: {
+        kind: 'planned',
         stepIndex: 5,
         exerciseStepId: 'pushups-step',
         blockPath: [0, 0, 0],
@@ -171,5 +173,44 @@ describe('skippedSetLog (S3-10, Q6)', () => {
       completedAt: COMPLETED_AT,
     });
     expect(Object.isFrozen(log)).toBe(true);
+  });
+});
+
+describe('adHocSetLog (S4-15, Q2)', () => {
+  const row = aTimelineExercise('row', 'Row', ['weight', 'reps']);
+
+  it('logs a quick-workout set by logging order and set number, without timer times', () => {
+    const log = unwrap(
+      adHocSetLog({
+        stepIndex: 4,
+        setNumber: 2,
+        exercise: row,
+        values: values({ reps: 10, weight: KG_60 }),
+        completedAt: COMPLETED_AT,
+      }),
+    );
+
+    expect(log).toEqual({
+      status: 'completed',
+      exerciseId: row.id,
+      origin: { kind: 'adHoc', stepIndex: 4, setNumber: 2 },
+      values: { reps: 10, weight: KG_60, distance: null, rpe: null },
+      duration: null,
+      restTaken: null,
+      completedAt: COMPLETED_AT,
+    });
+    expect(Object.isFrozen(log.origin)).toBe(true);
+  });
+
+  it('validates the values for the exercise (S3-10)', () => {
+    const result = adHocSetLog({
+      stepIndex: 0,
+      setNumber: 1,
+      exercise: row,
+      values: values({ distance: M_400 }),
+      completedAt: COMPLETED_AT,
+    });
+
+    expect(unwrapErr(result).issues).toEqual([{ field: 'distance', reason: 'notLogged' }]);
   });
 });

@@ -1,11 +1,12 @@
 import { toSeconds } from '@shared/domain/duration';
 import { parseRoutineId, parseSessionId } from '@shared/domain/ids';
+import { seconds } from '@test/builders/builder-support';
 import { aCompletedSetLog, aSkippedSetLog } from '@test/builders/set-log.builder';
 import { aDemoTimeline, aTimedWorkStep, aTimeline } from '@test/builders/timeline.builder';
 import { unwrap } from '@test/support/unwrap';
 import { anEngine, at, started } from '@test/support/workout-engine';
 
-import { buildSessionRecord, type SessionRoutine } from './session-record';
+import { buildQuickSessionRecord, buildSessionRecord, type SessionRoutine } from './session-record';
 import { BUILT_IN_STEP_KINDS, createStepKindRegistry } from './step-kind';
 
 const registry = createStepKindRegistry(BUILT_IN_STEP_KINDS);
@@ -76,5 +77,28 @@ describe('buildSessionRecord (S4-06)', () => {
     expect(() =>
       buildSessionRecord({ id, routine, state: started(engine, demo), registry, setLogs }),
     ).toThrow(/finished/);
+  });
+});
+
+describe('buildQuickSessionRecord (S4-15, Q2)', () => {
+  it('has no routine, no work/rest split and all wall time active', () => {
+    const record = buildQuickSessionRecord({
+      id,
+      startedAt: at(0),
+      endedAt: at(600),
+      endReason: 'completed',
+      setLogs,
+    });
+
+    expect(record).toEqual({
+      id,
+      routine: null,
+      startedAt: at(0),
+      endedAt: at(600),
+      endReason: 'completed',
+      durations: { total: seconds(600), active: seconds(600), work: null, rest: null },
+      setLogs,
+    });
+    expect(Object.isFrozen(record.durations)).toBe(true);
   });
 });

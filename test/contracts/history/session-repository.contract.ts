@@ -91,8 +91,8 @@ export const describeSessionRepositoryContract = defineContract<SessionRepositor
         expect(await repository().get(record.id)).toEqual({ ok: true, value: record });
       });
 
-      it('returns an equal quick workout (no routine, no work/rest split)', async () => {
-        const record = aQuickSessionRecord({ setLogs: [aLog(0)] });
+      it('returns an equal quick workout (no routine, no work/rest split, ad-hoc sets)', async () => {
+        const record = aQuickSessionRecord();
         await saved(repository(), record);
 
         expect(await repository().get(record.id)).toEqual({ ok: true, value: record });

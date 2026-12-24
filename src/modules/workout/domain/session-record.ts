@@ -3,7 +3,7 @@ import type { RoutineId, SessionId } from '@shared/domain/ids';
 import type { Instant } from '@shared/domain/instant';
 
 import type { EngineState, FinishReason } from './engine-state';
-import { millisecondsOf } from './engine-support';
+import { millisecondsOf, timeBetween } from './engine-support';
 import type { SetLog } from './set-log';
 import type { StepKindRegistry } from './step-kind';
 import type { EngineStep } from './timeline';
@@ -88,6 +88,32 @@ export function buildSessionRecord<S extends EngineStep>(
       work: totals.work,
       rest: totals.rest,
     }),
+    setLogs: Object.freeze([...input.setLogs]),
+  });
+}
+
+/** What a finished quick workout is saved from (S4-15). */
+export interface QuickSessionInput {
+  readonly id: SessionId;
+  readonly startedAt: Instant;
+  readonly endedAt: Instant;
+  readonly endReason: FinishReason;
+  readonly setLogs: readonly SetLog[];
+}
+
+/**
+ * **Factory** of the record of a quick workout (S4-15, Q2): no routine and no timer plan, so the
+ * whole wall time is active and there is no work/rest split. Frozen.
+ */
+export function buildQuickSessionRecord(input: QuickSessionInput): SessionRecord {
+  const total = timeBetween(input.startedAt, input.endedAt);
+  return Object.freeze({
+    id: input.id,
+    routine: null,
+    startedAt: input.startedAt,
+    endedAt: input.endedAt,
+    endReason: input.endReason,
+    durations: Object.freeze({ total, active: total, work: null, rest: null }),
     setLogs: Object.freeze([...input.setLogs]),
   });
 }

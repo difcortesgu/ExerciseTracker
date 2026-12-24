@@ -34,7 +34,7 @@ describe('WorkoutSession: set logs from completed steps (S3-10, S3-11)', () => {
       fields: ['reps', 'rpe'],
       log: { status: 'completed', values: EMPTY_SET_LOG_VALUES, completedAt: at(45) },
     });
-    expect(logSheet && toSeconds(logSheet.log.duration)).toBe(40);
+    expect(logSheet?.log.duration && toSeconds(logSheet.log.duration)).toBe(40);
   });
 
   it('prefills a rep-based set from its target when Done is tapped', () => {
