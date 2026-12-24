@@ -10,10 +10,11 @@ import type { StepPosition } from '../domain/position';
 import type { SessionDurations } from '../domain/session-record';
 import type { SetLog, SetLogValues } from '../domain/set-log';
 import type { PlayedStep, RoundPosition, SetPosition, TimelineStep } from '../domain/timeline';
+import type { SessionSaveState } from '../application/session/session-save-state';
 import type { SetLogEntry, WorkoutSnapshot } from '../application/session/workout-snapshot';
 
 import type { StepDisplayProps } from './step-display';
-import type { SummaryTotal } from './workout-summary-view';
+import type { SummarySave, SummaryTotal } from './workout-summary-view';
 
 /**
  * UI-only texts of the player (A8): every number comes from the session snapshot; these functions
@@ -220,4 +221,16 @@ export function announcementText(snapshot: WorkoutSnapshot, units: UnitPreferenc
   if (current === null) return null;
   if (snapshot.phase === 'paused') return 'Paused';
   return `${stepAnnouncement(current)}. ${nextText(snapshot.next, units)}`;
+}
+
+/** What to tell about saving the finished workout; no save state yet reads as being saved. */
+export function summarySave(save: SessionSaveState | null): SummarySave {
+  switch (save?.status) {
+    case 'saved':
+      return { status: 'saved', text: 'Saved to your history' };
+    case 'failed':
+      return { status: 'failed', text: 'This workout could not be saved.' };
+    default:
+      return { status: 'saving', text: 'Saving to your history' };
+  }
 }

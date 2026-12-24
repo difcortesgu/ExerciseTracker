@@ -6,7 +6,13 @@ import { AppStack } from '@core/presentation';
 import { GetExerciseReferencesToken } from '@modules/exercises';
 import { GetWorkoutPlanToken } from '@modules/routines';
 import { createGetWorkoutPlan } from '@modules/routines/application/get-workout-plan';
-import { WorkoutPlayerScreen, WorkoutScreen } from '@modules/workout';
+import { HistoryScreen, SessionDetailScreen } from '@modules/history';
+import {
+  QuickWorkoutScreen,
+  ResumedWorkoutScreen,
+  WorkoutPlayerScreen,
+  WorkoutScreen,
+} from '@modules/workout';
 import { registerHistory } from '@core/di/history-registrations';
 import { SessionRepositoryToken } from '@modules/history/application/session-repository';
 import { FakeLockScreenCues } from '@test/fakes/fake-lock-screen-cues';
@@ -142,14 +148,18 @@ export async function workoutHarness() {
 
 export type WorkoutHarness = Awaited<ReturnType<typeof workoutHarness>>;
 
-/** The production navigation: root stack, Workout tab underneath, the player on top. */
+/** The production navigation: root stack, Workout and History tabs underneath, the player and the session detail on top. */
 export async function renderWorkoutApp(harness: WorkoutHarness, initialUrl = '/') {
   return renderRouter(
     {
       _layout: AppStack,
       '(tabs)/_layout': () => <Slot />,
       '(tabs)/index': WorkoutScreen,
+      '(tabs)/history': HistoryScreen,
+      'workout/quick': QuickWorkoutScreen,
+      'workout/resume': ResumedWorkoutScreen,
       'workout/[routineId]': WorkoutPlayerScreen,
+      'history/[sessionId]': SessionDetailScreen,
     },
     { initialUrl, wrapper: withRoutineContainer(harness.container) },
   );

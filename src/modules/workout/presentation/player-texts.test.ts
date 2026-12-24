@@ -9,7 +9,12 @@ import {
   aTimedWorkStep,
 } from '@test/builders/timeline.builder';
 import { aCompletedSetLog, aSetLogEntry, aSkippedSetLog } from '@test/builders/set-log.builder';
-import { aWorkoutRecord, aWorkoutSnapshot } from '@test/builders/workout-snapshot.builder';
+import { parseSessionId } from '@shared/domain/ids';
+import {
+  aSessionSaveFailure,
+  aWorkoutRecord,
+  aWorkoutSnapshot,
+} from '@test/builders/workout-snapshot.builder';
 import { unwrap } from '@test/support/unwrap';
 
 import {
@@ -23,6 +28,7 @@ import {
   setSubtitle,
   setTitle,
   stepTitle,
+  summarySave,
   summaryTotals,
   targetTexts,
 } from './player-texts';
@@ -167,3 +173,23 @@ function requireCurrent(snapshot: ReturnType<typeof demo>) {
     ? { ok: false as const, error: new Error('The snapshot has no current step.') }
     : { ok: true as const, value: snapshot.current };
 }
+
+describe('summarySave (S4-20)', () => {
+  it('reads a workout without a save state, or being saved, as saving', () => {
+    expect(summarySave(null)).toEqual({ status: 'saving', text: 'Saving to your history' });
+    expect(summarySave({ status: 'saving' }).status).toBe('saving');
+  });
+
+  it('says when it is saved and when it could not be', () => {
+    const sessionId = unwrap(parseSessionId('saved-1'));
+
+    expect(summarySave({ status: 'saved', sessionId })).toEqual({
+      status: 'saved',
+      text: 'Saved to your history',
+    });
+    expect(summarySave({ status: 'failed', error: aSessionSaveFailure() })).toEqual({
+      status: 'failed',
+      text: 'This workout could not be saved.',
+    });
+  });
+});

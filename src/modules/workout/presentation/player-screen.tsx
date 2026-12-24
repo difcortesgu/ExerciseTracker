@@ -102,7 +102,8 @@ function RunningPlayer({
   );
 }
 
-function StartedPlayer({ session }: { readonly session: WorkoutSession }): ReactElement {
+/** The running or finished workout of a session (also the resumed one, S4-19). */
+export function StartedPlayer({ session }: { readonly session: WorkoutSession }): ReactElement {
   const player = useWorkoutPlayer(session);
   const leaveToTab = useBackToWorkoutTab();
   const router = useRouter();

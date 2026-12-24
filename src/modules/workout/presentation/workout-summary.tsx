@@ -3,26 +3,13 @@ import type { ReactElement } from 'react';
 import type { UnitPreferences } from '@modules/settings';
 import type { SessionId } from '@shared/domain/ids';
 
-import type { SessionSaveState } from '../application/session/session-save-state';
 import type { WorkoutSnapshot } from '../application/session/workout-snapshot';
 
-import { setDetail, setTitle, summaryTotals } from './player-texts';
-import { WorkoutSummaryView, type SummarySave, type SummarySet } from './workout-summary-view';
+import { setDetail, setTitle, summarySave, summaryTotals } from './player-texts';
+import { WorkoutSummaryView, type SummarySet } from './workout-summary-view';
 
 const COMPLETED = 'Completed';
 const ENDED_EARLY = 'Ended early';
-
-/** What to tell about the save; a workout without a save state yet reads as being saved. */
-function saveText(save: SessionSaveState | null): SummarySave {
-  switch (save?.status) {
-    case 'saved':
-      return { status: 'saved', text: 'Saved to your history' };
-    case 'failed':
-      return { status: 'failed', text: 'This workout could not be saved.' };
-    default:
-      return { status: 'saving', text: 'Saving to your history' };
-  }
-}
 
 export interface WorkoutSummaryProps {
   /** A finished snapshot: `record` is present. */
@@ -64,7 +51,7 @@ export function WorkoutSummary({
       outcome={record.endReason === 'completed' ? COMPLETED : ENDED_EARLY}
       totals={summaryTotals(record.durations)}
       sets={sets}
-      save={saveText(save)}
+      save={summarySave(save)}
       onRetry={onRetry}
       onViewHistory={() => (save?.status === 'saved' ? onViewHistory(save.sessionId) : undefined)}
       onDone={onDone}
