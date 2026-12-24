@@ -216,6 +216,8 @@ See `docs/ENGINEERING_STANDARDS.md` §6. Sprint-specific: item 4 (DRY) means one
 
 ## Decisions
 
+- 2026-12-23 (user): the workout summary is read-only (save state, Retry, View in History); set corrections happen in the History detail via `UpdateSetLog`. S4-20 AC "summary edits use `UpdateSetLog`" is dropped. Stryker skipped this sprint (B3-2/B3-3 stay in the backlog).
+
 - 2026-12-23 (user): Q1, Q2, Q3 as recommended. Q4 changed: lock-screen cues are an opt-in **Settings** toggle, off by default; the permission is requested only when the user turns it on (S4-13b); content and channel as recommended. Q5–Q10 as recommended (Q8: next 50 phase changes, re-plan on return).
 
 - 2026-12-23 (PO): B3-6, B3-8, B3-9, B3-11 become S4-03, S4-04, S4-02, S4-05; B3-2, B3-3, B3-5, B3-7, B3-10 stay in the backlog.
