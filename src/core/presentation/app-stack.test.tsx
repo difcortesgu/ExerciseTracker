@@ -62,4 +62,38 @@ describe('AppStack (root Stack, ADR-001 §13, S1-17)', () => {
     expect(await screen.findByLabelText('Search')).toHaveDisplayValue('squat');
     expect(screen).toHavePathname('/');
   });
+
+  describe('Sprint 4 routes (S4-17 to S4-19)', () => {
+    const headerTitles = () => JSON.stringify(screen.toJSON());
+
+    async function renderAt(url: string): Promise<void> {
+      await renderRouter(
+        {
+          _layout: AppStack,
+          '(tabs)/_layout': () => <Slot />,
+          '(tabs)/index': LibraryTab,
+          'workout/quick': () => <Text>Quick content</Text>,
+          'workout/resume': () => <Text>Resume content</Text>,
+          'history/[sessionId]': () => <Text>Session content</Text>,
+        },
+        { initialUrl: url },
+      );
+    }
+
+    it.each(['/workout/quick', '/workout/resume'])(
+      'shows %s full screen without a stack header, like the player',
+      async (url) => {
+        await renderAt(url);
+
+        expect(headerTitles()).toMatch(new RegExp(`"hidden":true[^}]*"title":"${url.slice(1)}"`));
+      },
+    );
+
+    it('titles the session detail "Workout" in the stack header', async () => {
+      await renderAt('/history/abc');
+
+      expect(await screen.findByText('Session content')).toBeOnTheScreen();
+      expect(headerTitles()).toContain('"title":"Workout"');
+    });
+  });
 });
