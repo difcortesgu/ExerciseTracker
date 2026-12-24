@@ -49,7 +49,7 @@ describeNotificationPermissionContract(
 const notification = { at: at(60), title: 'Rest · 60 s', body: 'Next: Squats' };
 
 describe('ExpoNotificationScheduler (S4-12)', () => {
-  it('creates the high-importance channel once, with sound and vibration', async () => {
+  it('creates the high-importance channel once, with the default sound and vibration', async () => {
     const { scheduler } = anAdapterPair();
 
     await scheduler.schedule([notification]);
@@ -60,9 +60,11 @@ describe('ExpoNotificationScheduler (S4-12)', () => {
     ).toHaveLength(1);
     expect(expoNotifications.channels.get(WORKOUT_CUES_CHANNEL_ID)).toMatchObject({
       importance: 6,
-      sound: 'default',
       enableVibrate: true,
     });
+    // Android reads a channel `sound` string as a custom raw resource name, so 'default' is a
+    // missing file; leaving the key out is what selects the system default sound.
+    expect(expoNotifications.channels.get(WORKOUT_CUES_CHANNEL_ID)).not.toHaveProperty('sound');
   });
 
   it('schedules at the exact instant on that channel, with sound', async () => {

@@ -20,7 +20,9 @@ export class ExpoNotificationChannel {
     this.created ??= setNotificationChannelAsync(WORKOUT_CUES_CHANNEL_ID, {
       name: CHANNEL_NAME,
       importance: AndroidImportance.HIGH,
-      sound: 'default',
+      // No `sound` key: Android takes a channel sound string as a custom raw resource name, so
+      // 'default' is a missing file (and breaks channel creation in Expo Go); omitted means the
+      // system default notification sound.
       enableVibrate: true,
       vibrationPattern: VIBRATION_PATTERN,
     }).then(
