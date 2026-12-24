@@ -15,6 +15,7 @@ import {
 } from '@shared/ui';
 
 import { estimateText } from './player-texts';
+import { ResumePrompt } from './resume-prompt';
 import {
   useStartableRoutines,
   type ReadyRoutineListItem,
@@ -105,7 +106,8 @@ function ListContent({ routines, onChoose, onOpenRoutines }: ListContentProps): 
 }
 
 /**
- * Workout tab (S3-16): the Ready routines to start, from `ListRoutines` (no own readiness rule),
+ * Workout tab (S3-16, S4-18, S4-19): a Quick workout button, the "Resume workout?" prompt for a
+ * workout killed with the app, and the Ready routines to start, from `ListRoutines` (no own readiness rule),
  * with a pointer to the Routines tab for drafts. Choosing one asks to confirm before the player
  * opens. The list refreshes when the tab is shown again.
  */
@@ -121,6 +123,11 @@ export function WorkoutScreen(): ReactElement {
 
   return (
     <Screen title="Workout">
+      <Button
+        label="Quick workout"
+        variant="secondary"
+        onPress={() => router.push(workoutRoutes.quick())}
+      />
       {state.status === 'loading' ? <LoadingState label="Loading routines" /> : null}
       {state.status === 'failed' ? (
         <ErrorState title="Could not load routines" message={LOAD_ERROR_MESSAGE} onRetry={reload} />
@@ -128,6 +135,7 @@ export function WorkoutScreen(): ReactElement {
       {state.status === 'loaded' ? (
         <ListContent routines={state.value} onChoose={setChoice} onOpenRoutines={openRoutines} />
       ) : null}
+      <ResumePrompt />
       <Dialog
         visible={choice !== null}
         title={choice === null ? '' : `Start '${displayName(choice)}'?`}

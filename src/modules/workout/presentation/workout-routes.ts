@@ -15,6 +15,9 @@ export const workoutRoutes = Object.freeze({
   }),
   /** The Settings tab, where Lock-screen cues are turned on (S4-19). */
   settings: (): Href => '/settings',
+  /** The resumed workout (`app/workout/resume.tsx`, S4-19) and the quick workout (S4-18). */
+  resume: (): Href => '/workout/resume',
+  quick: (): Href => '/workout/quick',
   routines: (): Href => '/routines',
   tab: (): Href => '/',
 });
