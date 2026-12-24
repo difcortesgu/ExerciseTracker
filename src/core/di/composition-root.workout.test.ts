@@ -28,6 +28,7 @@ import { ExpoNotificationPermission } from '@shared/infrastructure/notifications
 import { ExpoNotificationScheduler } from '@shared/infrastructure/notifications/expo-notification-scheduler';
 import { ReactNativeAppLifecycle } from '@shared/infrastructure/app-state/react-native-app-lifecycle';
 
+import type { Token } from '@shared/application/di/token';
 import { SqliteDatabaseToken } from '@shared/infrastructure/db/sqlite-database';
 import { createTestDatabase } from '@test/support/sqlite-test-database';
 
@@ -76,20 +77,21 @@ describe('createProductionContainer: workout (S3-14, S3-15, S3-21)', () => {
       () => testDatabase.database,
     );
 
-    [
-      StartQuickWorkoutToken,
-      FindResumableWorkoutToken,
-      ResumeWorkoutToken,
-      DiscardWorkoutToken,
-      SaveInterruptedWorkoutToken,
-      ListSessionsToken,
-      GetSessionToken,
-      UpdateSetLogToken,
-      DeleteSetLogToken,
-      DeleteSessionToken,
-      GetLockScreenCuesToken,
-      SetLockScreenCuesToken,
-    ].forEach((token) => expect(container.resolve(token)).toEqual(expect.any(Function)));
+    const resolvesUseCase = <T>(token: Token<T>) =>
+      expect(container.resolve(token)).toEqual(expect.any(Function));
+
+    resolvesUseCase(StartQuickWorkoutToken);
+    resolvesUseCase(FindResumableWorkoutToken);
+    resolvesUseCase(ResumeWorkoutToken);
+    resolvesUseCase(DiscardWorkoutToken);
+    resolvesUseCase(SaveInterruptedWorkoutToken);
+    resolvesUseCase(ListSessionsToken);
+    resolvesUseCase(GetSessionToken);
+    resolvesUseCase(UpdateSetLogToken);
+    resolvesUseCase(DeleteSetLogToken);
+    resolvesUseCase(DeleteSessionToken);
+    resolvesUseCase(GetLockScreenCuesToken);
+    resolvesUseCase(SetLockScreenCuesToken);
     expect(container.resolve(SessionRepositoryToken)).toBeInstanceOf(SqliteSessionRepository);
     testDatabase.close();
   });
