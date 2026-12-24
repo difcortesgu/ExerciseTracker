@@ -53,11 +53,12 @@ function aKilledWorkout(runSeconds = 3) {
 }
 
 describe('FindResumableWorkout (S4-09, Q6)', () => {
-  it('finds nothing without a journal', async () => {
-    const { find, journal } = aKilledWorkout();
+  it('finds nothing without a journal, and cancels notifications left over from a crash', async () => {
+    const { find, journal, fixture } = aKilledWorkout();
     journal.clear();
 
     expect(await find()).toEqual({ ok: true, value: null });
+    expect(fixture.scheduler.calls).toEqual(['cancelAll']);
   });
 
   it('reports the routine, the start and the time that kept running', async () => {
@@ -113,6 +114,17 @@ describe('ResumeWorkout (S4-09)', () => {
       phase: 'paused',
     });
     expect(fixture.audio.calls).toEqual(['prepare']);
+  });
+
+  it('cancels the notifications planned before the kill and reads the setting', async () => {
+    const { resume, fixture } = aKilledWorkout();
+    fixture.lockScreenCues.on = true;
+
+    const resumed = unwrap(await resume());
+    await flushPromises();
+
+    expect(fixture.scheduler.calls).toEqual(['cancelAll']);
+    expect(resumed.kind === 'timed' && resumed.session.snapshot().backgroundCues).toBe('on');
   });
 
   it('takes the one-workout slot', async () => {
@@ -188,19 +200,24 @@ describe('lastJournaledInstant (S4-09)', () => {
 });
 
 describe('DiscardWorkout (S4-09)', () => {
-  it('removes the journal', async () => {
-    const { discard, journal } = aKilledWorkout();
+  it('removes the journal and cancels pending notifications', async () => {
+    const { discard, journal, fixture } = aKilledWorkout();
 
     unwrap(await discard());
 
     expect(journal.hasJournal).toBe(false);
+    expect(fixture.scheduler.calls).toEqual(['cancelAll']);
   });
 
-  it('passes a storage failure on', async () => {
-    const { discard, journal } = aKilledWorkout();
+  it('passes a storage failure on, and logs a failed cancel', async () => {
+    const { discard, journal, fixture } = aKilledWorkout();
     journal.failWith('disk');
+    fixture.scheduler.failNext('cancelAll');
 
     expect(await discard()).toMatchObject({ error: { code: 'workout.journalStorage' } });
+    expect(fixture.logger.entriesAt('warn').map(({ message }) => message)).toContain(
+      'The lock-screen cues could not be cancelled.',
+    );
   });
 });
 

@@ -9,6 +9,8 @@ import { createGetWorkoutPlan } from '@modules/routines/application/get-workout-
 import { WorkoutPlayerScreen, WorkoutScreen } from '@modules/workout';
 import { registerHistory } from '@core/di/history-registrations';
 import { SessionRepositoryToken } from '@modules/history/application/session-repository';
+import { FakeLockScreenCues } from '@test/fakes/fake-lock-screen-cues';
+import { FakeNotificationScheduler } from '@test/fakes/fake-notification-scheduler';
 import { InMemoryJournalStore } from '@test/fakes/in-memory-journal-store';
 import { InMemorySessionRepository } from '@test/fakes/in-memory-session-repository';
 import { AudioCuePlayerToken } from '@modules/workout/application/ports/audio-cue-player';
@@ -17,7 +19,9 @@ import { ScreenKeepAwakeToken } from '@modules/workout/application/ports/screen-
 import { SpeechSynthesizerToken } from '@modules/workout/application/ports/speech-synthesizer';
 import { JournalStoreToken } from '@modules/workout/application/ports/journal-store';
 import { TickerToken } from '@modules/workout/application/ports/ticker';
+import { GetLockScreenCuesToken } from '@modules/settings';
 import { ClockToken } from '@shared/application/clock';
+import { NotificationSchedulerToken } from '@shared/application/notification-scheduler';
 import { AppLifecycleToken } from '@shared/application/app-lifecycle';
 import { IdGeneratorToken } from '@shared/application/id-generator';
 import { LoggerToken } from '@shared/application/logger';
@@ -74,9 +78,13 @@ export async function workoutHarness() {
     );
   const sessions = new InMemorySessionRepository();
   const journal = new InMemoryJournalStore();
+  const notifications = new FakeNotificationScheduler(clock);
+  const lockScreenCues = new FakeLockScreenCues();
   registerHistory(container).register(SessionRepositoryToken, () => sessions);
   registerWorkout(container)
     .register(JournalStoreToken, () => journal)
+    .register(NotificationSchedulerToken, () => notifications)
+    .register(GetLockScreenCuesToken, () => lockScreenCues.getLockScreenCues)
     .register(TickerToken, () => ticker)
     .register(AppLifecycleToken, () => lifecycle)
     .register(AudioCuePlayerToken, () => audio)
@@ -104,6 +112,8 @@ export async function workoutHarness() {
     clock,
     sessions,
     journal,
+    notifications,
+    lockScreenCues,
     ticker,
     lifecycle,
     audio,

@@ -3,9 +3,8 @@ import type { Unsubscribe } from '@shared/application/subscription';
 import type { Instant } from '@shared/domain/instant';
 import { ok } from '@shared/domain/result';
 
-import type { LastSessionLogs } from '../../domain/last-session-logs';
 import type { PlayerCommand } from '../../domain/player-commands';
-import type { SessionRecord, SessionRoutine } from '../../domain/session-record';
+import type { SessionRecord } from '../../domain/session-record';
 import type { SetLogValues } from '../../domain/set-log';
 import {
   closeSheet,
@@ -14,39 +13,21 @@ import {
   type SetLogBook,
   type SetLogRules,
 } from '../../domain/set-log-book';
-import type { Timeline } from '../../domain/timeline';
 import type { Transition } from '../../domain/timer-engine';
 import { createWorkoutEventBus } from '../cues/create-workout-event-bus';
-import type { ReplayedWorkout } from '../resume/replay-timed-journal';
 
-import type { BackgroundCuesStatus } from './background-cues';
 import type { SessionEvent } from './session-events';
 import { createSessionJournal } from './session-journal';
+import { createSessionLockScreenCues } from './session-lock-screen-cues';
 import { createSessionSaver } from './session-saver';
 import { buildSnapshot, recordOf, sameSnapshot, withSetLogs } from './session-snapshot';
 import { lifecycleEvent, recordAll, releaseSounds } from './session-support';
-import type { WorkoutSession, WorkoutSessionDependencies } from './workout-session';
+import type {
+  WorkoutSession,
+  WorkoutSessionDependencies,
+  WorkoutSessionInput,
+} from './workout-session';
 import type { WorkoutNotice, WorkoutSnapshot } from './workout-snapshot';
-
-/** What one session is started with (by `StartWorkout` or `ResumeWorkout`). */
-export interface WorkoutSessionInput {
-  /** The routine as played (snapshot for the record). */
-  readonly routine: SessionRoutine;
-  readonly timeline: Timeline;
-  readonly notices: readonly WorkoutNotice[];
-  /** Whether lock-screen notifications cue this workout (S4-13). */
-  readonly backgroundCues: BackgroundCuesStatus;
-  /** The saved logs the prefill chain may read (S4-10). */
-  readonly lastSession: LastSessionLogs;
-  /** `null`: a new workout (journal begun, `start` applied); else the replayed journal (S4-09). */
-  readonly restored: ReplayedWorkout | null;
-  /**
-   * Called once, synchronously, when the session is disposed (frees the one-workout slot, A2).
-   * `settled` resolves (never rejects) once the `SessionDisposed` deliveries and the sound release
-   * have landed: the next session prepares the shared cue outputs only after it (ADR-006 D7, M1).
-   */
-  readonly onDispose: (settled: Promise<void>) => void;
-}
 
 /**
  * **Factory** of a started workout session (S3-11, S3-15, S4-09, ADR-006 §T2): a new one applies
@@ -79,10 +60,21 @@ export function createWorkoutSession(
   let stopTicker: Unsubscribe | null = null;
   let disposed = false;
 
-  const journal = createSessionJournal(dependencies.journal, logger, () => {
-    if (notices.includes('progressNotSaved')) return;
-    notices = Object.freeze([...notices, 'progressNotSaved']);
+  const addNotice = (notice: WorkoutNotice): void => {
+    if (notices.includes(notice)) return;
+    notices = Object.freeze([...notices, notice]);
     refresh(clock.now());
+  };
+  const journal = createSessionJournal(dependencies.journal, logger, () =>
+    addNotice('progressNotSaved'),
+  );
+  const lockScreenCues = createSessionLockScreenCues({
+    scheduler: dependencies.notificationScheduler,
+    getLockScreenCues: dependencies.getLockScreenCues,
+    registry,
+    logger,
+    initial: input.backgroundCues,
+    onChange: () => refresh(clock.now()),
   });
   const saver = createSessionSaver({
     recorder: dependencies.sessionRecorder,
@@ -101,7 +93,7 @@ export function createWorkoutSession(
       book,
       record,
       save: saver.state(),
-      backgroundCues: input.backgroundCues,
+      backgroundCues: lockScreenCues.status(),
       notices,
     });
   let current = snapshotAt(clock.now());
@@ -145,6 +137,7 @@ export function createWorkoutSession(
     publish([...transition.events, ...after], now);
     if (record !== null) {
       stopTicking();
+      lockScreenCues.cancel();
       saver.save(record);
     }
     refresh(now);
@@ -178,13 +171,15 @@ export function createWorkoutSession(
   };
 
   const onAppState = (appState: AppLifecycleState): void => {
+    const now = clock.now();
     if (appState === 'active') {
+      if (lockScreenCues.foreground(now)) addNotice('lockScreenCuesRanOut');
       continueAtNow();
       return;
     }
-    const now = clock.now();
     stopTicking();
     publish([lifecycleEvent('SessionBackgrounded', now)], now);
+    lockScreenCues.background(engine.advanceTo(state, now).state, now);
   };
 
   const session: WorkoutSession = {
@@ -200,6 +195,7 @@ export function createWorkoutSession(
       const now = clock.now();
       const applied = engine.apply(state, command, now);
       if (!applied.ok) return applied;
+      if (command.type === 'pause') lockScreenCues.cancel();
       // The accepted command(s) the engine logged, journaled before dispatch returns.
       applied.value.state.commandLog
         .slice(state.commandLog.length)
@@ -227,6 +223,7 @@ export function createWorkoutSession(
       disposed = true;
       stopTicking();
       unsubscribeLifecycle();
+      lockScreenCues.cancel();
       const now = clock.now();
       publish([lifecycleEvent('SessionDisposed', now)], now);
       delivery = releaseSounds(delivery, dependencies.audioCuePlayer, logger);
@@ -240,6 +237,8 @@ export function createWorkoutSession(
     session.dispatch({ type: 'start' });
     startTicking();
   } else {
+    // Notifications planned before the process died are still pending: cancel them first.
+    lockScreenCues.foreground(clock.now());
     continueAtNow();
   }
   const unsubscribeLifecycle = dependencies.appLifecycle.subscribe(onAppState);

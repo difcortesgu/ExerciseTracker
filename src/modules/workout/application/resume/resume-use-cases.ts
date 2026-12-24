@@ -1,5 +1,6 @@
 import type { Clock } from '@shared/application/clock';
 import type { Logger } from '@shared/application/logger';
+import type { NotificationScheduler } from '@shared/application/notification-scheduler';
 import { createOutcomeLogger } from '@shared/application/outcome-logging';
 import { domainError } from '@shared/domain/domain-error';
 import { toMilliseconds } from '@shared/domain/duration';
@@ -11,6 +12,7 @@ import { RESUME_LIMIT } from '../../domain/workout-constants';
 import type { Journal, JournalEntry, JournalStore } from '../ports/journal-store';
 import { journalCorrupt } from '../ports/journal-store';
 import { prepareCueOutputs } from '../cues/prepare-cue-outputs';
+import { readBackgroundCues } from '../session/background-cues';
 import { createWorkoutSession } from '../session/create-workout-session';
 import { loadLastSession } from '../session/load-last-session';
 import type { LastSessionLookup } from '../ports/last-session-lookup';
@@ -59,7 +61,19 @@ const isStale = (journal: Journal, now: Instant): boolean =>
 export interface FindResumableWorkoutDependencies {
   readonly journal: JournalStore;
   readonly clock: Clock;
+  readonly notificationScheduler: NotificationScheduler;
   readonly logger: Logger;
+}
+
+/** Lock-screen cues of a workout that no longer runs (crash leftovers, Discard): all cancelled. */
+async function cancelNotifications(
+  scheduler: NotificationScheduler,
+  logger: Logger,
+): Promise<void> {
+  const cancelled = await scheduler.cancelAll();
+  if (!cancelled.ok) {
+    logger.warn('The lock-screen cues could not be cancelled.', { code: cancelled.error.code });
+  }
 }
 
 /** Use case (S4-09, Q6): what the "Resume workout?" prompt shows, read at app start. */
@@ -74,14 +88,15 @@ export function createFindResumableWorkout(
       elapsed: millisecondsOf(now - journal.header.startedAt),
       stale: isStale(journal, now),
     });
-  return () => {
+  return async () => {
     const now = deps.clock.now();
-    const found = map(deps.journal.load(), (journal) =>
-      journal === null ? null : describe(journal, now),
-    );
-    return Promise.resolve(
-      logged(deps.logger, 'The workout in progress could not be read.', found),
-    );
+    const loaded = deps.journal.load();
+    const found = map(loaded, (journal) => (journal === null ? null : describe(journal, now)));
+    // App start without a journal: notifications of a crashed workout may still be pending.
+    if (loaded.ok && loaded.value === null) {
+      await cancelNotifications(deps.notificationScheduler, deps.logger);
+    }
+    return logged(deps.logger, 'The workout in progress could not be read.', found);
   };
 }
 
@@ -120,7 +135,7 @@ export function createResumeWorkout(deps: ResumeWorkoutDependencies): ResumeWork
         routine: header.routine,
         timeline: header.timeline,
         notices,
-        backgroundCues: 'off',
+        backgroundCues: await readBackgroundCues(deps.getLockScreenCues),
         lastSession,
         restored: replayed.value,
         onDispose,
@@ -132,13 +147,18 @@ export function createResumeWorkout(deps: ResumeWorkoutDependencies): ResumeWork
 
 export interface DiscardWorkoutDependencies {
   readonly journal: JournalStore;
+  readonly notificationScheduler: NotificationScheduler;
   readonly logger: Logger;
 }
 
 /** Use case (S4-09): drops the workout in progress (Discard on the prompt). */
 export function createDiscardWorkout(deps: DiscardWorkoutDependencies): DiscardWorkout {
-  return () =>
-    Promise.resolve(
-      logged(deps.logger, 'The workout in progress could not be discarded.', deps.journal.clear()),
+  return async () => {
+    await cancelNotifications(deps.notificationScheduler, deps.logger);
+    return logged(
+      deps.logger,
+      'The workout in progress could not be discarded.',
+      deps.journal.clear(),
     );
+  };
 }

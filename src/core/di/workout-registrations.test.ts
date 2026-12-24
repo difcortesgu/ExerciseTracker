@@ -27,7 +27,9 @@ import { ExpoScreenKeepAwake } from '@modules/workout/infrastructure/expo-screen
 import { ExpoSpeechSynthesizer } from '@modules/workout/infrastructure/expo-speech-synthesizer';
 import { IntervalTicker } from '@modules/workout/infrastructure/interval-ticker';
 import { AppLifecycleToken } from '@shared/application/app-lifecycle';
+import { GetLockScreenCuesToken } from '@modules/settings';
 import { ClockToken } from '@shared/application/clock';
+import { NotificationSchedulerToken } from '@shared/application/notification-scheduler';
 import { IdGeneratorToken } from '@shared/application/id-generator';
 import { LoggerToken } from '@shared/application/logger';
 import { aDemoRoutine } from '@test/builders/demo-routine';
@@ -37,6 +39,8 @@ import { FakeClock } from '@test/fakes/fake-clock';
 import { FakeGetWorkoutPlan } from '@test/fakes/fake-get-workout-plan';
 import { FakeScreenKeepAwake } from '@test/fakes/fake-screen-keep-awake';
 import { ManualTicker } from '@test/fakes/manual-ticker';
+import { FakeLockScreenCues } from '@test/fakes/fake-lock-screen-cues';
+import { FakeNotificationScheduler } from '@test/fakes/fake-notification-scheduler';
 import { InMemoryJournalStore } from '@test/fakes/in-memory-journal-store';
 import { StubLastSessionLookup } from '@test/fakes/stub-last-session-lookup';
 import { RecordingSessionRecorder } from '@test/fakes/recording-session-recorder';
@@ -89,7 +93,9 @@ function withFakeOutputs(container: Container) {
     .register(HapticFeedbackToken, () => outputs.haptics)
     .register(ScreenKeepAwakeToken, () => outputs.keepAwake)
     .register(JournalStoreToken, () => new InMemoryJournalStore())
-    .register(LastSessionLookupToken, () => new StubLastSessionLookup().lookup);
+    .register(LastSessionLookupToken, () => new StubLastSessionLookup().lookup)
+    .register(NotificationSchedulerToken, () => new FakeNotificationScheduler(new FakeClock()))
+    .register(GetLockScreenCuesToken, () => new FakeLockScreenCues().getLockScreenCues);
   return outputs;
 }
 

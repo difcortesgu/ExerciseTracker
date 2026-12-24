@@ -30,11 +30,13 @@ function aStartWorkout(
     readonly speech?: RecordingSpeechSynthesizer;
     readonly keepAwake?: FakeScreenKeepAwake;
     readonly lastSession?: StubLastSessionLookup;
+    readonly lockScreenCues?: boolean;
   } = {},
 ) {
   const keepAwake = options.keepAwake ?? new FakeScreenKeepAwake();
   const fixture = aWorkoutSessionFixture({
     cueSubscribers: [createKeepAwakeSubscriber(keepAwake)],
+    lockScreenCues: options.lockScreenCues ?? false,
   });
   const plans = options.plans ?? new FakeGetWorkoutPlan([aWorkoutPlan().build()]);
   const audio = options.audio ?? new RecordingAudioCuePlayer();
@@ -170,6 +172,27 @@ describe('StartWorkout (S3-11, S3-16)', () => {
       'The workout sounds could not be prepared.',
       'The voice cue availability could not be checked.',
     ]);
+  });
+
+  it.each([
+    [true, 'on'],
+    [false, 'off'],
+  ] as const)(
+    'starts with lock-screen cues %s → %s, as the setting reads (S4-13)',
+    async (setting, shown) => {
+      const { startWorkout } = aStartWorkout({ lockScreenCues: setting });
+
+      const session = unwrap(await startWorkout(routine.id));
+
+      expect(session.snapshot().backgroundCues).toBe(shown);
+    },
+  );
+
+  it('starts with lock-screen cues off when the setting cannot be read', async () => {
+    const { startWorkout, fixture } = aStartWorkout({ lockScreenCues: true });
+    fixture.lockScreenCues.fail = true;
+
+    expect(unwrap(await startWorkout(routine.id)).snapshot().backgroundCues).toBe('off');
   });
 
   describe('last-session prefill (S4-10, Q7)', () => {

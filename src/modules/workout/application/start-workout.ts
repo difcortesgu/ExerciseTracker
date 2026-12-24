@@ -8,6 +8,7 @@ import { planToTimeline } from './plan-to-timeline';
 import { prepareCueOutputs } from './cues/prepare-cue-outputs';
 import type { WorkoutSessionDependencies, WorkoutSession } from './session/workout-session';
 import type { LastSessionLookup } from './ports/last-session-lookup';
+import { readBackgroundCues } from './session/background-cues';
 import { loadLastSession } from './session/load-last-session';
 import type { StartWorkoutError } from './workout-errors';
 import type { WorkoutSlot } from './workout-slot';
@@ -65,7 +66,7 @@ export function createStartWorkout(deps: StartWorkoutDependencies): StartWorkout
           timeline,
           lastSession,
           notices,
-          backgroundCues: 'off',
+          backgroundCues: await readBackgroundCues(deps.getLockScreenCues),
           restored: null,
           onDispose,
         }),

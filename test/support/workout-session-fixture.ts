@@ -15,6 +15,9 @@ import { BUILT_IN_STEP_KINDS, createStepKindRegistry } from '@modules/workout/do
 import { createTimerEngine } from '@modules/workout/domain/timer-engine';
 import { EMPTY_LAST_SESSION } from '@modules/workout/domain/last-session-logs';
 import type { Timeline } from '@modules/workout/domain/timeline';
+import type { GetLockScreenCues, LockScreenCuesState } from '@modules/settings';
+import { domainError } from '@shared/domain/domain-error';
+import { err, ok } from '@shared/domain/result';
 import { replayTimedJournal } from '@modules/workout/application/resume/replay-timed-journal';
 import type { IdGenerator } from '@shared/application/id-generator';
 
@@ -34,10 +37,17 @@ import { ManualTicker } from '../fakes/manual-ticker';
 import { RecordingAudioCuePlayer } from '../fakes/recording-audio-cue-player';
 import { RecordingEventSubscriber } from '../fakes/recording-event-subscriber';
 import { RecordingLogger } from '../fakes/recording-logger';
+import { FakeNotificationScheduler } from '../fakes/fake-notification-scheduler';
 import { InMemoryJournalStore } from '../fakes/in-memory-journal-store';
 import { RecordingSessionRecorder } from '../fakes/recording-session-recorder';
 import { RecordingSpeechSynthesizer } from '../fakes/recording-speech-synthesizer';
 import { SequentialIdGenerator } from '../fakes/sequential-id-generator';
+
+const effectiveLockScreenCuesOf = (on: boolean): LockScreenCuesState => ({
+  on,
+  stored: on,
+  permission: on ? 'granted' : 'denied',
+});
 
 /** Indices of `aSessionTimeline()`. */
 export const SESSION_STEPS = Object.freeze({
@@ -75,6 +85,8 @@ interface FixtureOptions {
   readonly sessionRecorder?: RecordingSessionRecorder;
   /** The journal to write to (and to resume from with `resume()`). */
   readonly journal?: InMemoryJournalStore;
+  /** The stored Lock-screen cues choice the session re-reads on return (granted when on). */
+  readonly lockScreenCues?: boolean;
   readonly cueSubscribers?: readonly WorkoutEventSubscriber[];
   readonly prefillChain?: readonly PrefillStrategy[];
   /** Replaces the recording `audio` as the session's sound output. */
@@ -96,6 +108,15 @@ export function aWorkoutSessionFixture(options: FixtureOptions = {}) {
   const cues = new RecordingEventSubscriber('Cues');
   const recorder = options.sessionRecorder ?? new RecordingSessionRecorder();
   const journal = options.journal ?? new InMemoryJournalStore();
+  const scheduler = new FakeNotificationScheduler(clock);
+  /** What `GetLockScreenCues` answers; tests flip `on` or make it `fail`. */
+  const lockScreenCues = { on: options.lockScreenCues ?? false, fail: false };
+  const getLockScreenCues: GetLockScreenCues = () =>
+    Promise.resolve(
+      lockScreenCues.fail
+        ? err(domainError('settings.storageFailed', 'The settings could not be read.'))
+        : ok(effectiveLockScreenCuesOf(lockScreenCues.on)),
+    );
   const registry = createStepKindRegistry(BUILT_IN_STEP_KINDS);
   const dependencies: WorkoutSessionDependencies = {
     clock,
@@ -111,6 +132,8 @@ export function aWorkoutSessionFixture(options: FixtureOptions = {}) {
     idGenerator: options.idGenerator ?? new SequentialIdGenerator('session'),
     sessionRecorder: recorder.record,
     journal,
+    notificationScheduler: scheduler,
+    getLockScreenCues,
   };
   let disposals: readonly Promise<void>[] = [];
 
@@ -161,6 +184,8 @@ export function aWorkoutSessionFixture(options: FixtureOptions = {}) {
     cues,
     recorder,
     journal,
+    scheduler,
+    lockScreenCues,
     dependencies,
     resume,
     start,

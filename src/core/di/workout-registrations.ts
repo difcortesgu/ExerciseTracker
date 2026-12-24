@@ -53,7 +53,9 @@ import { IntervalTicker } from '@modules/workout/infrastructure/interval-ticker'
 import { SqliteJournalStore } from '@modules/workout/infrastructure/sqlite-journal-store';
 import { SqliteDatabaseToken } from '@shared/infrastructure/db/sqlite-database';
 import { AppLifecycleToken } from '@shared/application/app-lifecycle';
+import { GetLockScreenCuesToken } from '@modules/settings';
 import { ClockToken } from '@shared/application/clock';
+import { NotificationSchedulerToken } from '@shared/application/notification-scheduler';
 import { IdGeneratorToken } from '@shared/application/id-generator';
 import { LoggerToken } from '@shared/application/logger';
 
@@ -134,6 +136,8 @@ function sessionDependencies(resolver: Resolver): WorkoutSessionDependencies {
     idGenerator: resolver.resolve(IdGeneratorToken),
     sessionRecorder: resolver.resolve(SessionRecorderToken),
     journal: resolver.resolve(JournalStoreToken),
+    notificationScheduler: resolver.resolve(NotificationSchedulerToken),
+    getLockScreenCues: resolver.resolve(GetLockScreenCuesToken),
   };
 }
 
