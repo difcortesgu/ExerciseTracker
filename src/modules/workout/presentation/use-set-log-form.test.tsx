@@ -48,7 +48,13 @@ async function renderForm(
   const onSave = options.onSave ?? jest.fn(() => ok(aWorkoutSnapshot().build()));
   const onSaved = options.onSaved ?? jest.fn();
   const hook = await renderHook(() =>
-    useSetLogForm({ entry, units: options.units ?? METRIC, onSave, onSaved }),
+    useSetLogForm({
+      fields: entry.fields,
+      values: entry.log.values,
+      units: options.units ?? METRIC,
+      onSave,
+      onSaved,
+    }),
   );
   return { ...hook, onSave, onSaved };
 }
@@ -79,8 +85,7 @@ describe('useSetLogForm — values of one set (S3-19, S3-20)', () => {
     await act(async () => result.current.save());
 
     expect(onSave).toHaveBeenCalledTimes(1);
-    const [stepIndex, values] = onSave.mock.calls[0] as [number, SetLogValues];
-    expect(stepIndex).toBe(5);
+    const [values] = onSave.mock.calls[0] as [SetLogValues];
     expect(values.reps).toBe(10);
     expect(values.rpe).toBe(8.5);
     expect(weightIn(unwrap(valueOf(values.weight)), 'lb')).toBeCloseTo(100, 6);
@@ -94,7 +99,7 @@ describe('useSetLogForm — values of one set (S3-19, S3-20)', () => {
     await act(async () => result.current.view.onWeightChange(null));
     await act(async () => result.current.save());
 
-    expect(onSave.mock.calls[0]?.[1]).toMatchObject({ weight: null, reps: 12 });
+    expect(onSave.mock.calls[0]?.[0]).toMatchObject({ weight: null, reps: 12 });
   });
 
   it('shows the domain issues next to their fields and does not report a save', async () => {
@@ -143,6 +148,59 @@ describe('useSetLogForm — values of one set (S3-19, S3-20)', () => {
     expect(result.current.view.errors.distance).toBe('Enter a number of 0 or more.');
     expect(onSave).not.toHaveBeenCalled();
     expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it('starts empty, for the fields given, when there are no values yet', async () => {
+    const { result } = await renderHook(() =>
+      useSetLogForm({
+        fields: ['reps', 'rpe'],
+        values: null,
+        units: METRIC,
+        onSave: () => ok(undefined),
+        onSaved: jest.fn(),
+      }),
+    );
+
+    expect(result.current.view.fields).toEqual(['reps', 'rpe']);
+    expect(result.current.view.values).toEqual({
+      reps: null,
+      weight: null,
+      distance: null,
+      rpe: null,
+    });
+  });
+
+  it('waits for an asynchronous save and reports it once stored', async () => {
+    const onSave = jest.fn(() => Promise.resolve(ok(undefined)));
+    const { result, onSaved } = await renderForm({ onSave });
+
+    await act(async () => result.current.save());
+
+    expect(onSave).toHaveBeenCalledTimes(1);
+    expect(onSaved).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the issues of an asynchronous save next to their fields', async () => {
+    const onSave = jest.fn(() =>
+      Promise.resolve(err(invalid({ field: 'reps', reason: 'notWholeNumber' }))),
+    );
+    const { result, onSaved } = await renderForm({ onSave });
+
+    await act(async () => result.current.save());
+
+    expect(result.current.view.errors.reps).toBe('Enter a whole number.');
+    expect(onSaved).not.toHaveBeenCalled();
+  });
+
+  it('knows whether a value was changed from the start values', async () => {
+    const { result } = await renderForm();
+    expect(result.current.changed).toBe(false);
+
+    await act(async () => result.current.view.onRepsChange(10));
+    expect(result.current.changed).toBe(true);
+
+    await act(async () => result.current.view.onRepsChange(12));
+    expect(result.current.changed).toBe(false);
   });
 
   it('shows a general failure for an unknown set', async () => {

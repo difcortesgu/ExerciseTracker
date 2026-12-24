@@ -7,7 +7,7 @@ import { countText, formatClock, formatDecimal, formatDurationProse } from '@sha
 
 import type { StepTiming } from '../domain/engine-state';
 import type { StepPosition } from '../domain/position';
-import type { SetLogValues } from '../domain/set-log';
+import type { SetLog, SetLogValues } from '../domain/set-log';
 import type { PlayedStep, RoundPosition, SetPosition, TimelineStep } from '../domain/timeline';
 import type { WorkoutTotals } from '../domain/workout-totals';
 import type { SetLogEntry, WorkoutSnapshot } from '../application/workout-snapshot';
@@ -152,8 +152,8 @@ function valueTexts(values: SetLogValues, units: UnitPreferences): readonly stri
   ];
 }
 
-/** "12 reps · 60 kg · RPE 8", "Done" without values, or "Skipped". */
-export function setDetail({ log }: SetLogEntry, units: UnitPreferences): string {
+/** "12 reps · 60 kg · RPE 8", "Done" without values, or "Skipped" (also used by History). */
+export function setDetail({ log }: { readonly log: SetLog }, units: UnitPreferences): string {
   if (log.status === 'skipped') return SKIPPED;
   const texts = valueTexts(log.values, units);
   return texts.length === 0 ? NO_VALUES : texts.join(DETAIL_SEPARATOR);

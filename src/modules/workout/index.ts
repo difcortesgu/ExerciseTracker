@@ -37,3 +37,13 @@ export type { LastSessionQuery } from './application/ports/last-session-lookup';
 // Presentation: Workout tab (S3-16) and the player route (S3-17 to S3-20)
 export { WorkoutScreen } from './presentation/workout-screen';
 export { WorkoutPlayerScreen } from './presentation/player-screen';
+
+// Presentation: the set-log form History reuses to correct a saved set (S4-17, one form for the
+// log sheet, the summary and the history; no copy)
+export { SetLogSheet } from './presentation/set-log-sheet';
+export { setDetail as setLogDetailText } from './presentation/player-texts';
+export {
+  useSetLogForm,
+  type SetLogForm,
+  type SetLogSaveOutcome,
+} from './presentation/use-set-log-form';

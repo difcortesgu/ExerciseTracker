@@ -19,6 +19,7 @@ interface TabRoute {
  */
 const TAB_ROUTES: readonly TabRoute[] = [
   { name: 'index', title: 'Workout', icon: { focused: 'timer', unfocused: 'timer-outline' } },
+  { name: 'history', title: 'History', icon: { focused: 'time', unfocused: 'time-outline' } },
   { name: 'routines', title: 'Routines', icon: { focused: 'list', unfocused: 'list-outline' } },
   {
     name: 'exercises',

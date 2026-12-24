@@ -9,6 +9,11 @@ import { ok } from '@shared/domain/result';
 import { InstalledAppInfoToken } from '@shared/application/installed-app-info';
 import type { InstalledApp } from '@shared/domain/installed-app';
 import { aReleaseInstall } from '@test/builders/installed-app.builder';
+import {
+  SetLockScreenCuesToken,
+  type SetLockScreenCues,
+} from '@modules/settings/application/set-lock-screen-cues';
+import { FakeLockScreenCues } from '@test/fakes/fake-lock-screen-cues';
 import { FakeInstalledAppInfo } from '@test/fakes/fake-installed-app-info';
 import { FakeOfflineImages } from '@test/fakes/fake-offline-images';
 
@@ -18,9 +23,11 @@ import {
   type ExerciseDataCredits,
 } from '@modules/exercises';
 import {
+  GetLockScreenCuesToken,
   GetUnitPreferencesToken,
   SetUnitPreferencesToken,
   SettingsScreen,
+  type GetLockScreenCues,
   type GetUnitPreferences,
   type SetUnitPreferences,
   type UnitPreferences,
@@ -45,6 +52,11 @@ export interface SettingsDependencies {
   readonly dataCredits: ExerciseDataCredits;
   readonly getUnitPreferences: GetUnitPreferences;
   readonly setUnitPreferences: SetUnitPreferences;
+  /** The Lock-screen cues use cases (S4-13b); default: a fresh install (off). */
+  readonly lockScreenCues: {
+    readonly getLockScreenCues: GetLockScreenCues;
+    readonly setLockScreenCues: SetLockScreenCues;
+  };
 }
 
 /** A unit preference store in memory: saves are read back by the next Get. */
@@ -73,6 +85,7 @@ export function settingsContainer(overrides: Partial<SettingsDependencies> = {})
     dataCredits: credits,
     getUnitPreferences: units.getUnitPreferences,
     setUnitPreferences: units.setUnitPreferences,
+    lockScreenCues: new FakeLockScreenCues(),
     ...overrides,
   };
   return createContainer()
@@ -80,7 +93,9 @@ export function settingsContainer(overrides: Partial<SettingsDependencies> = {})
     .register(OfflineImagesToken, offlineImages)
     .register(ExerciseDataCreditsToken, () => dependencies.dataCredits)
     .register(GetUnitPreferencesToken, () => dependencies.getUnitPreferences)
-    .register(SetUnitPreferencesToken, () => dependencies.setUnitPreferences);
+    .register(SetUnitPreferencesToken, () => dependencies.setUnitPreferences)
+    .register(GetLockScreenCuesToken, () => dependencies.lockScreenCues.getLockScreenCues)
+    .register(SetLockScreenCuesToken, () => dependencies.lockScreenCues.setLockScreenCues);
 }
 
 function withContainer(container: Container) {
