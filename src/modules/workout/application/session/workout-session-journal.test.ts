@@ -1,5 +1,6 @@
 import { domainError } from '@shared/domain/domain-error';
 import { RecordingSessionRecorder } from '@test/fakes/recording-session-recorder';
+import { SequentialIdGenerator } from '@test/fakes/sequential-id-generator';
 import { flushPromises } from '@test/support/flush-promises';
 import { at } from '@test/support/workout-engine';
 import {
@@ -11,7 +12,7 @@ import {
 const VALUES = { reps: 20, weight: null, distance: null, rpe: 8 };
 
 describe('journaling the workout in progress (S4-09, ADR-007 §3)', () => {
-  it('begins the journal with the routine, the timeline and the start, then the start command', () => {
+  it('begins the journal with a new session id, the routine, the timeline and the start, then the start command', () => {
     const fixture = aWorkoutSessionFixture();
 
     fixture.start();
@@ -21,6 +22,7 @@ describe('journaling the workout in progress (S4-09, ADR-007 §3)', () => {
       value: {
         header: {
           kind: 'timed',
+          sessionId: 'session-1',
           routine: { id: 'demo', name: 'Demo circuit' },
           timeline: aSessionTimeline(),
           startedAt: at(0),
@@ -125,5 +127,19 @@ describe('a session restored from its journal (S4-09)', () => {
     ]);
     expect(journal.entries.filter(({ type }) => type === 'command')).toHaveLength(1);
     expect(fixture.ticker.isRunning).toBe(true);
+  });
+
+  it('records the workout under the session id of the journal (R1)', () => {
+    const original = aWorkoutSessionFixture();
+    original.start();
+    const fixture = aWorkoutSessionFixture({
+      journal: original.journal,
+      idGenerator: new SequentialIdGenerator('other'),
+    });
+
+    const session = fixture.resume();
+    session.dispatch({ type: 'end' });
+
+    expect(session.snapshot().record?.id).toBe('session-1');
   });
 });

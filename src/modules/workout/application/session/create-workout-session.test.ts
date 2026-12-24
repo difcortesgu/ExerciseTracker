@@ -224,11 +224,11 @@ describe('createWorkoutSession: finishing', () => {
   });
 });
 
-describe('createWorkoutSession: record id', () => {
-  it('treats an empty id from the generator as a programmer error', () => {
-    const session = aWorkoutSessionFixture({ idGenerator: { next: () => '' } }).start();
+describe('createWorkoutSession: session id', () => {
+  it('treats an empty id from the generator as a programmer error when the journal begins', () => {
+    const fixture = aWorkoutSessionFixture({ idGenerator: { next: () => '' } });
 
-    expect(() => session.dispatch({ type: 'end' })).toThrow(/empty session id/);
+    expect(() => fixture.start()).toThrow(/empty session id/);
   });
 });
 

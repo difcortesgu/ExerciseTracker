@@ -3,6 +3,7 @@ import { seconds } from '@test/builders/builder-support';
 import { anAdHocSetLog } from '@test/builders/set-log.builder';
 import { aTimelineExercise } from '@test/builders/timeline.builder';
 import { RecordingSessionRecorder } from '@test/fakes/recording-session-recorder';
+import { SequentialIdGenerator } from '@test/fakes/sequential-id-generator';
 import { StubLastSessionLookup } from '@test/fakes/stub-last-session-lookup';
 import { flushPromises } from '@test/support/flush-promises';
 import { aQuickWorkoutFixture } from '@test/support/quick-workout-fixture';
@@ -28,7 +29,7 @@ describe('a quick workout (S4-15, Q2)', () => {
     });
     expect(fixture.journal.load()).toEqual({
       ok: true,
-      value: { header: { kind: 'quick', startedAt: at(0) }, entries: [] },
+      value: { header: { kind: 'quick', sessionId: 'session-1', startedAt: at(0) }, entries: [] },
     });
     fixture.tickAfter(30);
     expect(session.snapshot().elapsed).toEqual(seconds(30));
@@ -240,18 +241,21 @@ describe('a quick workout restored from its journal (S4-09, S4-15)', () => {
     });
   });
 
-  it('restores a finished quick workout as finished and saves it', async () => {
+  it('restores a finished quick workout as finished and saves it under the journal id (R1)', async () => {
     const original = aQuickWorkoutFixture({
       recorder: new RecordingSessionRecorder().failNext(domainError('history.storage', 'x')),
     });
     original.start().finish('completed');
     await flushPromises();
 
-    const fixture = aQuickWorkoutFixture({ journal: original.journal });
+    const fixture = aQuickWorkoutFixture({
+      journal: original.journal,
+      idGenerator: new SequentialIdGenerator('other'),
+    });
     const session = fixture.resume();
     await flushPromises();
 
     expect(session.snapshot().phase).toBe('finished');
-    expect(fixture.recorder.saved).toHaveLength(1);
+    expect(fixture.recorder.saved.map(({ id }) => id)).toEqual(['session-1']);
   });
 });

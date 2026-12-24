@@ -5,6 +5,7 @@ import {
 import type { QuickWorkoutSession } from '@modules/workout/application/quick/quick-workout-session';
 import { replayQuickJournal } from '@modules/workout/application/resume/replay-quick-journal';
 import { DEFAULT_PREFILL_CHAIN, LastSessionPrefill } from '@modules/workout/domain/set-log-prefill';
+import type { IdGenerator } from '@shared/application/id-generator';
 
 import { seconds } from '../builders/builder-support';
 import { FakeClock } from '../fakes/fake-clock';
@@ -21,6 +22,7 @@ interface QuickFixtureOptions {
   readonly journal?: InMemoryJournalStore;
   readonly recorder?: RecordingSessionRecorder;
   readonly lastSession?: StubLastSessionLookup;
+  readonly idGenerator?: IdGenerator;
 }
 
 /**
@@ -40,7 +42,7 @@ export function aQuickWorkoutFixture(options: QuickFixtureOptions = {}) {
     ticker,
     logger,
     prefillChain: [...DEFAULT_PREFILL_CHAIN, LastSessionPrefill],
-    idGenerator: new SequentialIdGenerator('session'),
+    idGenerator: options.idGenerator ?? new SequentialIdGenerator('session'),
     sessionRecorder: recorder.record,
     journal,
     lastSessionLookup: lastSession.lookup,

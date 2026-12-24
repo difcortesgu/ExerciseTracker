@@ -1,4 +1,5 @@
-import { err, ok, type Result } from '@shared/domain/result';
+import type { SessionId } from '@shared/domain/ids';
+import { err, map, ok, type Result } from '@shared/domain/result';
 
 import type { EngineState } from '../../domain/engine-state';
 import type { LastSessionLogs } from '../../domain/last-session-logs';
@@ -20,6 +21,8 @@ import {
 
 /** The engine state and set-log book a timed journal leads to (before `advanceTo(now)`). */
 export interface ReplayedWorkout {
+  /** The id in the journal header, reused for the record (R1). */
+  readonly sessionId: SessionId;
   readonly state: EngineState;
   readonly book: SetLogBook;
 }
@@ -71,8 +74,9 @@ export function replayTimedJournal(
       ? ok({ state: replay.state, book: replaced.value })
       : err(journalCorrupt(replaced.error.message));
   };
-  return entries.reduce<Result<Replay, JournalCorruptError>>(
+  const replayed = entries.reduce<Result<Replay, JournalCorruptError>>(
     (replay, entry) => (replay.ok ? step(replay.value, entry) : replay),
     ok({ state: services.engine.idle(header.timeline), book: EMPTY_SET_LOG_BOOK }),
   );
+  return map(replayed, ({ state, book }) => ({ sessionId: header.sessionId, state, book }));
 }

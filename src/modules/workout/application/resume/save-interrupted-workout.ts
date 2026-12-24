@@ -1,4 +1,3 @@
-import type { IdGenerator } from '@shared/application/id-generator';
 import type { Logger } from '@shared/application/logger';
 import type { SessionId } from '@shared/domain/ids';
 import type { Instant } from '@shared/domain/instant';
@@ -23,7 +22,6 @@ import {
 } from '../ports/journal-store';
 import type { SessionRecorder } from '../ports/session-recorder';
 import { sessionSaveFailed } from '../session/session-save-state';
-import { newSessionId } from '../session/session-snapshot';
 
 import { replayQuickJournal } from './replay-quick-journal';
 import { replayTimedJournal, type ReplayedWorkout } from './replay-timed-journal';
@@ -35,7 +33,6 @@ export interface SaveInterruptedWorkoutDependencies {
   readonly engine: TimerEngine;
   readonly registry: StepKindRegistry;
   readonly prefillChain: readonly PrefillStrategy[];
-  readonly idGenerator: IdGenerator;
   readonly sessionRecorder: SessionRecorder;
   readonly logger: Logger;
 }
@@ -67,7 +64,7 @@ function endedRecord(
   );
   return ok(
     buildSessionRecord({
-      id: newSessionId(deps.idGenerator.next()),
+      id: header.sessionId,
       routine: header.routine,
       state: ended.value.state,
       registry: deps.registry,
@@ -85,7 +82,7 @@ function quickRecord(
 ): SessionRecord {
   const replayed = replayQuickJournal(header, entries);
   return buildQuickSessionRecord({
-    id: newSessionId(deps.idGenerator.next()),
+    id: header.sessionId,
     startedAt: replayed.startedAt,
     endedAt: replayed.finished?.at ?? endedAt,
     endReason: replayed.finished?.reason ?? 'ended',
@@ -95,7 +92,9 @@ function quickRecord(
 
 /**
  * Use case (S4-09, Q6): a journal too old to resume is saved as "Ended early" at its last
- * journaled instant through `SessionRecorder`; the journal is removed only once saved.
+ * journaled instant through `SessionRecorder`; the journal is removed only once saved. The record
+ * takes the journal's session id (R1), so saving a journal again after a failed `clear` stores it
+ * once.
  */
 export function createSaveInterruptedWorkout(
   deps: SaveInterruptedWorkoutDependencies,

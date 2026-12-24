@@ -12,13 +12,14 @@ import { err, ok, type Result } from '@shared/domain/result';
 
 /**
  * In-memory fake of `JournalStore` (S4-09): one journal, passes the contract suite shared with the
- * SQLite adapter. Test helpers: `failWith` / `recover`, `corrupt(reason)` (a stored journal that
+ * SQLite adapter. Test helpers: `failWith` / `failClearWith` / `recover`, `corrupt(reason)` (a stored journal that
  * cannot be decoded), `entries` / `hasJournal` for assertions.
  */
 export class InMemoryJournalStore implements JournalStore {
   private journal: Journal | null = null;
   private corruption: string | null = null;
   private failure: unknown = null;
+  private clearFailure: unknown = null;
 
   constructor(initial: Journal | null = null) {
     this.journal = initial;
@@ -36,8 +37,14 @@ export class InMemoryJournalStore implements JournalStore {
     this.failure = cause;
   }
 
+  /** Only `clear` fails (e.g. the journal outlives a successful save). */
+  failClearWith(cause: unknown): void {
+    this.clearFailure = cause;
+  }
+
   recover(): void {
     this.failure = null;
+    this.clearFailure = null;
   }
 
   corrupt(reason: string): void {
@@ -71,6 +78,7 @@ export class InMemoryJournalStore implements JournalStore {
 
   clear(): Result<void, JournalStorageError> {
     return this.run(() => {
+      if (this.clearFailure !== null) return err(journalStorageFailed(this.clearFailure));
       this.journal = null;
       this.corruption = null;
       return ok(undefined);

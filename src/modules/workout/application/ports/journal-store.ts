@@ -1,6 +1,7 @@
 import { createToken } from '@shared/application/di/token';
 import { describeCause } from '@shared/domain/describe-cause';
 import { domainError, type DomainError } from '@shared/domain/domain-error';
+import type { SessionId } from '@shared/domain/ids';
 import type { Instant } from '@shared/domain/instant';
 import type { Result } from '@shared/domain/result';
 
@@ -16,7 +17,16 @@ import type { Timeline, TimelineExercise } from '../../domain/timeline';
  */
 export type JournalHeader = TimedJournalHeader | QuickJournalHeader;
 
-export interface TimedJournalHeader {
+/**
+ * Created when the journal begins and reused by every record built from it (live, resumed or
+ * saved as interrupted), so a journal that outlives its save is stored once (R1, idempotent
+ * `SessionRecorder`).
+ */
+interface JournalSession {
+  readonly sessionId: SessionId;
+}
+
+export interface TimedJournalHeader extends JournalSession {
   readonly kind: 'timed';
   readonly routine: SessionRoutine;
   /** The timeline as played (the routine may change or be deleted meanwhile). */
@@ -24,7 +34,7 @@ export interface TimedJournalHeader {
   readonly startedAt: Instant;
 }
 
-export interface QuickJournalHeader {
+export interface QuickJournalHeader extends JournalSession {
   readonly kind: 'quick';
   readonly startedAt: Instant;
 }

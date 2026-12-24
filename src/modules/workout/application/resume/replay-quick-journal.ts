@@ -1,3 +1,4 @@
+import type { SessionId } from '@shared/domain/ids';
 import type { Instant } from '@shared/domain/instant';
 
 import type { FinishReason } from '../../domain/engine-state';
@@ -7,6 +8,8 @@ import type { JournalEntry, QuickJournalHeader } from '../ports/journal-store';
 
 /** A quick workout as its journal tells it (S4-09, S4-15). */
 export interface ReplayedQuickWorkout {
+  /** The id in the journal header, reused for the record (R1). */
+  readonly sessionId: SessionId;
   readonly startedAt: Instant;
   /** In the order they were added. */
   readonly exercises: readonly TimelineExercise[];
@@ -33,6 +36,7 @@ export function replayQuickJournal(
     if (entry.type === 'quickFinished') finished = { reason: entry.reason, at: entry.at };
   });
   return Object.freeze({
+    sessionId: header.sessionId,
     startedAt: header.startedAt,
     exercises: Object.freeze(exercises),
     logs: Object.freeze([...logs.values()].sort((a, b) => a.origin.stepIndex - b.origin.stepIndex)),

@@ -5,7 +5,7 @@ import type {
   TimedJournalHeader,
   JournalStore,
 } from '@modules/workout/application/ports/journal-store';
-import { parseRoutineId } from '@shared/domain/ids';
+import { parseRoutineId, parseSessionId } from '@shared/domain/ids';
 
 import { aCompletedSetLog, anAdHocSetLog, aSkippedSetLog } from '../../builders/set-log.builder';
 import { aDemoTimeline, aTimelineExercise } from '../../builders/timeline.builder';
@@ -16,13 +16,18 @@ import { defineContract } from '../contract-harness';
 export const aTimedJournalHeader = (): TimedJournalHeader =>
   Object.freeze({
     kind: 'timed',
+    sessionId: unwrap(parseSessionId('journal-session')),
     routine: Object.freeze({ id: unwrap(parseRoutineId('demo')), name: 'Demo circuit' }),
     timeline: aDemoTimeline(),
     startedAt: at(0),
   });
 
 export const aQuickJournalHeader = (): QuickJournalHeader =>
-  Object.freeze({ kind: 'quick', startedAt: at(0) });
+  Object.freeze({
+    kind: 'quick',
+    sessionId: unwrap(parseSessionId('journal-session')),
+    startedAt: at(0),
+  });
 
 /** One entry of each type, in a plausible order. */
 export const someJournalEntries = (): readonly JournalEntry[] => [

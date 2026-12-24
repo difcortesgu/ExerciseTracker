@@ -28,7 +28,7 @@ import type { Ticker } from '../ports/ticker';
 import type { ReplayedQuickWorkout } from '../resume/replay-quick-journal';
 import { createSessionJournal } from '../session/session-journal';
 import { createSessionSaver } from '../session/session-saver';
-import { newSessionId } from '../session/session-snapshot';
+import { newSessionId } from '../session/session-id';
 import type { LogSetError } from '../workout-errors';
 
 import {
@@ -79,6 +79,7 @@ export function createQuickWorkoutSession(
 ): QuickWorkoutSession {
   const { clock, logger } = deps;
   const listeners = new Set<() => void>();
+  const sessionId = input.restored?.sessionId ?? newSessionId(deps.idGenerator.next());
   const startedAt = input.restored?.startedAt ?? clock.now();
   let exercises: readonly TimelineExercise[] = input.restored?.exercises ?? [];
   let logs: readonly SetLog[] = input.restored?.logs ?? [];
@@ -138,7 +139,7 @@ export function createQuickWorkoutSession(
   const finishAt = (reason: FinishReason, at: Instant): void => {
     stopTicking();
     record = buildQuickSessionRecord({
-      id: newSessionId(deps.idGenerator.next()),
+      id: sessionId,
       startedAt,
       endedAt: at,
       endReason: reason,
@@ -236,7 +237,7 @@ export function createQuickWorkoutSession(
   };
 
   if (input.restored === null) {
-    journal.begin({ kind: 'quick', startedAt });
+    journal.begin({ kind: 'quick', sessionId, startedAt });
   } else {
     input.restored.exercises.forEach(loadLastSession);
   }

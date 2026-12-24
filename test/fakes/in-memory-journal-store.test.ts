@@ -31,6 +31,28 @@ describe('InMemoryJournalStore test helpers', () => {
     expect(store.load()).toEqual({ ok: true, value: null });
   });
 
+  it('can fail only clear, keeping the journal readable, until it recovers', () => {
+    const store = new InMemoryJournalStore();
+    store.begin(aTimedJournalHeader());
+
+    store.failClearWith('disk full');
+
+    expect(store.clear()).toEqual({
+      ok: false,
+      error: expect.objectContaining({
+        code: 'workout.journalStorage',
+        details: { cause: 'disk full' },
+      }),
+    });
+    expect(store.load()).toEqual({
+      ok: true,
+      value: { header: aTimedJournalHeader(), entries: [] },
+    });
+    store.recover();
+    expect(store.clear()).toEqual({ ok: true, value: undefined });
+    expect(store.hasJournal).toBe(false);
+  });
+
   it('can hold a corrupt journal, as a decode failure would show it', () => {
     const store = new InMemoryJournalStore();
 

@@ -19,6 +19,7 @@ import { createWorkoutEventBus } from '../cues/create-workout-event-bus';
 import type { SessionEvent } from './session-events';
 import { createSessionJournal } from './session-journal';
 import { createSessionLockScreenCues } from './session-lock-screen-cues';
+import { newSessionId } from './session-id';
 import { createSessionSaver } from './session-saver';
 import { buildSnapshot, recordOf, sameSnapshot, withSetLogs } from './session-snapshot';
 import { lifecycleEvent, recordAll, releaseSounds } from './session-support';
@@ -52,6 +53,7 @@ export function createWorkoutSession(
     lastSession: input.lastSession,
   };
   const listeners = new Set<() => void>();
+  const sessionId = input.restored?.sessionId ?? newSessionId(dependencies.idGenerator.next());
   let state = input.restored?.state ?? engine.idle(input.timeline);
   let book = input.restored?.book ?? EMPTY_SET_LOG_BOOK;
   let record: SessionRecord | null = null;
@@ -132,7 +134,7 @@ export function createWorkoutSession(
       state,
       registry,
       book,
-      newId: () => dependencies.idGenerator.next(),
+      id: sessionId,
     });
     publish([...transition.events, ...after], now);
     if (record !== null) {
@@ -233,7 +235,13 @@ export function createWorkoutSession(
 
   if (input.restored === null) {
     const startedAt = clock.now();
-    journal.begin({ kind: 'timed', routine: input.routine, timeline: input.timeline, startedAt });
+    journal.begin({
+      kind: 'timed',
+      sessionId,
+      routine: input.routine,
+      timeline: input.timeline,
+      startedAt,
+    });
     session.dispatch({ type: 'start' });
     startTicking();
   } else {

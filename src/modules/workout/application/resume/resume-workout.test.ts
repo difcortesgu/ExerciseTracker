@@ -288,6 +288,17 @@ describe('SaveInterruptedWorkout (S4-09, Q6)', () => {
     expect(journal.hasJournal).toBe(true);
   });
 
+  it('stores one session when a journal outlives its save and is saved again (R1)', async () => {
+    const { saveInterrupted, recorder, journal } = aKilledWorkout();
+    journal.failClearWith('disk full');
+
+    const first = unwrap(await saveInterrupted());
+    const second = unwrap(await saveInterrupted());
+
+    expect(second).toBe(first);
+    expect(recorder.stored.map(({ id }) => id)).toEqual([first]);
+  });
+
   it('keeps a workout that already finished as it ended', async () => {
     const { saveInterrupted, journal, recorder } = aKilledWorkout();
     journal.append({ type: 'command', command: { command: { type: 'end' }, at: at(5) } });

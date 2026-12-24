@@ -1,6 +1,6 @@
 import { createDistance, distanceIn, type Distance } from '@shared/domain/distance';
 import { durationFromMilliseconds, toMilliseconds, type Duration } from '@shared/domain/duration';
-import { parseExerciseId, parseRoutineId } from '@shared/domain/ids';
+import { parseExerciseId, parseRoutineId, parseSessionId } from '@shared/domain/ids';
 import { instantFromEpochMilliseconds, type Instant } from '@shared/domain/instant';
 import { err, map, ok } from '@shared/domain/result';
 import { TRACKED_METRICS, type TrackedMetric } from '@shared/domain/tracked-metric';
@@ -94,9 +94,10 @@ function encodeStep(step: TimelineStep): unknown {
 export function encodeJournalHeader(header: JournalHeader): string {
   return JSON.stringify(
     header.kind === 'quick'
-      ? { kind: header.kind, startedAtMs: header.startedAt }
+      ? { kind: header.kind, sessionId: header.sessionId, startedAtMs: header.startedAt }
       : {
           kind: header.kind,
+          sessionId: header.sessionId,
           routine: header.routine,
           startedAtMs: header.startedAt,
           steps: header.timeline.steps.map(encodeStep),
@@ -333,8 +334,12 @@ export function decodeJournalHeader(text: string, version: number): Decoded<Jour
   if (!kind.ok) return kind;
   const startedAt = instantOf(record.value.startedAtMs, 'start');
   if (!startedAt.ok) return startedAt;
+  const sessionId = decodeId(record.value.sessionId, parseSessionId, 'session id');
+  if (!sessionId.ok) return sessionId;
   if (kind.value === 'quick')
-    return ok(Object.freeze({ kind: 'quick', startedAt: startedAt.value }));
+    return ok(
+      Object.freeze({ kind: 'quick', sessionId: sessionId.value, startedAt: startedAt.value }),
+    );
   const routine = decodeRoutine(record.value.routine);
   if (!routine.ok) return routine;
   const stepList = decodeList(record.value.steps, 'steps');
@@ -344,6 +349,7 @@ export function decodeJournalHeader(text: string, version: number): Decoded<Jour
   return ok(
     Object.freeze({
       kind: 'timed',
+      sessionId: sessionId.value,
       routine: routine.value,
       timeline: Object.freeze({ steps: steps.value }),
       startedAt: startedAt.value,

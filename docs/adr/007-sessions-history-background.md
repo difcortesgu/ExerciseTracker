@@ -92,7 +92,8 @@ stub files listed in `docs/sprints/sprint-4.md` "Interfaces"; this ADR records w
 ### 3. Journal and resume after a kill (Command log)
 
 - **Port `JournalStore`** (`workout/application/ports/journal-store.ts`), owned by workout, tables
-  `workout_journal` (one row: header JSON with `kind`, routine snapshot, timeline, `startedAt`,
+  `workout_journal` (one row: header JSON with `kind`, the `sessionId` created at `begin` and
+  reused by every record built from the journal (B4-1), routine snapshot, timeline, `startedAt`,
   plus a format `version`) and `workout_journal_entries` (`seq` autoincrement, `type`, payload
   JSON). One migration in S4-09.
 - **Synchronous** (`begin`, `append`, `load`, `clear` return `Result`, not promises): `dispatch` and

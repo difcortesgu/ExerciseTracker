@@ -107,19 +107,21 @@ describe('journal codec (S4-09, ADR-007 §3)', () => {
       ['not JSON', '{', /JSON/],
       ['an unknown kind', '{"kind":"other"}', /kind/],
       ['a start that is not a number', '{"kind":"quick","startedAtMs":"x"}', /start/],
+      ['a missing session id', '{"kind":"quick","startedAtMs":0}', /session id/],
+      ['a blank session id', '{"kind":"quick","sessionId":" ","startedAtMs":0}', /session id/],
       [
         'a step of an unknown kind',
-        '{"kind":"timed","routine":{"id":"r","name":"R"},"startedAtMs":0,"steps":[{"kind":"amrap"}]}',
+        '{"kind":"timed","sessionId":"s","routine":{"id":"r","name":"R"},"startedAtMs":0,"steps":[{"kind":"amrap"}]}',
         /step kind/,
       ],
       [
         'an unknown rest origin',
-        '{"kind":"timed","routine":{"id":"r","name":"R"},"startedAtMs":0,"steps":[{"kind":"rest","durationMs":1000,"restOrigin":"x","restStepId":null,"path":[],"rounds":[]}]}',
+        '{"kind":"timed","sessionId":"s","routine":{"id":"r","name":"R"},"startedAtMs":0,"steps":[{"kind":"rest","durationMs":1000,"restOrigin":"x","restStepId":null,"path":[],"rounds":[]}]}',
         /rest origin/,
       ],
       [
         'an unknown tracked metric',
-        '{"kind":"timed","routine":{"id":"r","name":"R"},"startedAtMs":0,"steps":[{"kind":"work-reps","reps":null,"path":[],"rounds":[],"exercise":{"id":"e","name":"E","trackedMetrics":["speed"]},"exerciseStepId":"s","set":{"number":1,"of":1},"target":{}}]}',
+        '{"kind":"timed","sessionId":"s","routine":{"id":"r","name":"R"},"startedAtMs":0,"steps":[{"kind":"work-reps","reps":null,"path":[],"rounds":[],"exercise":{"id":"e","name":"E","trackedMetrics":["speed"]},"exerciseStepId":"s","set":{"number":1,"of":1},"target":{}}]}',
         /tracked metric/,
       ],
     ])('refuses a header with %s', (_case, text, reason) => {
