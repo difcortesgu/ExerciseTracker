@@ -92,6 +92,8 @@ Legend: **[APK]** = repeat in the release APK. Run Expo Go first, then the APK. 
 
 ### B. Settings → Lock-screen cues (demo 1, 2)
 
+> **Known Expo Go limitation (2026-12-24):** in Expo Go, turning Lock-screen cues on logs "The notification permission could not be requested" (`setNotificationChannelAsync` rejected with a native `NullPointerException`), even with only name, importance and vibration set. The project's own expo-notifications 58.1.12 Android code has no such path; Expo Go runs its own built-in notification module that scopes channels per project. Run sections B–D in the **release APK**; an Expo Go failure here is not a defect.
+
 | ID | Action | Expected | Result |
 |---|---|---|---|
 | B1 | Fresh install, open Settings | Lock-screen cues is off, one-line explanation, no hint [APK] | |
