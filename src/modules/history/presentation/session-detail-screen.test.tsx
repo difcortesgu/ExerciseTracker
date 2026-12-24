@@ -107,6 +107,14 @@ describe('SessionDetailScreen (S4-17)', () => {
     expect(await screen.findByLabelText('Workout not found')).toBeOnTheScreen();
   });
 
+  it('offers a way back to the history when the session no longer exists', async () => {
+    await renderDetail(new FakeHistoryUseCases([]));
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Back to history' }));
+
+    expect(await screen.findByText('History list')).toBeOnTheScreen();
+  });
+
   it('shows the error with Retry when the session cannot be read', async () => {
     const history = withSession();
     history.failStorage();
@@ -146,6 +154,21 @@ describe('SessionDetailScreen (S4-17)', () => {
       await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
 
       expect(await screen.findByText(/Enter reps between 0 and/)).toBeOnTheScreen();
+      expect(screen.getByLabelText('Log set')).toBeOnTheScreen();
+    });
+
+    it('says the set could not be saved when storing fails, and keeps the form open', async () => {
+      const history = withSession();
+      await renderDetail(history);
+      await fireEvent.press(
+        await screen.findByRole('button', { name: 'Edit set 1 of Bodyweight Squat' }),
+      );
+      history.failStorage();
+
+      await fireEvent.changeText(screen.getByLabelText('Reps'), '9');
+      await fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+
+      expect(await screen.findByText('This set could not be saved.')).toBeOnTheScreen();
       expect(screen.getByLabelText('Log set')).toBeOnTheScreen();
     });
 
@@ -194,6 +217,21 @@ describe('SessionDetailScreen (S4-17)', () => {
       expect(history.deletedLogs).toHaveLength(1);
     });
 
+    it("keeps the set when the delete dialog is dismissed with Android's back", async () => {
+      const history = withSession();
+      await renderDetail(history);
+      await fireEvent.press(
+        await screen.findByRole('button', { name: 'Delete set 1 of Bodyweight Squat' }),
+      );
+
+      await fireEvent(await screen.findByTestId('dialog'), 'requestClose');
+
+      await waitFor(() =>
+        expect(screen.queryByRole('header', { name: 'Delete this set?' })).not.toBeOnTheScreen(),
+      );
+      expect(history.deletedLogs).toEqual([]);
+    });
+
     it('keeps the set when the delete is cancelled', async () => {
       const history = withSession();
       await renderDetail(history);
@@ -217,6 +255,35 @@ describe('SessionDetailScreen (S4-17)', () => {
 
       expect(await screen.findByText('History list')).toBeOnTheScreen();
       expect(history.deletedSessions).toHaveLength(1);
+    });
+
+    it('says no sets are left after the last one is deleted, keeping the workout', async () => {
+      const history = withSession(aSessionDetail('s1', 'Legs'));
+      await renderDetail(history);
+      await fireEvent.press(
+        await screen.findByRole('button', { name: 'Delete set 1 of Bodyweight Squat' }),
+      );
+
+      await fireEvent.press(await screen.findByRole('button', { name: 'Delete' }));
+
+      expect(await screen.findByText('No sets are left in this workout.')).toBeOnTheScreen();
+      expect(screen.getByRole('header', { name: 'Legs' })).toBeOnTheScreen();
+    });
+
+    it('goes to the history list after deleting a workout opened from a link', async () => {
+      await renderHistoryRoutes(
+        {
+          history: () => <Text>History list</Text>,
+          'history/[sessionId]': SessionDetailScreen,
+        },
+        historyContainer(withSession()),
+        '/history/s1',
+      );
+
+      await fireEvent.press(await screen.findByRole('button', { name: 'Delete workout' }));
+      await fireEvent.press(await screen.findByRole('button', { name: 'Delete' }));
+
+      expect(await screen.findByText('History list')).toBeOnTheScreen();
     });
 
     it('says so and stays when a delete fails', async () => {

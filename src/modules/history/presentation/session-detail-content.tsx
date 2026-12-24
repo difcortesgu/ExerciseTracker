@@ -58,10 +58,8 @@ export function SessionDetailContent({ detail, session }: SessionDetailContentPr
   });
   const record = session.session;
 
-  const confirmDeletion = async () => {
-    const pending = deletion;
+  const confirmDeletion = async (pending: Deletion) => {
     setDeletion(null);
-    if (pending === null) return;
     if (pending.kind === 'log') {
       await detail.deleteLog(pending.log.origin.stepIndex);
     } else if (await detail.deleteSession()) {
@@ -129,10 +127,18 @@ export function SessionDetailContent({ detail, session }: SessionDetailContentPr
         visible={deletion !== null}
         title={deletion?.kind === 'session' ? 'Delete this workout?' : 'Delete this set?'}
         {...(deletion?.kind === 'session' ? { message: SESSION_DELETE_MESSAGE } : {})}
-        actions={[
-          { label: 'Delete', variant: 'destructive', onPress: () => void confirmDeletion() },
-          { label: 'Cancel', variant: 'secondary', onPress: () => setDeletion(null) },
-        ]}
+        actions={
+          deletion === null
+            ? []
+            : [
+                {
+                  label: 'Delete',
+                  variant: 'destructive',
+                  onPress: () => void confirmDeletion(deletion),
+                },
+                { label: 'Cancel', variant: 'secondary', onPress: () => setDeletion(null) },
+              ]
+        }
         onDismiss={() => setDeletion(null)}
       />
       <Dialog {...guard.dialog} />

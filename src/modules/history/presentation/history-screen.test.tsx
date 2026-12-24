@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from 'expo-router/testing-library';
 import { Text } from 'react-native';
 
+import { lightTheme } from '@shared/ui';
 import { instantFromEpochMilliseconds } from '@shared/domain/instant';
 import { aSessionDetail } from '@test/builders/session-detail.builder';
 import { aSessionSummary } from '@test/builders/session-record.builder';
@@ -80,6 +81,19 @@ describe('HistoryScreen — the History tab (S4-16)', () => {
     await fireEvent.press(await screen.findByRole('button', { name: /^Legs/ }));
 
     expect(await screen.findByText('Session detail')).toBeOnTheScreen();
+  });
+
+  it('dims a row while it is pressed', async () => {
+    await renderTab(new FakeHistoryUseCases([session('a', 'Legs', 0)]));
+    const row = await screen.findByRole('button', { name: /^Legs/ });
+
+    await fireEvent(row, 'responderGrant', {
+      nativeEvent: { timestamp: 0, touches: [], changedTouches: [] },
+      persist: () => undefined,
+      currentTarget: { measure: () => undefined },
+    });
+
+    expect(row).toHaveStyle({ opacity: lightTheme.interaction.pressedOpacity });
   });
 
   it('points to the Workout tab when there are no sessions', async () => {
